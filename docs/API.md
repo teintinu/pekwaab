@@ -132,9 +132,16 @@ Response:
 {
   "geometry": [{"lat": -23.55, "lon": -46.63, "altitude_m": null, "timestamp_ms": 0}, ...],
   "distance_m": 23500.0,
-  "duration_s": 1500.0
+  "duration_s": 1500.0,
+  "steps": [
+    {"instruction": "Turn right onto Rua A", "maneuver": "turn",
+     "modifier": "right", "road_name": "Rua A", "distance_m": 500.0, "duration_s": 60.0}
+  ]
 }
 ```
+
+`steps` is optional (empty when the provider has no instructions). Clients should localize the
+instruction from `maneuver` + `modifier` + `road_name` instead of showing the English sentence.
 
 The gateway proxies this to the routing service. Without `OSRM_URL` the service uses the
 straight-line demo provider (70 km/h); production sets `OSRM_URL` to an OSRM server. Clients must not

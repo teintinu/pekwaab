@@ -37,6 +37,7 @@ python3 - "$BODY" <<'PY'
 import json, sys
 d = json.load(open(sys.argv[1]))
 assert d["distance_m"] > 0 and len(d["geometry"]) >= 2, d
+assert len(d.get("steps", [])) >= 1, d
 print("  ok", round(d["distance_m"] / 1000, 1), "km")
 PY
 

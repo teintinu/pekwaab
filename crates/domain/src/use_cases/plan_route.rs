@@ -61,6 +61,7 @@ mod tests {
                 ],
                 distance_m: 1_100.0,
                 duration_s: 60.0,
+                steps: Vec::new(),
             })
         }
     }
@@ -73,6 +74,7 @@ mod tests {
                 geometry: vec![],
                 distance_m: 0.0,
                 duration_s: 0.0,
+                steps: Vec::new(),
             })
         }
     }
