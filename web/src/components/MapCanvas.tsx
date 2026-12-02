@@ -37,6 +37,7 @@ interface MapCanvasProps {
   traffic: readonly TrafficIncident[];
   track: readonly TrackPoint[];
   route: Route | null;
+  focus: { lat: number; lon: number; label: string } | null;
   latest: TrackPoint | null;
   tracking: boolean;
   reportPoint: LatLon | null;
@@ -50,6 +51,7 @@ export function MapCanvas({
   traffic,
   track,
   route,
+  focus,
   latest,
   tracking,
   reportPoint,
@@ -196,6 +198,27 @@ export function MapCanvas({
       layer.remove();
     };
   }, [traffic]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (map === null || focus === null) {
+      return;
+    }
+    map.flyTo([focus.lat, focus.lon], 15, { duration: 0.8 });
+    const layer = L.layerGroup().addTo(map);
+    L.circleMarker([focus.lat, focus.lon], {
+      radius: 8,
+      color: '#0f766e',
+      weight: 3,
+      fillColor: '#14b8a6',
+      fillOpacity: 0.9,
+    })
+      .bindPopup(focus.label)
+      .addTo(layer);
+    return () => {
+      layer.remove();
+    };
+  }, [focus]);
 
   useEffect(() => {
     const map = mapRef.current;

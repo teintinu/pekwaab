@@ -20,6 +20,7 @@ import { HazardReportPanel } from './components/HazardReportPanel';
 import { MapCanvas } from './components/MapCanvas';
 import { OfflinePanel } from './components/OfflinePanel';
 import { RoutePlannerPanel } from './components/RoutePlannerPanel';
+import { SearchPanel } from './components/SearchPanel';
 import { Toast, type ToastTone } from './components/Toast';
 import { TrackerPanel } from './components/TrackerPanel';
 import { VehicleForm } from './components/VehicleForm';
@@ -52,6 +53,7 @@ export default function App() {
   const distanceM = useMemo(() => pathDistanceMeters(tracker.points), [tracker.points]);
 
   const [bbox, setBbox] = useState<Bbox | null>(null);
+  const [focus, setFocus] = useState<{ lat: number; lon: number; label: string } | null>(null);
   const {
     hazards,
     status: hazardsStatus,
@@ -265,6 +267,7 @@ export default function App() {
             onStart={tracker.start}
             onStop={tracker.stop}
           />
+          <SearchPanel bbox={bbox} onSelect={(place) => setFocus({ lat: place.lat, lon: place.lon, label: place.name })} />
           <RoutePlannerPanel
             online={online}
             tracking={tracker.tracking}
@@ -298,6 +301,7 @@ export default function App() {
           traffic={traffic.incidents}
           track={tracker.points}
           route={plannedRoute}
+          focus={focus}
           latest={tracker.latest}
           tracking={tracker.tracking}
           reportPoint={reportPoint}

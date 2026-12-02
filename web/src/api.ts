@@ -336,3 +336,34 @@ export function listTraffic(bbox: string, signal?: AbortSignal): Promise<Traffic
     signal,
   );
 }
+
+export type PlaceKind =
+  | 'fuel'
+  | 'charging'
+  | 'food'
+  | 'parking'
+  | 'lodging'
+  | 'shop'
+  | 'attraction'
+  | 'other';
+
+export interface Place {
+  id: string;
+  name: string;
+  kind: PlaceKind;
+  lat: number;
+  lon: number;
+  address: string | null;
+}
+
+export function listPlaces(
+  query: string,
+  bbox?: string,
+  signal?: AbortSignal,
+): Promise<Place[]> {
+  const params = new URLSearchParams({ q: query, limit: '10' });
+  if (bbox !== undefined) {
+    params.set('bbox', bbox);
+  }
+  return requestJson<Place[]>(`/v1/search?${params.toString()}`, {}, signal);
+}

@@ -1,4 +1,7 @@
-import { CloudUpload, LoaderCircle, RefreshCw, Settings, Trash2 } from 'lucide-react';
+import { CloudUpload, Download, LoaderCircle, RefreshCw, Settings, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { downloadRouteTiles, type TileProgress } from '../offline/offlineTiles';
+import { readCachedRoute } from '../offline/routeCache';
 import { formatClockTime } from '../format';
 import type { HazardDataSource } from '../hooks/useHazards';
 import { MAX_UPLOAD_ATTEMPTS } from '../offline/hazardQueue';
@@ -27,6 +30,29 @@ export function OfflinePanel({
   onSyncNow,
   onClearCachedData,
 }: OfflinePanelProps) {
+  const [tiles, setTiles] = useState<TileProgress | null>(null);
+  const [tilesStatus, setTilesStatus] = useState<'idle' | 'downloading' | 'done' | 'error'>('idle');
+  const [tilesError, setTilesError] = useState<string | null>(null);
+
+  const downloadOfflineMap = async () => {
+    const plan = readCachedRoute();
+    if (plan === null) {
+      setTilesStatus('error');
+      setTilesError('Plan and save a route first.');
+      return;
+    }
+    setTilesStatus('downloading');
+    setTilesError(null);
+    setTiles(null);
+    try {
+      const result = await downloadRouteTiles(plan.route.geometry, setTiles);
+      setTiles(result);
+      setTilesStatus('done');
+    } catch (error) {
+      setTilesStatus('error');
+      setTilesError(error instanceof Error ? error.message : 'Download failed.');
+    }
+  };
   const hazardsState =
     hazardsSource === 'live'
       ? 'Live'
@@ -64,6 +90,40 @@ export function OfflinePanel({
           >
             {pendingCount}
           </span>
+        </div>
+
+        <div className="space-y-1.5 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+          <div className="flex items-center gap-2">
+            <Download className="size-4 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+            <p className="text-xs font-medium text-slate-700 dark:text-slate-200">Offline map</p>
+          </div>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            Downloads tiles for the saved route corridor (zooms 11–15, up to 1,500 tiles).
+          </p>
+          <Button
+            variant="secondary"
+            disabled={!online || tilesStatus === 'downloading'}
+            onClick={() => void downloadOfflineMap()}
+          >
+            {tilesStatus === 'downloading' ? (
+              <>
+                <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+                Downloading…
+              </>
+            ) : (
+              'Download map for saved route'
+            )}
+          </Button>
+          {tiles !== null ? (
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              {tiles.done}/{tiles.total} tiles · {(tiles.bytes / (1024 * 1024)).toFixed(1)} MB
+            </p>
+          ) : null}
+          {tilesStatus === 'error' && tilesError !== null ? (
+            <p className="text-[11px] text-rose-700 dark:text-rose-400" role="alert">
+              {tilesError}
+            </p>
+          ) : null}
         </div>
 
         <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-100 px-3 py-2 dark:bg-slate-950/60">

@@ -1,0 +1,136 @@
+import {
+  BedDouble,
+  Fuel,
+  Landmark,
+  LoaderCircle,
+  MapPin,
+  ParkingCircle,
+  Search,
+  ShoppingBag,
+  Utensils,
+  Zap,
+} from 'lucide-react';
+import { useEffect, useState, type ComponentType } from 'react';
+import { errorMessage, listPlaces, type Place, type PlaceKind } from '../api';
+import type { Bbox } from '../geo';
+import { formatBbox } from '../geo';
+import { Button, Panel } from './ui';
+
+const KIND_ICON: Record<PlaceKind, ComponentType<{ className?: string }>> = {
+  fuel: Fuel,
+  charging: Zap,
+  food: Utensils,
+  parking: ParkingCircle,
+  lodging: BedDouble,
+  shop: ShoppingBag,
+  attraction: Landmark,
+  other: MapPin,
+};
+
+interface SearchPanelProps {
+  bbox: Bbox | null;
+  onSelect: (place: Place) => void;
+}
+
+/** Debounced place search over the backend; selecting a result centres the map. */
+export function SearchPanel({ bbox, onSelect }: SearchPanelProps) {
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<Place[]>([]);
+  const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (trimmed.length < 2) {
+      setResults([]);
+      setStatus('idle');
+      setError(null);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      setStatus('loading');
+      listPlaces(trimmed, bbox === null ? undefined : formatBbox(bbox), controller.signal)
+        .then((places) => {
+          setResults(places);
+          setError(null);
+          setStatus('idle');
+        })
+        .catch((requestError: unknown) => {
+          if (controller.signal.aborted) {
+            return;
+          }
+          setStatus('error');
+          setError(errorMessage(requestError));
+        });
+    }, 400);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, bbox]);
+
+  return (
+    <Panel title="Search places" icon={Search}>
+      <label className="block">
+        <span className="sr-only">Search for a place</span>
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Fuel, charging, food…"
+          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+        />
+      </label>
+
+      {status === 'loading' ? (
+        <p className="mt-2 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+          Searching…
+        </p>
+      ) : null}
+      {error !== null ? (
+        <p className="mt-2 text-xs text-rose-700 dark:text-rose-400" role="alert">
+          {error}
+        </p>
+      ) : null}
+
+      {results.length > 0 ? (
+        <ul className="mt-2 space-y-1">
+          {results.map((place) => {
+            const Icon = KIND_ICON[place.kind];
+            return (
+              <li key={place.id}>
+                <button
+                  type="button"
+                  onClick={() => onSelect(place)}
+                  className="flex w-full items-start gap-2 rounded-xl px-2 py-2 text-left hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:hover:bg-slate-800"
+                >
+                  <Icon className="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium text-slate-800 dark:text-slate-100">
+                      {place.name}
+                    </span>
+                    {place.address !== null ? (
+                      <span className="block truncate text-[11px] text-slate-500 dark:text-slate-400">
+                        {place.address}
+                      </span>
+                    ) : null}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : query.trim().length >= 2 && status === 'idle' ? (
+        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">No places found.</p>
+      ) : null}
+
+      {results.length > 0 ? (
+        <Button variant="ghost" onClick={() => setResults([])}>
+          Clear results
+        </Button>
+      ) : null}
+    </Panel>
+  );
+}
