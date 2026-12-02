@@ -50,6 +50,23 @@ jobs:
               'gunzip | k3s ctr -n k8s.io images import -' < image/pekwaab-backend-alpha.tar.gz
           done
 
+      - name: Deploy the web bundle
+        if: ${{ steps.check_key.outputs.ready == 'true' }}
+        run: |
+          corepack enable
+          cd web
+          pnpm install --frozen-lockfile
+          VITE_API_URL= pnpm build
+          cd ..
+          tar -C web/dist -czf /tmp/pekwaab-alpha-web.tgz .
+          for host in "$CONTROL_HOST" "$WORKER_HOST"; do
+            ssh -i ~/.ssh/alpha_deploy -o BatchMode=yes "root@$host" \
+              'mkdir -p /srv/pekwaab-alpha/web'
+            cat /tmp/pekwaab-alpha-web.tgz | \
+              ssh -i ~/.ssh/alpha_deploy -o BatchMode=yes "root@$host" \
+              'tar -C /srv/pekwaab-alpha/web -xzf -'
+          done
+
       - name: Roll out the alpha namespace
         if: ${{ steps.check_key.outputs.ready == 'true' }}
         run: |

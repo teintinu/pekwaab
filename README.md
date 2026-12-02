@@ -46,17 +46,18 @@ Brand assets and tokens are documented in [docs/BRAND.md](docs/BRAND.md).
 
 ## Performance references
 
-Measured against production (`https://app.pekwaab.com`) with the two reference routes. Re-run with
-`node scripts/benchmark-routes.mjs` (median of three rounds; bytes are the JSON response size).
+End-to-end measurement of the deployed PWA on **alpha** with Chrome via Playwright, driving the real
+route form and capturing the JSON the app receives (`node web/scripts/benchmark-e2e.mjs`). Run it after
+an alpha deploy; times vary with the network and the demo straight-line router.
 
-| Route | Distance | Route calculation | GeoJSON | Next stops | Bytes | POIs | Hazards | Traffic |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Praia das Fontes (Beberibe-CE) → Jardim California (Trindade-GO) | 1860 km | 375 ms | 8531 B | 607 ms | 8553 B | 0 | 0 (372 ms) | 0 (371 ms) |
-| Jundiaí-SP → Santos-SP | 103 km | 371 ms | 867 B | 1074 ms | 1539 B | 4 | 1 (370 ms) | 1 (371 ms) |
+| Route | Page ready | Form → route | `/v1/route` | `/v1/route/upcoming` | POIs | Hazards | Traffic |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Praia das Fontes (Beberibe-CE) → Jardim California (Trindade-GO) | 2351 ms | 2514 ms | 8543 B | 8553 B | 0 | 2 B | 2 B |
+| Jundiaí-SP → Santos-SP | 3158 ms | 2397 ms | 879 B | 1539 B | 4 | 2 B | 175 B |
 
-Notes: routing is the straight-line demo until `OSRM_URL` is set; next-stop POIs come from the
-São Paulo PostGIS extract, so the long route outside São Paulo reports no POIs yet. The long route is
-the sparse-network case and Jundiaí–Santos is the dense-traffic case for future load tests.
+The long route is the sparse-network case and Jundiaí–Santos the dense-traffic case. POIs come from the
+São Paulo PostGIS extract, so the long route outside São Paulo reports none yet. A pure API benchmark is
+still available with `node scripts/benchmark-routes.mjs`.
 
 Requirements, decisions and open questions are tracked in [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
 The v0.0.1 test build and checklist are in [docs/RELEASE_0.0.1.md](docs/RELEASE_0.0.1.md); the beta channel and store steps are in [docs/STORE_RELEASE.md](docs/STORE_RELEASE.md).
