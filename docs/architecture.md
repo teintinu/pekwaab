@@ -44,6 +44,7 @@ each bounded context is an internal HTTP service with its own `State` and its ow
 | `crates/services/routing` | 8085 | `POST /v1/route` | `RoutingProvider` | `ROUTING_PORT`, `OSRM_URL` |
 | `crates/services/search` | 8086 | `GET /v1/search` | `PlaceSearchProvider` | `SEARCH_PORT`, `NOMINATIM_URL` |
 | `crates/services/kv` | 8088 | `/v1/kv/*` | `KvStore`, `Clock` | `KV_PORT`, `KV_SQLITE_PATH` |
+| `crates/services/swarm` | 8089 | `/swarm/ws` | adaptive cell policy | `SWARM_PORT` |
 | `crates/services/flags` | 8087 | `GET /v1/flags`, `GET/PUT /v1/admin/flags` | `FeatureFlagRepository` | `FLAGS_PORT`, `FLAGS_ADMIN_TOKEN` |
 
 Each service crate exposes `router(state) -> axum::Router` and its own `State` struct. The binary in

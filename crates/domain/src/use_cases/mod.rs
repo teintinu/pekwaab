@@ -2,6 +2,7 @@
 //!
 //! Every use case takes its collaborators through `&dyn` ports, which keeps it pure and testable.
 
+mod adaptive_swarm_region;
 mod apply_telemetry;
 mod estimate_energy;
 mod evaluate_flags;
@@ -20,6 +21,7 @@ mod search_places;
 mod sync_offline;
 mod vote_hazard;
 
+pub use adaptive_swarm_region::*;
 pub use apply_telemetry::*;
 pub use estimate_energy::*;
 pub use evaluate_flags::*;

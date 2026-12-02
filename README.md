@@ -21,6 +21,7 @@ estimates, charging-stop planning and community road hazards.
 | `crates/services/traffic` | Traffic incidents (`:8084`). |
 | `crates/services/routing` | Route planning (`:8085`, OSRM or straight-line demo). |
 | `crates/services/kv` | Personal key-value storage with quotas (`:8088`, SQLite). |
+| `crates/services/swarm` | WebRTC signaling with adaptive geohash cells (`:8089`). |
 | `crates/services/search` | Place search (`:8086`, Nominatim or static demo). |
 | `crates/services/http` | Shared health, bbox and error-envelope plumbing. |
 | `crates/app` | Binary that runs one role or the whole stack. |
@@ -216,6 +217,7 @@ cargo test --workspace
 - [x] Eight languages (en, pt, es, fr, de, nl, ru, zh) on the site, the web app, Android and iOS,
       with in-app language pickers.
 - [x] Turn-by-turn and “next stops” (fuel/charging, sleep, food, restroom, planned stop) with click-to-add stop.
+- [x] Peer-to-peer swarm signaling (WebRTC DataChannels, geohash cells that shrink in dense traffic).
 - [x] Offline library with sizes, last use and dependency-aware deletion (web).
 - [x] Alpha namespace, per-user A/B feature flags and HTTPS on pekwaab.com/.org/.net/.info.
 - [x] Personal key-value store with quotas (SQLite, 64 KiB values, 1 MiB per owner).

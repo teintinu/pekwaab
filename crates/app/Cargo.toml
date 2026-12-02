@@ -19,6 +19,7 @@ pekwaab-search.workspace = true
 pekwaab-places.workspace = true
 pekwaab-flags.workspace = true
 pekwaab-kv.workspace = true
+pekwaab-swarm.workspace = true
 pekwaab-trips.workspace = true
 pekwaab-charging.workspace = true
 pekwaab-hazards.workspace = true

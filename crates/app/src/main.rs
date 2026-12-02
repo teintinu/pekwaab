@@ -36,6 +36,7 @@ enum Role {
     Search,
     Flags,
     Kv,
+    Swarm,
 }
 
 impl Role {
@@ -51,6 +52,7 @@ impl Role {
             "search" => Some(Self::Search),
             "flags" => Some(Self::Flags),
             "kv" => Some(Self::Kv),
+            "swarm" => Some(Self::Swarm),
             _ => None,
         }
     }
@@ -80,7 +82,7 @@ async fn main() {
 async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let raw = std::env::var("PEKWAAB_ROLE").unwrap_or_else(|_| "all".into());
     let role = Role::parse(&raw).ok_or_else(|| {
-        format!("unknown PEKWAAB_ROLE {raw:?}; expected all|gateway|trips|charging|hazards|traffic|routing|search|flags|kv")
+        format!("unknown PEKWAAB_ROLE {raw:?}; expected all|gateway|trips|charging|hazards|traffic|routing|search|flags|kv|swarm")
     })?;
     tracing::info!(?role, "starting pekwaab");
 
@@ -180,6 +182,16 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
             run_servers(vec![server]).await?;
             Ok(())
         }
+        Role::Swarm => {
+            let server = bind_server(
+                "swarm",
+                selected_port("SWARM_PORT", 8089),
+                pekwaab_swarm::router(pekwaab_swarm::State::new()),
+            )
+            .await?;
+            run_servers(vec![server]).await?;
+            Ok(())
+        }
     }
 }
 
@@ -192,6 +204,7 @@ async fn run_all() -> Result<(), Box<dyn std::error::Error>> {
     let search_port = env_port("SEARCH_PORT", 8086);
     let flags_port = env_port("FLAGS_PORT", 8087);
     let kv_port = env_port("KV_PORT", 8088);
+    let swarm_port = env_port("SWARM_PORT", 8089);
     let gateway_port = selected_port("GATEWAY_PORT", 8080);
 
     let trips_url = env_url("TRIPS_URL", &format!("http://127.0.0.1:{trips_port}"));
@@ -251,6 +264,12 @@ async fn run_all() -> Result<(), Box<dyn std::error::Error>> {
         .await?,
         bind_server("flags", flags_port, pekwaab_flags::router(flags_state()?)).await?,
         bind_server("kv", kv_port, pekwaab_kv::router(kv_state()?)).await?,
+        bind_server(
+            "swarm",
+            swarm_port,
+            pekwaab_swarm::router(pekwaab_swarm::State::new()),
+        )
+        .await?,
         bind_server("gateway", gateway_port, pekwaab_gateway::router(gateway)).await?,
     ];
     run_servers(servers).await?;

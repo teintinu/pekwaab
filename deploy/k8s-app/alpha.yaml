@@ -416,6 +416,40 @@ spec:
   selector: { app: kv }
   ports: [{ port: 8088, targetPort: 8088 }]
 ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: swarm
+  namespace: pekwaab-alpha
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: swarm }
+  template:
+    metadata:
+      labels: { app: swarm }
+    spec:
+      containers:
+        - name: swarm
+          image: pekwaab-backend:alpha
+          imagePullPolicy: IfNotPresent
+          env:
+            - { name: PEKWAAB_ROLE, value: swarm }
+            - { name: SWARM_PORT, value: "8089" }
+          ports: [{ containerPort: 8089 }]
+          readinessProbe:
+            httpGet: { path: /health, port: 8089 }
+          resources:
+            requests: { cpu: 20m, memory: 32Mi }
+            limits: { memory: 128Mi }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: swarm, namespace: pekwaab-alpha }
+spec:
+  selector: { app: swarm }
+  ports: [{ port: 8089, targetPort: 8089 }]
+---
 apiVersion: v1
 kind: ConfigMap
 metadata: { name: web-nginx, namespace: pekwaab-alpha }
@@ -522,6 +556,7 @@ spec:
     - host: alpha.app.pekwaab.com
       http:
         paths:
+          - { path: /swarm, pathType: Prefix, backend: { service: { name: swarm, port: { number: 8089 } } } }
           - { path: /, pathType: Prefix, backend: { service: { name: web, port: { number: 80 } } } }
     - host: alpha.pekwaab.com
       http:
