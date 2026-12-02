@@ -1,0 +1,19 @@
+name: pekwaab-nominatim
+
+services:
+  nominatim:
+    image: mediagis/nominatim:4.4
+    restart: unless-stopped
+    environment:
+      PBF_URL: https://download.geofabrik.de/south-america/brazil-latest.osm.pbf
+      REPLICATION_URL: https://download.geofabrik.de/south-america/brazil-updates/
+      IMPORT_WIKIPEDIA: "false"
+      NOMINATIM_PASSWORD: ${NOMINATIM_PASSWORD:?set NOMINATIM_PASSWORD in .env}
+    volumes:
+      - nominatim-data:/var/lib/postgresql/14/main
+    ports:
+      - "8080:8080"
+    shm_size: 1gb
+
+volumes:
+  nominatim-data:

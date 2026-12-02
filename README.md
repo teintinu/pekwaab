@@ -117,6 +117,11 @@ with an `Idempotency-Key` created at capture time, flush oldest-first when conne
 retrying after 5 attempts. The web app preloads hazards for the route corridor computed by the domain
 (WASM) and computes energy offline with the same WASM build; no platform reimplements the formula.
 
+## Self-hosted routing and search
+
+The services default to demo adapters. For real road routing and geocoding, run your own OSRM and
+Nominatim and point `OSRM_URL` / `NOMINATIM_URL` at them; see [`deploy/`](deploy/README.md).
+
 ## Quality gates
 
 ```bash

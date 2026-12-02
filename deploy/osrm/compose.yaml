@@ -1,0 +1,22 @@
+name: pekwaab-osrm
+
+services:
+  osrm-prepare:
+    image: ghcr.io/project-osrm/osrm-backend:latest
+    profiles: ["prepare"]
+    volumes:
+      - ./data:/data
+    command: >
+      sh -c "test -f /data/brazil-latest.osrm ||
+      (osrm-extract -p /opt/car.lua /data/brazil-latest.osm.pbf &&
+      osrm-partition /data/brazil-latest.osrm &&
+      osrm-customize /data/brazil-latest.osrm)"
+
+  osrm:
+    image: ghcr.io/project-osrm/osrm-backend:latest
+    restart: unless-stopped
+    volumes:
+      - ./data:/data
+    command: osrm-routed --algorithm mld --max-table-size 10000 /data/brazil-latest.osrm
+    ports:
+      - "5000:5000"
