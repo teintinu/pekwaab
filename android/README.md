@@ -165,6 +165,23 @@ the [OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/
 attribution visible, and do not remove the User-Agent. The 2,000-tile cap bounds this app's request,
 not your legal or operational obligations.
 
+## Release builds
+
+Signing is opt-in; without the variables Gradle still produces an unsigned APK for smoke tests.
+
+```bash
+keytool -genkeypair -v -keystore "$HOME/.config/pekwaab/release.keystore" \
+  -alias pekwaab -keyalg RSA -keysize 4096 -validity 10000
+export PEKWAAB_KEYSTORE="$HOME/.config/pekwaab/release.keystore"
+export PEKWAAB_KEYSTORE_PASSWORD=...
+export PEKWAAB_KEY_ALIAS=pekwaab
+export PEKWAAB_KEY_PASSWORD=...
+scripts/build-android-release.sh
+```
+
+Keep the keystore and passwords out of the repository (they are personal signing material). The script
+writes `app-release.apk` / `app-release.aab`; bump `versionCode`/`versionName` before publishing.
+
 ## Localization
 
 English is the base language; the app ships complete translations for Português (`pt`), Español

@@ -13,6 +13,13 @@ plugins {
 val apiBaseUrl: String = (project.findProperty("pekwaab.apiBaseUrl") as String?)
     ?: "http://10.0.2.2:8080"
 
+// Release signing is opt-in: set the PEKWAAB_KEYSTORE* environment variables to sign; without them
+// `assembleRelease` still produces an unsigned APK for smoke testing.
+val releaseKeystore: String? = System.getenv("PEKWAAB_KEYSTORE")
+val releaseStorePassword: String? = System.getenv("PEKWAAB_KEYSTORE_PASSWORD")
+val releaseKeyAlias: String? = System.getenv("PEKWAAB_KEY_ALIAS")
+val releaseKeyPassword: String? = System.getenv("PEKWAAB_KEY_PASSWORD")
+
 android {
     namespace = "com.pekwaab.app"
     compileSdk = 36
@@ -29,11 +36,25 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         debug {
             isMinifyEnabled = false
         }
         release {
+            if (releaseKeystore != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

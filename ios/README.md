@@ -156,6 +156,20 @@ serialises the domain field as `soc_percent`. `PekwaabClient` decodes either nam
 encoding, so the app works against the documented contract and the running service. This is isolated
 in `PekwaabClient/Sources/PekwaabClient/PekwaabModels.swift`.
 
+## Release and TestFlight
+
+Requires an Apple Developer account, a signing team and (for CarPlay) Apple's approval of the
+`com.apple.developer.carplay-maps` entitlement for the App ID.
+
+```bash
+export PEKWAAB_DEVELOPMENT_TEAM=ABCDE12345
+scripts/archive-ios.sh
+```
+
+The script produces `ios/build/Pekwaab.xcarchive`; open it in Xcode Organizer to validate and upload to
+TestFlight. Bump `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION` in `project.yml` and regenerate the
+project before archiving.
+
 ## Localization and the language setting
 
 The app ships eight UI languages: English (base), Português, Español, Français, Deutsch, Nederlands,
