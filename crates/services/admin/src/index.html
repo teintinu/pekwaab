@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Pekwaab KPI</title>
+    <style>
+      :root { color-scheme: light dark; font-family: Montserrat, system-ui, sans-serif; }
+      body { margin: 0; background: #f4f2ec; color: #182420; }
+      header { padding: 1.5rem 2rem; border-bottom: 1px solid #dcd8ce; display: flex; align-items: center; gap: 1rem; }
+      h1 { font-size: 1.1rem; margin: 0; }
+      main { padding: 2rem; max-width: 1100px; margin: 0 auto; }
+      .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+      .card { background: #fff; border: 1px solid #dcd8ce; border-radius: 1rem; padding: 1rem; }
+      .card h2 { margin: 0 0 .6rem; font-size: .95rem; color: #1b4d3e; }
+      .metric { display: flex; justify-content: space-between; font-size: .82rem; padding: .15rem 0; color: #5a6662; }
+      .metric strong { color: #182420; font-variant-numeric: tabular-nums; }
+      .toolbar { display: flex; gap: .8rem; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; }
+      .button { background: #1b4d3e; color: #fff; border-radius: 999px; padding: .55rem 1rem; text-decoration: none; font-weight: 600; font-size: .85rem; }
+      .note { color: #5a6662; font-size: .78rem; max-width: 52ch; }
+      .muted { color: #9aa8a3; font-size: .75rem; }
+      @media (prefers-color-scheme: dark) { body { background: #0f1715; color: #f4f2ec; } header { border-color: #263833; } .card { background: #182421; border-color: #263833; } .metric { color: #9aa8a3; } .metric strong { color: #f4f2ec; } }
+    </style>
+  </head>
+  <body>
+    <header><h1>Pekwaab KPI</h1><span class="muted">kpi.pekwaab.info · public v0.0.1</span></header>
+    <main>
+      <div class="toolbar">
+        <a class="button" href="/api/backup">Baixar backup (dados próprios)</a>
+        <span class="note">O backup contém apenas dados gerados pelo Pekwaab (vehicle, hazards, flags, kv). O extrato PostGIS/OSM e dados de terceiros ficam de fora.</span>
+      </div>
+      <div id="grid" class="grid"></div>
+      <p id="updated" class="muted"></p>
+    </main>
+    <script>
+      const fmtBytes = (value) => {
+        if (!value) return '0 B';
+        const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+        const index = Math.min(Math.floor(Math.log(value) / Math.log(1024)), units.length - 1);
+        return `${(value / 1024 ** index).toFixed(index ? 1 : 0)} ${units[index]}`;
+      };
+      async function refresh() {
+        const response = await fetch('/api/kpi');
+        if (!response.ok) return;
+        const data = await response.json();
+        const grid = document.getElementById('grid');
+        grid.innerHTML = data.services.map((service) => `
+          <article class="card">
+            <h2>${service.service}</h2>
+            <div class="metric"><span>pods</span><strong>${service.pods}</strong></div>
+            <div class="metric"><span>CPU</span><strong>${service.cpu_millicores} m</strong></div>
+            <div class="metric"><span>memória</span><strong>${fmtBytes(service.memory_bytes)}</strong></div>
+            <div class="metric"><span>disco (capacidade)</span><strong>${fmtBytes(service.storage_capacity_bytes)}</strong></div>
+            <div class="metric"><span>dados gerados</span><strong>${fmtBytes(service.generated_data_bytes)}</strong></div>
+          </article>`).join('');
+        document.getElementById('updated').textContent = `Atualizado ${new Date(data.generated_at_ms).toLocaleString()} · dados próprios: ${fmtBytes(data.data_bytes)} · PostGIS/OSM excluído`;
+      }
+      refresh();
+      setInterval(refresh, 15000);
+    </script>
+  </body>
+</html>

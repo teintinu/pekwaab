@@ -1,0 +1,88 @@
+# Public KPI/admin panel. It is intentionally not linked from the site or the app.
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: kpi-admin, namespace: pekwaab }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: kpi-reader, namespace: pekwaab }
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "persistentvolumeclaims"]
+    verbs: ["get", "list"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: kpi-reader, namespace: pekwaab }
+subjects:
+  - { kind: ServiceAccount, name: kpi-admin, namespace: pekwaab }
+roleRef: { kind: Role, name: kpi-reader, apiGroup: rbac.authorization.k8s.io }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: admin
+  namespace: pekwaab
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: admin }
+  template:
+    metadata:
+      labels: { app: admin }
+    spec:
+      serviceAccountName: kpi-admin
+      nodeSelector:
+        kubernetes.io/hostname: srv1159895.hstgr.cloud
+      containers:
+        - name: admin
+          image: pekwaab-backend:v1
+          imagePullPolicy: IfNotPresent
+          env:
+            - { name: PEKWAAB_ROLE, value: admin }
+            - { name: ADMIN_PORT, value: "8092" }
+          ports: [{ containerPort: 8092 }]
+          readinessProbe:
+            httpGet: { path: /health, port: 8092 }
+          resources:
+            requests: { cpu: 20m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          volumeMounts:
+            - { name: trips, mountPath: /data/trips, readOnly: true }
+            - { name: hazards, mountPath: /data/hazards, readOnly: true }
+            - { name: flags, mountPath: /data/flags, readOnly: true }
+            - { name: kv, mountPath: /data/kv, readOnly: true }
+      volumes:
+        - { name: trips, persistentVolumeClaim: { claimName: trips-data, readOnly: true } }
+        - { name: hazards, persistentVolumeClaim: { claimName: hazards-data, readOnly: true } }
+        - { name: flags, persistentVolumeClaim: { claimName: flags-data, readOnly: true } }
+        - { name: kv, persistentVolumeClaim: { claimName: kv-data, readOnly: true } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: admin, namespace: pekwaab }
+spec:
+  selector: { app: admin }
+  ports: [{ port: 8092, targetPort: 8092 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: kpi-admin
+  namespace: pekwaab
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.middlewares: pekwaab-redirect-https@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: kpi.pekwaab.info
+      http:
+        paths:
+          - { path: /, pathType: Prefix, backend: { service: { name: admin, port: { number: 8092 } } } }
+  tls:
+    - hosts: [kpi.pekwaab.info]
+      secretName: kpi-pekwaab-tls
