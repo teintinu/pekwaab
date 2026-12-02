@@ -28,6 +28,7 @@ Status legend: **done** · **partial** · **planned** · **blocked**.
 | R17 | Personal key-value store with quotas | done | `crates/services/kv` |
 | R18 | Durable SQLite persistence for vehicle, hazards, flags, kv | done | `crates/adapters/sqlite` |
 | R19 | Peer-to-peer WebRTC swarm for hazards/traffic with torrent-like discovery and density-adaptive regions | partial: signaling, domain policy and web gossip wired; signing/TURN/native clients pending | `crates/services/swarm`, `docs/adr/0002-p2p-swarm.md` |
+| R25 | Offline route packs: corridor `X km`, progressive download, graded detail and rolling window over PMTiles | proposed (ADR 0003) | `docs/adr/0003-offline-route-packs.md` |
 | R23 | Beta channel with its own namespace, hosts, TLS and signed beta app artifacts | done | `deploy/k8s-app/beta.yaml`, `dist/beta/`, `docs/STORE_RELEASE.md` |
 | R24 | Store release preparation (Play internal testing, TestFlight, privacy policy, data-safety notes) | documented | `docs/STORE_RELEASE.md`, `site/privacy.html` |
 | R22 | P2P network policy: direct swarm only on Wi-Fi/4G/5G without data saver; 3G/2G/roaming/unknown stay on the backend; no TURN in v1 | done on web | `DecideP2p`, `usePeerSwarm` |
