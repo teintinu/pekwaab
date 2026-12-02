@@ -112,8 +112,16 @@ BASE=https://app.pekwaab.com scripts/smoke.sh
 `alpha.yaml` is rendered from `app.yaml` with `./deploy/k8s-app/render-alpha.sh`; the alpha namespace
 uses the `pekwaab-backend:alpha` image, `alpha.*` hosts and its own TLS secret.
 
-Every push to `main` builds a fresh backend image artifact. To deploy the latest successful artifact to
-alpha:
+Every push to `main` builds a fresh backend image artifact. `deploy-alpha.yml` deploys that artifact to
+the alpha namespace automatically when these repository secrets exist:
+
+| Secret | Value |
+| --- | --- |
+| `ALPHA_SSH_KEY` | private key whose public half is in `root`'s `authorized_keys` on both nodes (`pekwaab/.local/alpha_deploy_ed25519.pub`) |
+| `ALPHA_CONTROL_HOST` | `187.124.248.88` |
+| `ALPHA_WORKER_HOST` | `187.41.110.244` |
+
+Without the secret the workflow stops with a notice and alpha stays untouched. Manual fallback:
 
 ```bash
 CONTROL_HOST=root@187.124.248.88 WORKER_HOST=root@187.41.110.244 scripts/deploy-alpha.sh

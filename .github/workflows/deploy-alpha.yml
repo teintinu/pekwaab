@@ -1,0 +1,58 @@
+name: deploy alpha
+
+on:
+  workflow_run:
+    workflows: ["backend image"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  deploy:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_KEY: ${{ secrets.ALPHA_SSH_KEY }}
+      CONTROL_HOST: ${{ secrets.ALPHA_CONTROL_HOST }}
+      WORKER_HOST: ${{ secrets.ALPHA_WORKER_HOST }}
+    steps:
+      - name: Check the deploy key
+        if: ${{ env.DEPLOY_KEY == '' }}
+        run: |
+          echo "ALPHA_SSH_KEY is not configured; skipping automatic alpha deploy." >&2
+          exit 78
+
+      - name: Download the backend image artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: pekwaab-backend-alpha
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: image
+
+      - name: Install the deploy key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/alpha_deploy
+          chmod 600 ~/.ssh/alpha_deploy
+          ssh-keyscan -H "$CONTROL_HOST" "$WORKER_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Import the image into both nodes
+        run: |
+          for host in "$CONTROL_HOST" "$WORKER_HOST"; do
+            echo "importing on $host"
+            ssh -i ~/.ssh/alpha_deploy -o BatchMode=yes "root@$host" \
+              'gunzip | k3s ctr -n k8s.io images import -' < image/pekwaab-backend-alpha.tar.gz
+          done
+
+      - name: Roll out the alpha namespace
+        run: |
+          ssh -i ~/.ssh/alpha_deploy -o BatchMode=yes "root@$CONTROL_HOST" '
+            k3s kubectl -n pekwaab-alpha rollout restart \
+              deploy/gateway deploy/trips deploy/charging deploy/hazards deploy/traffic \
+              deploy/routing deploy/search deploy/flags deploy/kv deploy/swarm &&
+            k3s kubectl -n pekwaab-alpha rollout status deploy/gateway --timeout=180s
+          '
