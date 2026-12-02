@@ -65,7 +65,7 @@ open the OBD-II tab) and network access at runtime.
 ./gradlew :app:testDebugUnitTest
 ```
 
-Currently covered on the JVM (71 tests):
+Currently covered on the JVM (75 tests):
 
 * `VoiceCommandParserTest` — every spoken command, accents/case, word-boundary false positives,
   unknown phrases, custom keyword sets (12 tests).
@@ -86,11 +86,72 @@ Currently covered on the JVM (71 tests):
 * `ModelsTest` — `Route`, `Place`, `TrafficIncident`, `ChargingPlan` and `TripEstimate` JSON decoding,
   snake-case request bodies, unknown enum fallback via `coerceInputValues`, and the cached
   `RoutePlan` document round-trip (10 tests).
+* `LocalizationTest` — every supported locale file exists, has exactly the base string/plural keys,
+  no blank translations and unchanged format placeholders, and the locale config and language picker
+  list the same eight languages (4 tests).
 
 `VoiceCommandParser`, `Elm327Client` and `SerialCommandChannel` have no Android dependency on
 purpose, so their behaviour is tested without a device, Bluetooth or the `SpeechRecognizer` API:
 `Elm327Client` only talks to an `Obd2Transport`, and `BleObd2Transport` is a separate implementation
 of that interface.
+
+## Localization
+
+English is the base language; the app ships complete translations for Português (`pt`), Español
+(`es`), Français (`fr`), Deutsch (`de`), Nederlands (`nl`), Русский (`ru`) and 中文 (`zh`).
+Every UI string lives in `app/src/main/res/values/strings.xml` and the other locales mirror that
+file. Proper nouns (Pekwaab, Android Auto, CarPlay, OBD-II, OpenStreetMap) stay as-is.
+
+### Where strings live
+
+| Location | Content |
+|---|---|
+| `app/src/main/res/values/strings.xml` | English base: every string and plural |
+| `app/src/main/res/values-<lang>/strings.xml` | Complete translation of the base file |
+| `app/src/main/res/xml/locales_config.xml` | Languages exposed to the system per-app language settings (API 33+) |
+
+`bundle { language { enableSplit = false } }` keeps every translation in the base APK, so the
+in-app picker also works from a Play App Bundle without downloading a language split first.
+
+Rules:
+
+* Add or rename a string in the base file first, then in **every** locale file. A missing key or a
+  changed placeholder fails `LocalizationTest`.
+* Use positional placeholders (`%1$s`, `%2$d`) and let `Resources` format numbers and dates with
+  the active locale; do not pre-format user-visible text in a ViewModel.
+* Use `<plurals>` for counts (reports, GPS points, route points, charging stops and minutes) and
+  include `one`/`other` (plus `few`/`many` where the language needs them, as Russian does).
+* ViewModels and repositories expose `UiText` (`com.pekwaab.app.i18n.UiText`) instead of formatted
+  strings, so a locale change re-renders existing state in the new language. Android Auto resolves
+  the same resources through `carContext.resources`, so phone and car copy cannot drift.
+* Proper nouns and the language-name array are marked `translatable="false"`.
+* RTL is not supported and not needed: none of the shipped languages is right-to-left.
+
+### Changing the language in the app
+
+Open the settings action in the top bar (gear icon) and pick **System default** or one of the
+eight languages. The selection is persisted and applied without reinstalling:
+
+* **Android 13+ (API 33+)** — `android.app.LocaleManager.setApplicationLocales()` plus
+  `android:localeConfig`; the platform recreates the activity and also offers the same list under
+  *Settings → Apps → Pekwaab → Language*. The platform value is the source of truth, so a change
+  made in system settings wins.
+* **Android 8–12 (API 26–32)** — the tag is stored in the `pekwaab_locale` shared preferences and
+  `MainActivity`, `PekwaabCarAppService` and `PekwaabApplication` wrap their base context with
+  `createConfigurationContext`; `MainActivity` recreates itself after a change.
+* **System default** clears the selection (`LocaleList.getEmptyLocaleList()` on API 33+, an empty
+  preference below) and follows the device language.
+
+`SpeechRecognizer` and `TextToSpeech` follow the same app locale, and the voice vocabulary
+recognizes the command words in all eight languages.
+
+### Adding a language
+
+1. Copy `values/strings.xml` to `values-<tag>/strings.xml` and translate every entry.
+2. Add the tag to `AppLocale.supportedTags` and the display name (in its own language) to
+   `R.array.language_names`, keeping the same order.
+3. Add `<locale android:name="<tag>" />` to `res/xml/locales_config.xml` in the same order.
+4. Run `./gradlew :app:testDebugUnitTest`; `LocalizationTest` checks completeness and placeholders.
 
 ## Architecture
 
@@ -109,7 +170,8 @@ app/src/main/java/com/pekwaab/app/
 │  └─ ConnectivityMonitor.kt    # online/offline banner state
 ├─ util/                        # Geo helpers, RouteGeometry (thinning/bbox), permission helpers
 ├─ voice/                       # VoiceCommand, VoiceCommandParser, VoiceReplies, VoiceAssistant
-├─ ui/                          # Compose screens (Dirigir, Rota, Veículo, Riscos, Conversar, OBD-II)
+├─ i18n/                        # AppLocale (language selection) and UiText (locale-aware text)
+├─ ui/                          # Compose screens (Drive, Route, Vehicle, Hazards, Talk, OBD-II)
 └─ car/                         # Car App Library: CarAppService, Session, screen with route summary
 ```
 
@@ -119,10 +181,11 @@ rules (energy, sync, coverage) stay in the Rust domain — the app does not reco
 ### Offline behaviour
 
 * **Vehicle profile** — every successful `GET/PUT /v1/vehicle` is cached in Room (`cached_vehicle`).
-  When the API is unreachable the profile is loaded from the cache and the screen says
-  "Perfil em cache de HH:mm".
+  When the API is unreachable the profile is loaded from the cache and the screen shows the
+  cached-profile banner with its `HH:mm` timestamp.
 * **Hazards** — `GET /v1/hazards` results are cached (`cached_hazard`) with the fetch timestamp; a
-  failed refresh serves the cache and the list header says "Mostrando dados em cache de HH:mm".
+  failed refresh serves the cache and the list header shows a cached-data banner with the
+  `HH:mm` timestamp.
   Preloading happens when tracking starts, then every 20 new GPS points, for the recorded trip
   bounding box padded by the domain's **3 km corridor** (falling back to a 2 km radius around the
   current position before two points exist).
@@ -133,7 +196,7 @@ rules (energy, sync, coverage) stay in the Rust domain — the app does not reco
   `MAX_UPLOAD_ATTEMPTS = 5` a row is no longer retried automatically. The report request carries the
   key as the `Idempotency-Key` header.
 * **Energy estimate** — never computed locally. On API failure the last estimate is read from
-  `cached_estimate` and shown with "Sem conexão: último cálculo em cache de HH:mm".
+  `cached_estimate` and shown with an offline banner and the cache time.
 * **Route plan** — a successful `POST /v1/route` (plus the estimate and charging plan derived from
   it) is stored as one JSON document in `cached_route_plan`. When the API fails the screen serves it
   with a **Cached** badge and the cache timestamp; "Clear route" deletes it.
@@ -174,8 +237,10 @@ fix or the permission is denied) to a searched place or to manually typed coordi
 
 ### Voice commands ("Conversar")
 
-Push-to-talk: hold the big button, `SpeechRecognizer` (pt-BR) transcribes, `VoiceCommandParser`
-decides, the action runs and `TextToSpeech` answers. Recognized commands:
+Push-to-talk: hold the big button, `SpeechRecognizer` transcribes in the app language,
+`VoiceCommandParser` decides, the action runs and `TextToSpeech` answers in the same language.
+The vocabulary covers pothole/accident/flooding/start/stop/status in all eight app languages
+(the examples below are Portuguese):
 
 | Intent | Examples |
 |---|---|
@@ -190,8 +255,8 @@ decides, the action runs and `TextToSpeech` answers. Recognized commands:
 ### Bluetooth OBD-II ("OBD-II" tab)
 
 The tab talks to an ELM327-class **Bluetooth LE** adapter and shows live speed, RPM, fuel level,
-coolant temperature, battery voltage and stored trouble codes (DTCs). All new UI copy is English
-(the older screens are still inline pt-BR).
+coolant temperature, battery voltage and stored trouble codes (DTCs). All copy and permission
+rationales are localized with the rest of the app.
 
 **Supported adapters** — ELM327-compatible BLE dongles that expose the usual UART service:
 
@@ -320,8 +385,9 @@ allow-list before any Play Store release.
   sync uploads the profile's saved SoC.
 * **Authentication**: none, matching the API contract. Cleartext HTTP is enabled
   (`android:usesCleartextTraffic="true"`) for local development; use HTTPS for any real deployment.
-* **Localization**: older UI strings are pt-BR and inline; the Route and OBD-II screens are English
-  and inline, and the new car row is pt-BR to match its neighbours. Move everything to
-  `res/values/strings.xml` before 1.0.
+* **Localization**: UI strings live in `res/values*/strings.xml` and the language selector applies
+  them without a reinstall; see [Localization](#localization). Technical diagnostics coming from
+  the HTTP and Bluetooth layers (for example an API status or a GATT failure) are still passed
+  through as the backend/stack wrote them.
 * **Search results are not cached**: only the chosen destination is kept, as part of the cached plan.
 * **Launcher icon**: simple vector placeholder, no paid assets.

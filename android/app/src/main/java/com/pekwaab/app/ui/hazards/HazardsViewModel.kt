@@ -6,10 +6,12 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.pekwaab.app.AppContainer
+import com.pekwaab.app.R
 import com.pekwaab.app.data.model.HazardKind
 import com.pekwaab.app.data.repo.HazardsRepository
 import com.pekwaab.app.data.repo.HazardsSnapshot
 import com.pekwaab.app.data.repo.TrackingRepository
+import com.pekwaab.app.i18n.UiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,8 +31,8 @@ class HazardsViewModel(
         val selectedKind: HazardKind = HazardKind.POTHOLE,
         val originLat: Double? = null,
         val originLon: Double? = null,
-        val message: String? = null,
-        val error: String? = null,
+        val message: UiText? = null,
+        val error: UiText? = null,
     )
 
     val snapshot: StateFlow<HazardsSnapshot> = repository.snapshot
@@ -54,9 +56,9 @@ class HazardsViewModel(
                         loading = false,
                         error = null,
                         message = if (cached.hazards.isEmpty()) {
-                            "Localização indisponível"
+                            UiText.Res(R.string.hazards_error_location)
                         } else {
-                            "Sem localização: mostrando dados em cache"
+                            UiText.Res(R.string.hazards_error_no_location_cache)
                         },
                     )
                 }
@@ -70,7 +72,12 @@ class HazardsViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(loading = false, error = e.message ?: "Falha ao carregar riscos") }
+                _state.update {
+                    it.copy(
+                        loading = false,
+                        error = e.message?.let(UiText::Raw) ?: UiText.Res(R.string.hazards_error_load),
+                    )
+                }
             }
         }
     }
@@ -84,7 +91,7 @@ class HazardsViewModel(
             val position = tracking.currentLatLon()
             if (position == null) {
                 _state.update {
-                    it.copy(reporting = false, error = "Localização indisponível para relatar")
+                    it.copy(reporting = false, error = UiText.Res(R.string.hazards_error_report_location))
                 }
                 return@launch
             }
@@ -98,16 +105,21 @@ class HazardsViewModel(
                     it.copy(
                         reporting = false,
                         message = if (outcome.uploaded) {
-                            "Risco registrado e enviado."
+                            UiText.Res(R.string.hazards_reported_uploaded)
                         } else {
-                            "Risco salvo no aparelho: será enviado quando houver conexão."
+                            UiText.Res(R.string.hazards_reported_queued)
                         },
                     )
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(reporting = false, error = e.message ?: "Falha ao registrar") }
+                _state.update {
+                    it.copy(
+                        reporting = false,
+                        error = e.message?.let(UiText::Raw) ?: UiText.Res(R.string.hazards_error_report),
+                    )
+                }
             }
         }
     }
@@ -118,13 +130,22 @@ class HazardsViewModel(
             try {
                 repository.vote(hazard, confirm)
                 _state.update {
-                    it.copy(message = if (confirm) "Voto de confirmação enviado" else "Voto de negação enviado")
+                    it.copy(
+                        message = UiText.Res(
+                            if (confirm) R.string.hazards_vote_confirmed else R.string.hazards_vote_denied,
+                        ),
+                    )
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 _state.update {
-                    it.copy(error = "Sem conexão: voto não enviado (${e.message ?: "erro"})")
+                    it.copy(
+                        error = UiText.Res(
+                            R.string.hazards_error_vote,
+                            listOf(e.message?.let(UiText::Raw) ?: UiText.Res(R.string.error_unknown)),
+                        ),
+                    )
                 }
             }
         }

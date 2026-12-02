@@ -48,11 +48,14 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.pekwaab.app.R
 import com.pekwaab.app.data.model.ChargingPlan
 import com.pekwaab.app.data.model.Place
 import com.pekwaab.app.data.model.PlaceKind
@@ -60,9 +63,9 @@ import com.pekwaab.app.data.model.TrafficIncident
 import com.pekwaab.app.data.model.TrafficKind
 import com.pekwaab.app.data.model.TripEstimate
 import com.pekwaab.app.data.model.TripPoint
-import com.pekwaab.app.data.model.displayName
 import com.pekwaab.app.data.repo.RoutePlanSnapshot
 import com.pekwaab.app.data.repo.TrafficSnapshot
+import com.pekwaab.app.i18n.asString
 import com.pekwaab.app.ui.LocalPekwaab
 import com.pekwaab.app.ui.formatAge
 import com.pekwaab.app.ui.formatClock
@@ -70,6 +73,7 @@ import com.pekwaab.app.ui.formatDistance
 import com.pekwaab.app.ui.formatDuration
 import com.pekwaab.app.ui.formatEta
 import com.pekwaab.app.ui.formatNumber
+import com.pekwaab.app.ui.labelRes
 import com.pekwaab.app.util.RouteGeometry
 import kotlin.math.cos
 
@@ -96,9 +100,9 @@ fun RouteScreen() {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Route", style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.route_title), style = MaterialTheme.typography.headlineMedium)
         Text(
-            "Search a destination or type coordinates, then plan an energy-aware route.",
+            stringResource(R.string.route_subtitle),
             style = MaterialTheme.typography.bodyMedium,
         )
 
@@ -122,13 +126,17 @@ fun RouteScreen() {
                 enabled = !plan.planning,
                 modifier = Modifier.weight(1f),
             ) {
-                Text(if (plan.planning) "Planning…" else "Plan route")
+                Text(
+                    stringResource(
+                        if (plan.planning) R.string.state_planning else R.string.route_plan,
+                    ),
+                )
             }
             OutlinedButton(
                 onClick = viewModel::clearRoute,
                 enabled = plan.plan != null || state.query.isNotBlank() || state.manualLat.isNotBlank(),
             ) {
-                Text("Clear route")
+                Text(stringResource(R.string.route_clear))
             }
         }
 
@@ -136,20 +144,20 @@ fun RouteScreen() {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         }
 
-        state.message?.let { message ->
+        state.message?.asString()?.let { message ->
             Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
         }
-        plan.error?.let { error ->
+        plan.error?.asString()?.let { error ->
             Text(error, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
         }
 
         if (plan.fromCache) {
-            CachedBadge("Cached route", plan.cachedAtMs)
+            CachedBadge(stringResource(R.string.route_cached), plan.cachedAtMs)
         }
 
         RouteSummaryCard(plan = plan)
 
-        val estimateError = plan.estimateError
+        val estimateError = plan.estimateError?.asString()
         if (estimateError != null) {
             Text(
                 estimateError,
@@ -162,13 +170,13 @@ fun RouteScreen() {
 
         ChargingCard(
             plan = plan.plan?.charging,
-            chargingError = plan.chargingError,
+            chargingError = plan.chargingError?.asString(),
         )
 
         TrafficCard(
             snapshot = traffic,
             refreshing = state.trafficRefreshing,
-            error = state.trafficError,
+            error = state.trafficError?.asString(),
             onRefresh = viewModel::refreshTraffic,
         )
     }
@@ -181,28 +189,33 @@ private fun OriginCard(
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Origin", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.route_origin), style = MaterialTheme.typography.titleMedium)
             val lat = state.originLat
             val lon = state.originLon
             if (lat != null && lon != null) {
                 Text(
-                    "${formatNumber(lat, 5)}, ${formatNumber(lon, 5)}",
+                    stringResource(R.string.route_coordinates, formatNumber(lat, 5), formatNumber(lon, 5)),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             } else {
-                Text("Locating…", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    stringResource(R.string.state_locating),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
             Text(
-                if (state.originFromGps) {
-                    "Current GPS fix"
-                } else {
-                    "No GPS fix: using the default origin (São Paulo, Praça da Sé)"
-                },
+                stringResource(
+                    if (state.originFromGps) R.string.route_origin_gps else R.string.route_origin_default,
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             TextButton(onClick = onUseCurrentPosition, enabled = !state.locating) {
-                Text(if (state.locating) "Locating…" else "Use current position")
+                Text(
+                    stringResource(
+                        if (state.locating) R.string.state_locating else R.string.route_use_current_position,
+                    ),
+                )
             }
         }
     }
@@ -219,10 +232,10 @@ private fun DestinationCard(
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Destination", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.route_destination), style = MaterialTheme.typography.titleMedium)
             state.selectedPlace?.let { place ->
                 Text(
-                    "Selected: ${place.name}",
+                    stringResource(R.string.route_selected, place.name),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -230,29 +243,33 @@ private fun DestinationCard(
             OutlinedTextField(
                 value = state.query,
                 onValueChange = onQueryChange,
-                label = { Text("Search places") },
-                placeholder = { Text("e.g. posto, charging, café") },
+                label = { Text(stringResource(R.string.route_search_places)) },
+                placeholder = { Text(stringResource(R.string.route_search_hint)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             if (state.searching) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
-            state.searchError?.let {
+            state.searchError?.asString()?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
             state.results.forEach { place ->
                 PlaceRow(place = place, onClick = { onPickPlace(place) })
             }
             TextButton(onClick = { onManualModeChange(!state.manualMode) }) {
-                Text(if (state.manualMode) "Search by name" else "Enter coordinates manually")
+                Text(
+                    stringResource(
+                        if (state.manualMode) R.string.route_search_by_name else R.string.route_enter_coordinates,
+                    ),
+                )
             }
             if (state.manualMode) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = state.manualLat,
                         onValueChange = onManualLatChange,
-                        label = { Text("Latitude") },
+                        label = { Text(stringResource(R.string.route_latitude)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f),
@@ -260,14 +277,14 @@ private fun DestinationCard(
                     OutlinedTextField(
                         value = state.manualLon,
                         onValueChange = onManualLonChange,
-                        label = { Text("Longitude") },
+                        label = { Text(stringResource(R.string.route_longitude)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f),
                     )
                 }
                 Text(
-                    "Latitude -90..90, longitude -180..180.",
+                    stringResource(R.string.route_coordinate_range),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -286,11 +303,11 @@ private fun PlaceRow(place: Place, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Icon(placeIcon(place.kind), contentDescription = place.kind.displayName())
+        Icon(placeIcon(place.kind), contentDescription = stringResource(place.kind.labelRes()))
         Column(modifier = Modifier.weight(1f)) {
             Text(place.name, style = MaterialTheme.typography.titleSmall)
             Text(
-                place.kind.displayName() + (place.address?.let { " • $it" } ?: ""),
+                stringResource(place.kind.labelRes()) + (place.address?.let { " • $it" } ?: ""),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -303,23 +320,37 @@ private fun RouteSummaryCard(plan: RoutePlanSnapshot) {
     val route = plan.plan?.route ?: return
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Planned route", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.route_planned), style = MaterialTheme.typography.titleMedium)
             plan.plan?.destinationLabel?.takeIf { it.isNotBlank() }?.let { label ->
-                Text("To $label", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.route_to, label), style = MaterialTheme.typography.bodyMedium)
             }
             Text(
-                "${formatDistance(route.distanceM)}  •  ${formatDuration(route.durationS)}  •  " +
-                    "avg ${formatNumber(RouteGeometry.averageSpeedKmh(route.distanceM, route.durationS))} km/h",
+                stringResource(
+                    R.string.route_summary,
+                    formatDistance(route.distanceM),
+                    formatDuration(route.durationS),
+                    stringResource(
+                        R.string.unit_speed_kmh,
+                        formatNumber(RouteGeometry.averageSpeedKmh(route.distanceM, route.durationS)),
+                    ),
+                ),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
             )
             Text(
-                "ETA ${formatEta(System.currentTimeMillis(), route.durationS)} if you leave now",
+                stringResource(
+                    R.string.route_eta,
+                    formatEta(System.currentTimeMillis(), route.durationS),
+                ),
                 style = MaterialTheme.typography.bodyMedium,
             )
             RouteSchematic(geometry = route.geometry)
             Text(
-                "${route.geometry.size} geometry points",
+                pluralStringResource(
+                    R.plurals.geometry_points,
+                    route.geometry.size,
+                    route.geometry.size,
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -381,32 +412,53 @@ private fun RouteSchematic(geometry: List<TripPoint>) {
 private fun EnergyCard(estimate: TripEstimate?) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Energy", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.route_energy), style = MaterialTheme.typography.titleMedium)
             if (estimate == null) {
                 Text(
-                    "No estimate yet. Plan a route to see energy, fuel and state of charge.",
+                    stringResource(R.string.route_energy_empty),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 return@Column
             }
-            Text("${formatNumber(estimate.energyWh)} Wh", style = MaterialTheme.typography.titleLarge)
+            Text(
+                stringResource(R.string.unit_energy_wh, formatNumber(estimate.energyWh)),
+                style = MaterialTheme.typography.titleLarge,
+            )
             estimate.fuelLiters?.let {
-                Text("Fuel ${formatNumber(it, 2)} L", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    stringResource(
+                        R.string.route_fuel,
+                        stringResource(R.string.unit_liters, formatNumber(it, 2)),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
             estimate.socAfterPercent?.let {
-                Text("SoC after: ${formatNumber(it, 0)}%", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    stringResource(
+                        R.string.route_soc_after,
+                        stringResource(R.string.unit_percent, formatNumber(it, 0)),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
             Text(
-                "Altitude gain ${formatNumber(estimate.altitudeGainM)} m",
+                stringResource(
+                    R.string.route_altitude_gain,
+                    stringResource(R.string.unit_distance_m, formatNumber(estimate.altitudeGainM)),
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
             Text(
-                "Rolling ${formatNumber(estimate.breakdown.rollingWh)} Wh  •  " +
-                    "aero ${formatNumber(estimate.breakdown.aeroWh)} Wh  •  " +
-                    "grade ${formatNumber(estimate.breakdown.gradeWh)} Wh  •  " +
-                    "aux ${formatNumber(estimate.breakdown.auxWh)} Wh",
+                stringResource(
+                    R.string.route_breakdown,
+                    stringResource(R.string.unit_energy_wh, formatNumber(estimate.breakdown.rollingWh)),
+                    stringResource(R.string.unit_energy_wh, formatNumber(estimate.breakdown.aeroWh)),
+                    stringResource(R.string.unit_energy_wh, formatNumber(estimate.breakdown.gradeWh)),
+                    stringResource(R.string.unit_energy_wh, formatNumber(estimate.breakdown.auxWh)),
+                ),
                 style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -418,7 +470,7 @@ private fun ChargingCard(plan: ChargingPlan?, chargingError: String?) {
     if (plan == null && chargingError == null) return
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Charging", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.route_charging), style = MaterialTheme.typography.titleMedium)
             if (chargingError != null) {
                 Text(
                     chargingError,
@@ -429,15 +481,20 @@ private fun ChargingCard(plan: ChargingPlan?, chargingError: String?) {
             if (plan == null) return@Column
             Text(
                 if (plan.stops.isEmpty()) {
-                    "No charging stops needed."
+                    stringResource(R.string.route_charging_none)
                 } else {
-                    "${plan.stops.size} stop(s) • ${formatNumber(plan.totalChargeMinutes, 0)} min charging"
+                    pluralStringResource(
+                        R.plurals.charging_summary,
+                        plan.stops.size,
+                        plan.stops.size,
+                        formatDuration(plan.totalChargeMinutes * 60.0),
+                    )
                 },
                 style = MaterialTheme.typography.titleSmall,
             )
             if (!plan.feasible) {
                 Text(
-                    "No feasible charging plan with the current stations; charge before departure.",
+                    stringResource(R.string.route_charging_infeasible),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )
@@ -449,16 +506,36 @@ private fun ChargingCard(plan: ChargingPlan?, chargingError: String?) {
                 ) {
                     Text(stop.station.name, style = MaterialTheme.typography.titleSmall)
                     Text(
-                        "${formatDistance(stop.atDistanceM)} • ${formatNumber(stop.chargeMinutes, 0)} min • " +
-                            "${formatNumber(stop.arrivalSocPercent, 0)}% → " +
-                            "${formatNumber(stop.departureSocPercent, 0)}%",
+                        stringResource(
+                            R.string.route_charging_stop,
+                            formatDistance(stop.atDistanceM),
+                            formatDuration(stop.chargeMinutes * 60.0),
+                            stringResource(
+                                R.string.unit_percent,
+                                formatNumber(stop.arrivalSocPercent, 0),
+                            ),
+                            stringResource(
+                                R.string.unit_percent,
+                                formatNumber(stop.departureSocPercent, 0),
+                            ),
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                     )
+                    val power = stringResource(
+                        R.string.unit_power_kw,
+                        formatNumber(stop.station.powerKw, 0),
+                    )
                     Text(
-                        "${formatNumber(stop.station.powerKw, 0)} kW" +
-                            (stop.station.available?.let { available ->
-                                " • $available/${stop.station.total ?: available} available"
-                            } ?: ""),
+                        stop.station.available?.let { available ->
+                            val total = stop.station.total ?: available
+                            pluralStringResource(
+                                R.plurals.route_charging_availability,
+                                available,
+                                power,
+                                available,
+                                total,
+                            )
+                        } ?: power,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -482,26 +559,32 @@ private fun TrafficCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Traffic", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.route_traffic), style = MaterialTheme.typography.titleMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (refreshing) {
-                        Text("Loading…", style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            stringResource(R.string.state_loading),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
                     }
                     TextButton(onClick = onRefresh, enabled = !refreshing) {
-                        Icon(Icons.Filled.Refresh, contentDescription = "Refresh traffic")
-                        Text("Refresh")
+                        Icon(
+                            Icons.Filled.Refresh,
+                            contentDescription = stringResource(R.string.route_traffic_refresh),
+                        )
+                        Text(stringResource(R.string.action_refresh))
                     }
                 }
             }
             if (snapshot.fromCache) {
-                CachedBadge("Cached traffic", snapshot.cachedAtMs)
+                CachedBadge(stringResource(R.string.route_traffic_cached), snapshot.cachedAtMs)
             }
             error?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
             if (snapshot.incidents.isEmpty()) {
                 Text(
-                    "No incidents nearby.",
+                    stringResource(R.string.route_traffic_none),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -516,6 +599,15 @@ private fun TrafficCard(
 
 @Composable
 private fun TrafficRow(incident: TrafficIncident) {
+    val kindLabel = stringResource(incident.kind.labelRes())
+    val reported = stringResource(R.string.route_traffic_reported, formatAge(incident.reportedAtMs))
+    val delay = incident.delayS?.let { formatDuration(it.toDouble()) }
+    val meta = delay?.let { stringResource(R.string.route_traffic_delay, reported, it) } ?: reported
+    val details = if (incident.source.isNotBlank()) {
+        stringResource(R.string.route_traffic_source, meta, incident.source)
+    } else {
+        meta
+    }
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -523,7 +615,7 @@ private fun TrafficRow(incident: TrafficIncident) {
     ) {
         Icon(
             trafficIcon(incident.kind),
-            contentDescription = incident.kind.displayName(),
+            contentDescription = kindLabel,
             tint = if (incident.severity >= 3) {
                 MaterialTheme.colorScheme.error
             } else {
@@ -532,15 +624,11 @@ private fun TrafficRow(incident: TrafficIncident) {
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                "${incident.kind.displayName()} • severity ${incident.severity}/3",
+                stringResource(R.string.route_traffic_row, kindLabel, incident.severity),
                 style = MaterialTheme.typography.titleSmall,
             )
             Text(
-                buildString {
-                    append("Reported ${formatAge(incident.reportedAtMs)} ago")
-                    incident.delayS?.let { append(" • delay ${formatNumber(it / 60.0, 0)} min") }
-                    if (incident.source.isNotBlank()) append(" • ${incident.source}")
-                },
+                details,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -555,7 +643,7 @@ private fun CachedBadge(label: String, cachedAtMs: Long?) {
         shape = RoundedCornerShape(8.dp),
     ) {
         Text(
-            "$label" + (cachedAtMs?.let { " • ${formatClock(it)}" } ?: ""),
+            cachedAtMs?.let { stringResource(R.string.cached_badge, label, formatClock(it)) } ?: label,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSecondary,

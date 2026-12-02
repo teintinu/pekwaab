@@ -7,6 +7,7 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
+import com.pekwaab.app.R
 import java.util.Locale
 
 /**
@@ -29,7 +30,7 @@ class VoiceAssistant(private val context: Context) {
         tts = TextToSpeech(context.applicationContext) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
             if (ttsReady) {
-                tts?.language = preferredLocale()
+                tts?.language = appLocale()
             }
         }
     }
@@ -38,7 +39,7 @@ class VoiceAssistant(private val context: Context) {
 
     fun startListening() {
         if (!isRecognitionAvailable()) {
-            onSpeechError("Reconhecimento de voz indisponível neste aparelho")
+            onSpeechError(context.getString(R.string.voice_error_unavailable))
             return
         }
         if (recognizer == null) {
@@ -56,7 +57,7 @@ class VoiceAssistant(private val context: Context) {
 
     fun speak(text: String) {
         if (!ttsReady) {
-            onSpeechError("Síntese de voz indisponível")
+            onSpeechError(context.getString(R.string.voice_error_tts_unavailable))
             return
         }
         tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, UTTERANCE_ID)
@@ -73,13 +74,14 @@ class VoiceAssistant(private val context: Context) {
 
     private fun recognitionIntent(): Intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-        putExtra(RecognizerIntent.EXTRA_LANGUAGE, LANGUAGE_TAG)
+        putExtra(RecognizerIntent.EXTRA_LANGUAGE, appLocale().toLanguageTag())
         putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
     }
 
-    private fun preferredLocale(): Locale =
-        Locale.getAvailableLocales().firstOrNull { it.toLanguageTag() == LANGUAGE_TAG } ?: Locale.getDefault()
+    /** The app locale (set by the in-app picker), which speech recognition and TTS follow. */
+    private fun appLocale(): Locale =
+        context.resources.configuration.locales[0]
 
     private val listener = object : RecognitionListener {
         override fun onReadyForSpeech(params: Bundle?) = Unit
@@ -102,7 +104,7 @@ class VoiceAssistant(private val context: Context) {
                 ?.firstOrNull()
                 .orEmpty()
             if (text.isBlank()) {
-                onSpeechError("Não ouvi nada")
+                onSpeechError(context.getString(R.string.voice_error_nothing_heard))
             } else {
                 onTranscript(text)
             }
@@ -112,21 +114,22 @@ class VoiceAssistant(private val context: Context) {
         override fun onEvent(eventType: Int, params: Bundle?) = Unit
     }
 
-    private fun errorMessage(error: Int): String = when (error) {
-        SpeechRecognizer.ERROR_AUDIO -> "Erro de áudio"
-        SpeechRecognizer.ERROR_CLIENT -> "Erro do cliente de voz"
-        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Permissão de microfone necessária"
-        SpeechRecognizer.ERROR_NETWORK -> "Sem rede para reconhecimento de voz"
-        SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Tempo esgotado no reconhecimento de voz"
-        SpeechRecognizer.ERROR_NO_MATCH -> "Não entendi o que foi dito"
-        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Reconhecedor ocupado, tente novamente"
-        SpeechRecognizer.ERROR_SERVER -> "Erro no servidor de reconhecimento"
-        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Nenhuma fala detectada"
-        else -> "Falha no reconhecimento de voz"
-    }
+    private fun errorMessage(error: Int): String = context.getString(
+        when (error) {
+            SpeechRecognizer.ERROR_AUDIO -> R.string.voice_error_audio
+            SpeechRecognizer.ERROR_CLIENT -> R.string.voice_error_client
+            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> R.string.voice_error_permission
+            SpeechRecognizer.ERROR_NETWORK -> R.string.voice_error_network
+            SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> R.string.voice_error_network_timeout
+            SpeechRecognizer.ERROR_NO_MATCH -> R.string.voice_error_no_match
+            SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> R.string.voice_error_busy
+            SpeechRecognizer.ERROR_SERVER -> R.string.voice_error_server
+            SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> R.string.voice_error_speech_timeout
+            else -> R.string.voice_error_generic
+        },
+    )
 
     private companion object {
-        const val LANGUAGE_TAG = "pt-BR"
         const val UTTERANCE_ID = "pekwaab-voice"
     }
 }

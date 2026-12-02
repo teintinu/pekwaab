@@ -23,12 +23,6 @@ enum class VehicleKind {
     HYBRID,
 }
 
-fun VehicleKind.displayName(): String = when (this) {
-    VehicleKind.ELECTRIC -> "Elétrico"
-    VehicleKind.COMBUSTION -> "Combustão"
-    VehicleKind.HYBRID -> "Híbrido"
-}
-
 /**
  * Vehicle profile (`GET`/`PUT /v1/vehicle`).
  *
@@ -126,18 +120,6 @@ enum class HazardKind {
     ANIMAL,
 }
 
-fun HazardKind.displayName(): String = when (this) {
-    HazardKind.ACCIDENT -> "Acidente"
-    HazardKind.HAZARD -> "Risco"
-    HazardKind.POTHOLE -> "Buraco"
-    HazardKind.ROAD_CLOSURE -> "Via fechada"
-    HazardKind.CONSTRUCTION -> "Obra"
-    HazardKind.STOPPED_VEHICLE -> "Veículo parado"
-    HazardKind.FLOODING -> "Alagamento"
-    HazardKind.DEBRIS -> "Detrito"
-    HazardKind.ANIMAL -> "Animal"
-}
-
 @Serializable
 data class Hazard(
     val id: String = "",
@@ -221,17 +203,6 @@ enum class PlaceKind {
     OTHER,
 }
 
-fun PlaceKind.displayName(): String = when (this) {
-    PlaceKind.FUEL -> "Fuel"
-    PlaceKind.CHARGING -> "Charging"
-    PlaceKind.FOOD -> "Food"
-    PlaceKind.PARKING -> "Parking"
-    PlaceKind.LODGING -> "Lodging"
-    PlaceKind.SHOP -> "Shop"
-    PlaceKind.ATTRACTION -> "Attraction"
-    PlaceKind.OTHER -> "Place"
-}
-
 /** One result of `GET /v1/search?q=&bbox=&limit=`. */
 @Serializable
 data class Place(
@@ -263,15 +234,6 @@ enum class TrafficKind {
 
     @SerialName("weather")
     WEATHER,
-}
-
-fun TrafficKind.displayName(): String = when (this) {
-    TrafficKind.JAM -> "Traffic jam"
-    TrafficKind.ACCIDENT -> "Accident"
-    TrafficKind.CONSTRUCTION -> "Construction"
-    TrafficKind.ROAD_CLOSURE -> "Road closure"
-    TrafficKind.HAZARD -> "Hazard"
-    TrafficKind.WEATHER -> "Weather"
 }
 
 /** One incident from `GET /v1/traffic?bbox=`. */

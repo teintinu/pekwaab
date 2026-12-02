@@ -6,11 +6,13 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.pekwaab.app.AppContainer
+import com.pekwaab.app.R
 import com.pekwaab.app.data.model.VehicleKind
 import com.pekwaab.app.data.model.VehicleProfile
 import com.pekwaab.app.data.obd2.TelemetrySync
 import com.pekwaab.app.data.repo.VehicleRepository
 import com.pekwaab.app.data.repo.VehicleSnapshot
+import com.pekwaab.app.i18n.UiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,8 +39,8 @@ class VehicleViewModel(
         val batterySocPercent: String = "",
         val fromCache: Boolean = false,
         val cachedAtMs: Long? = null,
-        val message: String? = null,
-        val error: String? = null,
+        val message: UiText? = null,
+        val error: UiText? = null,
     )
 
     private val _state = MutableStateFlow(UiState())
@@ -61,12 +63,15 @@ class VehicleViewModel(
                 if (cached?.profile != null) {
                     _state.update { current ->
                         current.applySnapshot(cached).copy(
-                            error = "Sem conexão: perfil em cache",
+                            error = UiText.Res(R.string.vehicle_offline_cache),
                         )
                     }
                 } else {
                     _state.update {
-                        it.copy(loading = false, error = e.message ?: "Falha ao carregar perfil")
+                        it.copy(
+                            loading = false,
+                            error = e.message?.let(UiText::Raw) ?: UiText.Res(R.string.vehicle_error_load),
+                        )
                     }
                 }
             }
@@ -109,14 +114,25 @@ class VehicleViewModel(
                 // A saved profile clears the OBD-II sync's 404 latch and updates its state of
                 // charge, so the next reading can be applied without restarting the app.
                 telemetrySync.onProfileSaved(saved)
-                _state.update { it.applyProfile(saved).copy(saving = false, message = "Perfil salvo") }
+                _state.update {
+                    it.applyProfile(saved).copy(
+                        saving = false,
+                        message = UiText.Res(R.string.vehicle_saved),
+                    )
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 _state.update {
                     it.copy(
                         saving = false,
-                        error = "Perfil não salvo: ${e.message ?: "sem conexão"}",
+                        error = UiText.Res(
+                            R.string.vehicle_error_save,
+                            listOf(
+                                e.message?.let(UiText::Raw)
+                                    ?: UiText.Res(R.string.error_no_connection),
+                            ),
+                        ),
                     )
                 }
             }
@@ -128,7 +144,11 @@ class VehicleViewModel(
             loading = false,
             fromCache = snapshot.fromCache,
             cachedAtMs = snapshot.cachedAtMs,
-            message = if (snapshot.fromCache) "Perfil carregado do cache local" else message,
+            message = if (snapshot.fromCache) {
+                UiText.Res(R.string.vehicle_loaded_cache)
+            } else {
+                message
+            },
         )
 
     private fun UiState.applyProfile(profile: VehicleProfile?): UiState {

@@ -44,14 +44,17 @@
         </intent>
     </queries>
 
+    <!-- localeConfig is read from Android 13 on; older releases simply ignore it. -->
     <application
         android:name=".PekwaabApplication"
         android:allowBackup="false"
         android:icon="@drawable/ic_launcher"
         android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
         android:supportsRtl="true"
         android:theme="@style/Theme.Pekwaab"
-        android:usesCleartextTraffic="true">
+        android:usesCleartextTraffic="true"
+        tools:ignore="UnusedAttribute">
 
         <activity
             android:name=".MainActivity"

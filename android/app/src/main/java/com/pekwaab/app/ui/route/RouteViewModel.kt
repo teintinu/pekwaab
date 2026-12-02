@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.pekwaab.app.AppContainer
+import com.pekwaab.app.R
 import com.pekwaab.app.data.model.Place
 import com.pekwaab.app.data.repo.HazardsRepository
 import com.pekwaab.app.data.repo.PlacesRepository
@@ -15,6 +16,7 @@ import com.pekwaab.app.data.repo.TrafficRepository
 import com.pekwaab.app.data.repo.TrafficSnapshot
 import com.pekwaab.app.data.repo.TrackingRepository
 import com.pekwaab.app.data.repo.VehicleRepository
+import com.pekwaab.app.i18n.UiText
 import com.pekwaab.app.util.BoundingBox
 import com.pekwaab.app.util.RouteGeometry
 import kotlinx.coroutines.CancellationException
@@ -45,7 +47,7 @@ class RouteViewModel(
         val query: String = "",
         val searching: Boolean = false,
         val results: List<Place> = emptyList(),
-        val searchError: String? = null,
+        val searchError: UiText? = null,
         val selectedPlace: Place? = null,
         val manualMode: Boolean = false,
         val manualLat: String = "",
@@ -55,8 +57,8 @@ class RouteViewModel(
         val originFromGps: Boolean = false,
         val locating: Boolean = false,
         val trafficRefreshing: Boolean = false,
-        val trafficError: String? = null,
-        val message: String? = null,
+        val trafficError: UiText? = null,
+        val message: UiText? = null,
     )
 
     val plan: StateFlow<RoutePlanSnapshot> = routes.snapshot
@@ -99,7 +101,7 @@ class RouteViewModel(
                     it.copy(
                         searching = false,
                         results = emptyList(),
-                        searchError = e.message ?: "Falha na busca de lugares",
+                        searchError = e.message?.let(UiText::Raw) ?: UiText.Res(R.string.route_error_search),
                     )
                 }
             }
@@ -145,7 +147,7 @@ class RouteViewModel(
         val destination = resolveDestination()
         if (destination == null) {
             _state.update {
-                it.copy(message = "Escolha um destino ou informe latitude e longitude")
+                it.copy(message = UiText.Res(R.string.route_error_destination))
             }
             return
         }
@@ -199,7 +201,7 @@ class RouteViewModel(
                 _state.update {
                     it.copy(
                         trafficRefreshing = false,
-                        trafficError = e.message ?: "Falha ao carregar o trânsito",
+                        trafficError = e.message?.let(UiText::Raw) ?: UiText.Res(R.string.route_error_traffic),
                     )
                 }
             }
@@ -238,7 +240,7 @@ class RouteViewModel(
             if (lat == null || lon == null || lat !in -90.0..90.0 || lon !in -180.0..180.0) {
                 return null
             }
-            return Destination(lat, lon, String.format(Locale.US, "%.5f, %.5f", lat, lon))
+            return Destination(lat, lon, String.format(Locale.getDefault(), "%.5f, %.5f", lat, lon))
         }
         val place = current.selectedPlace ?: return null
         return Destination(place.lat, place.lon, place.name)

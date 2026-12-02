@@ -6,9 +6,11 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.pekwaab.app.AppContainer
-import com.pekwaab.app.data.model.displayName
+import com.pekwaab.app.R
 import com.pekwaab.app.data.repo.HazardsRepository
 import com.pekwaab.app.data.repo.TrackingRepository
+import com.pekwaab.app.i18n.UiText
+import com.pekwaab.app.ui.labelRes
 import com.pekwaab.app.voice.VoiceCommand
 import com.pekwaab.app.voice.VoiceCommandParser
 import com.pekwaab.app.voice.VoiceReplies
@@ -32,9 +34,9 @@ class ConversarViewModel(
 
     data class UiState(
         val transcript: String = "",
-        val reply: String = "",
+        val reply: UiText? = null,
         val replyId: Long = 0L,
-        val error: String? = null,
+        val error: UiText? = null,
     )
 
     private val _state = MutableStateFlow(UiState())
@@ -61,15 +63,15 @@ class ConversarViewModel(
         }
     }
 
-    fun reportError(message: String) {
+    fun reportError(message: UiText) {
         _state.update { it.copy(error = message) }
     }
 
-    private suspend fun reportHazard(command: VoiceCommand.ReportHazard): String {
+    private suspend fun reportHazard(command: VoiceCommand.ReportHazard): UiText {
         val position = tracking.currentLatLon() ?: return VoiceReplies.locationUnavailable()
         return try {
             val outcome = hazards.report(command.kind, position.first, position.second)
-            val name = command.kind.displayName()
+            val name = UiText.Res(command.kind.labelRes())
             if (outcome.uploaded) {
                 VoiceReplies.hazardReported(name)
             } else {
@@ -78,7 +80,9 @@ class ConversarViewModel(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            VoiceReplies.hazardFailed(e.message ?: "erro")
+            VoiceReplies.hazardFailed(
+                e.message?.let(UiText::Raw) ?: UiText.Res(R.string.error_unknown),
+            )
         }
     }
 

@@ -210,7 +210,7 @@ class PekwaabApi(
         val fromBody = runCatching {
             json.parseToJsonElement(payload).jsonObject["error"]?.jsonPrimitive?.content
         }.getOrNull()
-        return fromBody ?: "Erro HTTP $status"
+        return fromBody ?: "HTTP $status"
     }
 
     companion object {

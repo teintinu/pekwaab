@@ -10,6 +10,7 @@ import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
+import com.pekwaab.app.R
 import com.pekwaab.app.data.api.ApiException
 import com.pekwaab.app.data.api.PekwaabApi
 import com.pekwaab.app.data.local.CacheDao
@@ -17,6 +18,7 @@ import com.pekwaab.app.data.local.CachedEstimateEntity
 import com.pekwaab.app.data.model.TripEstimate
 import com.pekwaab.app.data.model.TripEstimateRequest
 import com.pekwaab.app.data.model.TripPoint
+import com.pekwaab.app.i18n.UiText
 import com.pekwaab.app.util.BoundingBox
 import com.pekwaab.app.util.Geo
 import com.pekwaab.app.util.hasLocationPermission
@@ -41,7 +43,7 @@ data class TrackingState(
     val estimate: TripEstimate? = null,
     val estimateFromCache: Boolean = false,
     val estimateCachedAtMs: Long? = null,
-    val error: String? = null,
+    val error: UiText? = null,
 )
 
 /**
@@ -71,7 +73,7 @@ class TrackingRepository(
     fun start(): Boolean {
         if (callback != null) return true
         if (!context.hasLocationPermission()) {
-            _state.update { it.copy(error = "Permissão de localização necessária") }
+            _state.update { it.copy(error = UiText.Res(R.string.drive_permission_required)) }
             return false
         }
         val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, UPDATE_INTERVAL_MS)
@@ -89,7 +91,12 @@ class TrackingRepository(
             _state.update { it.copy(tracking = true, error = null) }
             true
         } catch (e: SecurityException) {
-            _state.update { it.copy(tracking = false, error = e.message ?: "Falha na localização") }
+            _state.update {
+                it.copy(
+                    tracking = false,
+                    error = e.message?.let(UiText::Raw) ?: UiText.Res(R.string.hazards_error_location),
+                )
+            }
             false
         }
     }
@@ -134,14 +141,18 @@ class TrackingRepository(
     private suspend fun fallBackToCachedEstimate(reason: String?): TripEstimate? {
         val cached = dao.estimate()
         if (cached == null) {
-            _state.update { it.copy(error = reason ?: "Falha na estimativa") }
+            _state.update {
+                it.copy(error = reason?.let(UiText::Raw) ?: UiText.Res(R.string.route_error_estimate))
+            }
             return null
         }
         val estimate = runCatching {
             json.decodeFromString(TripEstimate.serializer(), cached.payload)
         }.getOrNull()
         if (estimate == null) {
-            _state.update { it.copy(error = reason ?: "Falha na estimativa") }
+            _state.update {
+                it.copy(error = reason?.let(UiText::Raw) ?: UiText.Res(R.string.route_error_estimate))
+            }
             return null
         }
         _state.update {

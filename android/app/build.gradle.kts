@@ -1,3 +1,4 @@
+import org.gradle.api.tasks.testing.Test
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -57,6 +58,13 @@ android {
         }
     }
 
+    bundle {
+        language {
+            // Keep every translation in the base APK so the in-app picker also works offline.
+            enableSplit = false
+        }
+    }
+
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
@@ -66,6 +74,11 @@ kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
     }
+}
+
+// LocalizationTest reads the resource XML directly, so translation edits must rerun the JVM tests.
+tasks.withType<Test>().configureEach {
+    inputs.dir("src/main/res")
 }
 
 dependencies {

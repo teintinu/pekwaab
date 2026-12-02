@@ -34,16 +34,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.pekwaab.app.R
+import com.pekwaab.app.i18n.UiText
+import com.pekwaab.app.i18n.asString
 import com.pekwaab.app.ui.LocalPekwaab
 import com.pekwaab.app.util.hasAudioPermission
 import com.pekwaab.app.voice.VoiceAssistant
 
 /**
- * "Conversar": push-to-talk voice interaction.
+ * "Talk": push-to-talk voice interaction.
  *
  * The transcript is interpreted by `VoiceCommandParser` and the answer is spoken with text to
  * speech. Recognized commands: report pothole/accident/flooding, start/stop tracking, read status.
@@ -59,6 +63,7 @@ fun ConversarScreen() {
     val assistant = remember { VoiceAssistant(context) }
     var listening by remember { mutableStateOf(false) }
     var speechError by remember { mutableStateOf<String?>(null) }
+    var permissionError by remember { mutableStateOf<UiText?>(null) }
 
     val audioPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -66,8 +71,8 @@ fun ConversarScreen() {
         if (granted) {
             assistant.startListening()
         } else {
-            speechError = "Permissão de microfone necessária para conversar"
-            viewModel.reportError("Permissão de microfone necessária")
+            permissionError = UiText.Res(R.string.voice_permission_needed)
+            viewModel.reportError(UiText.Res(R.string.voice_error_permission))
         }
     }
 
@@ -83,9 +88,10 @@ fun ConversarScreen() {
         }
     }
 
+    val replyText = state.reply?.asString().orEmpty()
     LaunchedEffect(state.replyId) {
-        if (state.replyId > 0L && state.reply.isNotBlank()) {
-            assistant.speak(state.reply)
+        if (state.replyId > 0L && replyText.isNotBlank()) {
+            assistant.speak(replyText)
         }
     }
 
@@ -96,9 +102,9 @@ fun ConversarScreen() {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Conversar", style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.voice_title), style = MaterialTheme.typography.headlineMedium)
         Text(
-            "Segure o botão e fale: buraco, acidente, alagamento, iniciar, parar ou status.",
+            stringResource(R.string.voice_subtitle),
             style = MaterialTheme.typography.bodyMedium,
         )
 
@@ -117,6 +123,7 @@ fun ConversarScreen() {
                                 audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                             } else {
                                 speechError = null
+                                permissionError = null
                                 assistant.startListening()
                             }
                             tryAwaitRelease()
@@ -129,7 +136,9 @@ fun ConversarScreen() {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(Icons.Filled.Call, contentDescription = null, tint = Color.White)
                 Text(
-                    if (listening) "Ouvindo…" else "Segure para falar",
+                    stringResource(
+                        if (listening) R.string.voice_listening else R.string.voice_hold_to_talk,
+                    ),
                     color = Color.White,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
@@ -140,33 +149,37 @@ fun ConversarScreen() {
         if (state.transcript.isNotBlank()) {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(12.dp)) {
-                    Text("Você disse", style = MaterialTheme.typography.labelMedium)
+                    Text(
+                        stringResource(R.string.voice_you_said),
+                        style = MaterialTheme.typography.labelMedium,
+                    )
                     Text(state.transcript, style = MaterialTheme.typography.bodyLarge)
                 }
             }
         }
-        if (state.reply.isNotBlank()) {
+        if (replyText.isNotBlank()) {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(12.dp)) {
-                    Text("Pekwaab", style = MaterialTheme.typography.labelMedium)
-                    Text(state.reply, style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.labelMedium)
+                    Text(replyText, style = MaterialTheme.typography.bodyLarge)
                 }
             }
         }
-        (speechError ?: state.error)?.let { message ->
+        val errorText = permissionError?.asString() ?: speechError ?: state.error?.asString()
+        errorText?.let { message ->
             Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         }
 
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Exemplos", style = MaterialTheme.typography.titleSmall)
-                Text("“buraco na via”", style = MaterialTheme.typography.bodyMedium)
-                Text("“tem um acidente”", style = MaterialTheme.typography.bodyMedium)
-                Text("“alagamento aqui”", style = MaterialTheme.typography.bodyMedium)
-                Text("“iniciar” / “parar”", style = MaterialTheme.typography.bodyMedium)
-                Text("“status”", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.voice_examples), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.voice_example_pothole), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.voice_example_accident), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.voice_example_flooding), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.voice_example_start_stop), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.voice_example_status), style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "Sem conexão, o relato fica salvo no aparelho e é enviado automaticamente depois.",
+                    stringResource(R.string.voice_offline_note),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }

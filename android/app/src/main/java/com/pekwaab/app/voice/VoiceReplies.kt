@@ -1,51 +1,74 @@
 package com.pekwaab.app.voice
 
+import com.pekwaab.app.R
 import com.pekwaab.app.data.repo.TrackingState
-import java.util.Locale
+import com.pekwaab.app.i18n.UiText
+import com.pekwaab.app.ui.formatNumber
 
-/** Spoken answers for the "Conversar" screen. Pure so it can be reused and tested. */
+/**
+ * Spoken answers for the "Talk" screen.
+ *
+ * The answers are [UiText], not formatted strings, so they follow the app language that is active
+ * when they are spoken.
+ */
 object VoiceReplies {
 
-    fun status(state: TrackingState): String {
+    fun status(state: TrackingState): UiText {
         if (!state.tracking) {
-            return "O monitoramento está parado. Diga iniciar para começar a gravar a viagem."
+            return UiText.Res(R.string.voice_reply_status_stopped)
         }
-        val parts = mutableListOf<String>()
-        parts += "Monitorando a ${number(state.speedKmh)} quilômetros por hora"
-        state.altitudeM?.let { parts += "altitude ${number(it)} metros" }
-        parts += "distância ${kilometers(state.distanceM)}"
+        val parts = mutableListOf<UiText>()
+        parts += UiText.Res(R.string.voice_reply_status_speed, listOf(unitSpeed(state.speedKmh)))
+        state.altitudeM?.let {
+            parts += UiText.Res(R.string.voice_reply_status_altitude, listOf(meters(it)))
+        }
+        parts += UiText.Res(R.string.voice_reply_status_distance, listOf(kilometers(state.distanceM)))
         state.estimate?.let { estimate ->
-            parts += "consumo estimado ${number(estimate.energyWh)} watts-hora"
-            estimate.fuelLiters?.let { parts += "combustível ${number(it)} litros" }
+            parts += UiText.Res(R.string.voice_reply_status_energy, listOf(wattHours(estimate.energyWh)))
+            estimate.fuelLiters?.let {
+                parts += UiText.Res(R.string.voice_reply_status_fuel, listOf(liters(it)))
+            }
         }
-        parts += "${state.pointCount} pontos gravados"
-        return parts.joinToString(separator = ", ") + "."
+        parts += UiText.Plural(
+            R.plurals.points_recorded,
+            state.pointCount,
+            listOf(state.pointCount),
+        )
+        return UiText.Join(parts)
     }
 
-    fun hazardReported(displayName: String): String =
-        "Risco de $displayName registrado na sua localização."
+    fun hazardReported(kindLabel: UiText): UiText =
+        UiText.Res(R.string.voice_reply_hazard_reported, listOf(kindLabel))
 
-    fun hazardQueued(displayName: String): String =
-        "Risco de $displayName salvo no aparelho. Vou enviar quando houver conexão."
+    fun hazardQueued(kindLabel: UiText): UiText =
+        UiText.Res(R.string.voice_reply_hazard_queued, listOf(kindLabel))
 
-    fun hazardFailed(reason: String): String = "Não consegui registrar o risco: $reason"
+    fun hazardFailed(reason: UiText): UiText =
+        UiText.Res(R.string.voice_reply_hazard_failed, listOf(reason))
 
-    fun locationUnavailable(): String =
-        "Preciso da sua localização. Verifique a permissão de localização e tente de novo."
+    fun locationUnavailable(): UiText = UiText.Res(R.string.voice_reply_location_unavailable)
 
-    fun trackingStarted(): String = "Monitoramento iniciado."
+    fun trackingStarted(): UiText = UiText.Res(R.string.voice_reply_tracking_started)
 
-    fun trackingStopped(): String = "Monitoramento encerrado."
+    fun trackingStopped(): UiText = UiText.Res(R.string.voice_reply_tracking_stopped)
 
-    fun trackingNeedsPermission(): String =
-        "Preciso da permissão de localização para iniciar o monitoramento."
+    fun trackingNeedsPermission(): UiText = UiText.Res(R.string.voice_reply_tracking_needs_permission)
 
-    fun notUnderstood(text: String): String =
-        "Não entendi \"$text\". Tente dizer: buraco, acidente, alagamento, iniciar, parar ou status."
+    fun notUnderstood(text: String): UiText =
+        UiText.Res(R.string.voice_reply_not_understood, listOf(text))
 
-    private fun number(value: Double): String =
-        String.format(Locale.US, "%.1f", value)
+    private fun unitSpeed(kmh: Double): UiText =
+        UiText.Res(R.string.unit_speed_kmh, listOf(formatNumber(kmh)))
 
-    private fun kilometers(meters: Double): String =
-        String.format(Locale.US, "%.2f quilômetros", meters / 1000.0)
+    private fun meters(value: Double): UiText =
+        UiText.Res(R.string.unit_distance_m, listOf(formatNumber(value, 0)))
+
+    private fun kilometers(distanceMeters: Double): UiText =
+        UiText.Res(R.string.unit_distance_km, listOf(formatNumber(distanceMeters / 1_000.0, 2)))
+
+    private fun wattHours(value: Double): UiText =
+        UiText.Res(R.string.unit_energy_wh, listOf(formatNumber(value, 0)))
+
+    private fun liters(value: Double): UiText =
+        UiText.Res(R.string.unit_liters, listOf(formatNumber(value, 2)))
 }

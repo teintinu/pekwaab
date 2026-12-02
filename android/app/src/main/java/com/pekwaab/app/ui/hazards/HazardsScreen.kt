@@ -21,16 +21,20 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.pekwaab.app.R
 import com.pekwaab.app.data.model.Hazard
 import com.pekwaab.app.data.model.HazardKind
-import com.pekwaab.app.data.model.displayName
+import com.pekwaab.app.i18n.asString
 import com.pekwaab.app.ui.LocalPekwaab
 import com.pekwaab.app.ui.formatClock
 import com.pekwaab.app.ui.formatDistance
 import com.pekwaab.app.ui.formatNumber
+import com.pekwaab.app.ui.labelRes
 import com.pekwaab.app.util.Geo
 
 /**
@@ -58,15 +62,19 @@ fun HazardsScreen() {
         modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Riscos", style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.hazards_title), style = MaterialTheme.typography.headlineMedium)
         Text(
-            "Buraco, acidente, alagamento e outros riscos da comunidade.",
+            stringResource(R.string.hazards_subtitle),
             style = MaterialTheme.typography.bodyMedium,
         )
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = viewModel::refresh, enabled = !state.loading) {
-                Text(if (state.loading) "Buscando…" else "Atualizar")
+                Text(
+                    stringResource(
+                        if (state.loading) R.string.state_searching else R.string.hazards_refresh,
+                    ),
+                )
             }
             if (state.loading) {
                 CircularProgressIndicator()
@@ -75,14 +83,14 @@ fun HazardsScreen() {
 
         if (snapshot.fromCache && snapshot.cachedAtMs != null) {
             Text(
-                "Mostrando dados em cache de ${formatClock(snapshot.cachedAtMs!!)}",
+                stringResource(R.string.hazards_cached, formatClock(snapshot.cachedAtMs!!)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.secondary,
             )
         }
         if (pending > 0) {
             Text(
-                "$pending relato(s) aguardando envio",
+                pluralStringResource(R.plurals.pending_reports, pending, pending),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.secondary,
             )
@@ -90,19 +98,23 @@ fun HazardsScreen() {
 
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Relatar risco na minha posição", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    stringResource(R.string.hazards_report_title),
+                    style = MaterialTheme.typography.titleSmall,
+                )
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     HazardKind.entries.forEach { kind ->
+                        val label = stringResource(kind.labelRes())
                         if (kind == state.selectedKind) {
                             Button(onClick = { viewModel.selectKind(kind) }) {
-                                Text(kind.displayName())
+                                Text(label)
                             }
                         } else {
                             OutlinedButton(onClick = { viewModel.selectKind(kind) }) {
-                                Text(kind.displayName())
+                                Text(label)
                             }
                         }
                     }
@@ -112,15 +124,24 @@ fun HazardsScreen() {
                     enabled = !state.reporting,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(if (state.reporting) "Registrando…" else "Registrar ${state.selectedKind.displayName()}")
+                    Text(
+                        if (state.reporting) {
+                            stringResource(R.string.hazards_reporting)
+                        } else {
+                            stringResource(
+                                R.string.hazards_report_action,
+                                stringResource(state.selectedKind.labelRes()),
+                            )
+                        },
+                    )
                 }
             }
         }
 
-        state.message?.let {
+        state.message?.asString()?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
         }
-        state.error?.let {
+        state.error?.asString()?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
         }
 
@@ -156,25 +177,34 @@ private fun HazardCard(
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(hazard.kind.displayName(), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(hazard.kind.labelRes()),
+                style = MaterialTheme.typography.titleMedium,
+            )
             distanceMeters?.let {
                 Text(formatDistance(it), style = MaterialTheme.typography.bodyMedium)
             }
             Text(
-                "Confiança ${formatNumber(hazard.confidence * 100.0, 0)}%  •  " +
-                    "confirmações ${hazard.confirmations}  •  negações ${hazard.denials}",
+                stringResource(
+                    R.string.hazards_confidence,
+                    stringResource(R.string.unit_percent, formatNumber(hazard.confidence * 100.0, 0)),
+                ) + "  •  " + stringResource(
+                    R.string.hazards_votes,
+                    hazard.confirmations,
+                    hazard.denials,
+                ),
                 style = MaterialTheme.typography.bodySmall,
             )
             if (hazard.id.startsWith("pending-")) {
                 Text(
-                    "Salvo no aparelho",
+                    stringResource(R.string.hazards_saved_locally),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.secondary,
                 )
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = onConfirm) { Text("Confirmar") }
-                    OutlinedButton(onClick = onDeny) { Text("Negar") }
+                    Button(onClick = onConfirm) { Text(stringResource(R.string.hazards_confirm)) }
+                    OutlinedButton(onClick = onDeny) { Text(stringResource(R.string.hazards_deny)) }
                 }
             }
         }

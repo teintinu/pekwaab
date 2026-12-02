@@ -75,7 +75,6 @@ class ModelsTest {
 
         assertEquals(PlaceKind.FUEL, places[0].kind)
         assertNull(places[0].address)
-        assertEquals("Fuel", places[0].kind.displayName())
         assertEquals("Sé, São Paulo", places[1].address)
         assertEquals(PlaceKind.ATTRACTION, places[1].kind)
     }
@@ -105,7 +104,6 @@ class ModelsTest {
         assertEquals(TrafficKind.JAM, incidents[0].kind)
         assertEquals(2, incidents[0].severity)
         assertEquals(360L, incidents[0].delayS)
-        assertEquals("Traffic jam", incidents[0].kind.displayName())
         assertNull(incidents[1].delayS)
         assertEquals(TrafficKind.ROAD_CLOSURE, incidents[1].kind)
         assertEquals("static-demo", incidents[1].source)

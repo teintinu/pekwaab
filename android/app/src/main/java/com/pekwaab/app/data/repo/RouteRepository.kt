@@ -1,5 +1,6 @@
 package com.pekwaab.app.data.repo
 
+import com.pekwaab.app.R
 import com.pekwaab.app.data.api.PekwaabApi
 import com.pekwaab.app.data.local.CacheDao
 import com.pekwaab.app.data.local.CachedRoutePlanEntity
@@ -8,6 +9,7 @@ import com.pekwaab.app.data.model.RoutePlan
 import com.pekwaab.app.data.model.RouteWaypoint
 import com.pekwaab.app.data.model.TripEstimate
 import com.pekwaab.app.data.model.TripEstimateRequest
+import com.pekwaab.app.i18n.UiText
 import com.pekwaab.app.util.RouteGeometry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,11 +28,11 @@ data class RoutePlanSnapshot(
     val fromCache: Boolean = false,
     val cachedAtMs: Long? = null,
     val planning: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
     /** The route worked but the energy estimate did not; the rest of the plan is still usable. */
-    val estimateError: String? = null,
+    val estimateError: UiText? = null,
     /** The route worked but charging could not be planned (combustion car, no profile, ...). */
-    val chargingError: String? = null,
+    val chargingError: UiText? = null,
 )
 
 /**
@@ -77,7 +79,7 @@ class RouteRepository(
     ): RoutePlanSnapshot {
         _snapshot.value = _snapshot.value.copy(planning = true, error = null, estimateError = null, chargingError = null)
         if (!validCoordinate(originLat, originLon) || !validCoordinate(destinationLat, destinationLon)) {
-            return failed("Coordenadas inválidas para a rota")
+            return failed(UiText.Res(R.string.route_error_invalid_coordinates))
         }
         val route = try {
             api.planRoute(
@@ -92,33 +94,33 @@ class RouteRepository(
             return fallBackToCache(e.message)
         }
         if (route.geometry.size < 2 || route.distanceM <= 0.0 || route.durationS <= 0.0) {
-            return failed("A rota veio vazia ou inválida")
+            return failed(UiText.Res(R.string.route_error_empty_route))
         }
 
         val points = RouteGeometry.thin(route.geometry)
         var estimate: TripEstimate? = null
-        var estimateError: String? = null
+        var estimateError: UiText? = null
         if (points.size >= 2) {
             try {
                 estimate = api.estimateTrip(TripEstimateRequest(points))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                estimateError = e.message ?: "Falha na estimativa"
+                estimateError = e.message?.let(UiText::Raw) ?: UiText.Res(R.string.route_error_estimate)
             }
         } else {
-            estimateError = "Rota curta demais para estimar energia"
+            estimateError = UiText.Res(R.string.route_error_too_short)
         }
 
         var charging: ChargingPlan? = null
-        var chargingError: String? = null
+        var chargingError: UiText? = null
         if (points.size >= 2) {
             try {
                 charging = api.planCharging(points, startSocPercent ?: DEFAULT_START_SOC)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                chargingError = e.message ?: "Falha no planejamento de carga"
+                chargingError = e.message?.let(UiText::Raw) ?: UiText.Res(R.string.route_error_charging)
             }
         }
 
@@ -160,7 +162,13 @@ class RouteRepository(
         val cached = dao.routePlan()
         val plan = cached?.let { decode(it.payload) }
         if (cached == null || plan == null) {
-            return failed(reason ?: "Falha ao planejar a rota")
+            return failed(
+                if (reason.isNullOrBlank()) {
+                    UiText.Res(R.string.route_error_plan)
+                } else {
+                    UiText.Res(R.string.route_error_plan_detail, listOf(reason))
+                },
+            )
         }
         return RoutePlanSnapshot(
             plan = plan,
@@ -170,7 +178,7 @@ class RouteRepository(
         ).also { _snapshot.value = it }
     }
 
-    private fun failed(message: String): RoutePlanSnapshot =
+    private fun failed(message: UiText): RoutePlanSnapshot =
         _snapshot.value.copy(planning = false, error = message).also { _snapshot.value = it }
 
     private fun decode(payload: String): RoutePlan? =

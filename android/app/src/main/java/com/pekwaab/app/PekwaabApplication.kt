@@ -14,6 +14,7 @@ import com.pekwaab.app.data.repo.TrafficRepository
 import com.pekwaab.app.data.repo.TrackingRepository
 import com.pekwaab.app.data.repo.VehicleRepository
 import com.pekwaab.app.data.sync.HazardSyncWorker
+import com.pekwaab.app.i18n.AppLocale
 import com.pekwaab.app.voice.VoiceCommandParser
 
 /**
@@ -64,6 +65,11 @@ class AppContainer(context: Context) {
 class PekwaabApplication : Application() {
     lateinit var container: AppContainer
         private set
+
+    /** Makes application-context resources follow the saved in-app language from the first launch. */
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLocale.wrap(base))
+    }
 
     override fun onCreate() {
         super.onCreate()

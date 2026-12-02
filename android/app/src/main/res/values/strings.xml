@@ -1,4 +1,327 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Pekwaab</string>
+    <!-- Proper noun: never translated. -->
+    <string name="app_name" translatable="false">Pekwaab</string>
+
+    <!-- Shared actions and states. -->
+    <string name="action_cancel">Cancel</string>
+    <string name="action_dismiss">Dismiss</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="state_planning">Planning…</string>
+    <string name="state_locating">Locating…</string>
+    <string name="state_searching">Searching…</string>
+    <string name="state_loading">Loading…</string>
+
+    <!-- Units and plurals. -->
+    <string name="unit_speed_kmh">%1$s km/h</string>
+    <string name="unit_distance_m">%1$s m</string>
+    <string name="unit_distance_km">%1$s km</string>
+    <string name="unit_energy_wh">%1$s Wh</string>
+    <string name="unit_liters">%1$s L</string>
+    <string name="unit_power_kw">%1$s kW</string>
+    <string name="unit_percent">%1$s%%</string>
+    <string name="unit_celsius">%1$s °C</string>
+    <string name="unit_volts">%1$s V</string>
+
+    <plurals name="minutes_short">
+        <item quantity="one">%d min</item>
+        <item quantity="other">%d min</item>
+    </plurals>
+    <plurals name="hours_short">
+        <item quantity="one">%d h</item>
+        <item quantity="other">%d h</item>
+    </plurals>
+    <plurals name="points_recorded">
+        <item quantity="one">%d point recorded</item>
+        <item quantity="other">%d points recorded</item>
+    </plurals>
+    <plurals name="geometry_points">
+        <item quantity="one">%d geometry point</item>
+        <item quantity="other">%d geometry points</item>
+    </plurals>
+    <plurals name="pending_reports">
+        <item quantity="one">%d report waiting to be sent</item>
+        <item quantity="other">%d reports waiting to be sent</item>
+    </plurals>
+    <plurals name="charging_stops">
+        <item quantity="one">%d charging stop</item>
+        <item quantity="other">%d charging stops</item>
+    </plurals>
+    <plurals name="charging_summary">
+        <item quantity="one">%1$d stop • %2$s of charging</item>
+        <item quantity="other">%1$d stops • %2$s of charging</item>
+    </plurals>
+
+    <!-- Root shell. -->
+    <string name="nav_drive">Drive</string>
+    <string name="nav_route">Route</string>
+    <string name="nav_vehicle">Vehicle</string>
+    <string name="nav_hazards">Hazards</string>
+    <string name="nav_voice">Talk</string>
+    <string name="nav_obd2">OBD-II</string>
+    <string name="offline_banner">No connection — showing cached data</string>
+    <string name="language_title">App language</string>
+    <string name="language_system_default">System default</string>
+    <string name="language_change">Change language</string>
+    <!-- Proper names of the supported languages, shown in a picker; not translated. -->
+    <string-array name="language_names" translatable="false">
+        <item>English</item>
+        <item>Português</item>
+        <item>Español</item>
+        <item>Français</item>
+        <item>Deutsch</item>
+        <item>Nederlands</item>
+        <item>Русский</item>
+        <item>中文</item>
+    </string-array>
+
+    <!-- Drive. -->
+    <string name="drive_subtitle">Trip tracking, altitude and energy estimate</string>
+    <string name="drive_tracking_on">Tracking</string>
+    <string name="drive_tracking_off">Stopped</string>
+    <string name="drive_speed_obd2">Speed from OBD-II</string>
+    <string name="drive_speed_gps">Speed from GPS</string>
+    <string name="drive_altitude">Altitude: %1$s</string>
+    <string name="drive_distance">Distance: %1$s</string>
+    <string name="drive_hazards">Nearby hazards: %1$d</string>
+    <string name="drive_hazards_cached">Nearby hazards: %1$d (cached)</string>
+    <string name="drive_position">Position: %1$s, %2$s</string>
+    <string name="drive_permission_required">Location permission is required to track the trip</string>
+    <string name="drive_estimate_title">Energy estimate</string>
+    <string name="drive_estimate_cached">Offline: last estimate from the cache</string>
+    <string name="drive_estimate_cached_at">Offline: last estimate from the cache at %1$s</string>
+    <string name="drive_estimate_waiting">Waiting for at least 2 GPS points to estimate.</string>
+    <string name="drive_estimate_energy">%1$s  •  %2$s</string>
+    <string name="drive_estimate_duration">Duration %1$s  •  average %2$s  •  altitude gain %3$s</string>
+    <string name="drive_estimate_fuel">Fuel %1$s</string>
+    <string name="drive_breakdown_rolling">Rolling</string>
+    <string name="drive_breakdown_aero">Aerodynamic drag</string>
+    <string name="drive_breakdown_grade">Grade</string>
+    <string name="drive_breakdown_aux">Auxiliaries</string>
+
+    <!-- Route. -->
+    <string name="route_title">Route</string>
+    <string name="route_subtitle">Search a destination or type coordinates, then plan an energy-aware route.</string>
+    <string name="route_origin">Origin</string>
+    <string name="route_origin_gps">Current GPS fix</string>
+    <string name="route_origin_default">No GPS fix: using the default origin (São Paulo, Praça da Sé)</string>
+    <string name="route_use_current_position">Use current position</string>
+    <string name="route_destination">Destination</string>
+    <string name="route_selected">Selected: %1$s</string>
+    <string name="route_search_places">Search places</string>
+    <string name="route_search_hint">e.g. gas station, charging, café</string>
+    <string name="route_search_by_name">Search by name</string>
+    <string name="route_enter_coordinates">Enter coordinates manually</string>
+    <string name="route_latitude">Latitude</string>
+    <string name="route_longitude">Longitude</string>
+    <string name="route_coordinate_range">Latitude -90..90, longitude -180..180.</string>
+    <string name="route_plan">Plan route</string>
+    <string name="route_clear">Clear route</string>
+    <string name="route_cached">Cached route</string>
+    <string name="route_planned">Planned route</string>
+    <string name="route_to">To %1$s</string>
+    <string name="route_summary">%1$s  •  %2$s  •  avg %3$s</string>
+    <string name="route_eta">ETA %1$s if you leave now</string>
+    <string name="route_energy">Energy</string>
+    <string name="route_energy_empty">No estimate yet. Plan a route to see energy, fuel and state of charge.</string>
+    <string name="route_fuel">Fuel %1$s</string>
+    <string name="route_soc_after">State of charge after: %1$s</string>
+    <string name="route_altitude_gain">Altitude gain %1$s</string>
+    <string name="route_breakdown">Rolling %1$s  •  aero %2$s  •  grade %3$s  •  aux %4$s</string>
+    <string name="route_charging">Charging</string>
+    <string name="route_charging_none">No charging stops needed.</string>
+    <string name="route_charging_infeasible">No feasible charging plan with the current stations; charge before departure.</string>
+    <string name="route_charging_stop">%1$s • %2$s • %3$s → %4$s</string>
+    <string name="route_traffic">Traffic</string>
+    <string name="route_traffic_refresh">Refresh traffic</string>
+    <string name="route_traffic_cached">Cached traffic</string>
+    <string name="route_traffic_none">No incidents nearby.</string>
+    <string name="route_traffic_row">%1$s • severity %2$d/3</string>
+    <string name="route_traffic_reported">Reported %1$s ago</string>
+    <string name="route_traffic_delay">%1$s • delay %2$s</string>
+    <string name="route_traffic_source">%1$s • %2$s</string>
+    <string name="route_error_search">Could not search for places</string>
+    <string name="route_error_destination">Choose a destination or enter latitude and longitude</string>
+    <string name="route_error_traffic">Could not load traffic</string>
+    <string name="route_error_invalid_coordinates">Invalid coordinates for the route</string>
+    <string name="route_error_empty_route">The route came back empty or invalid</string>
+    <string name="route_error_estimate">Could not estimate energy</string>
+    <string name="route_error_too_short">Route too short to estimate energy</string>
+    <string name="route_error_charging">Could not plan charging</string>
+    <string name="route_error_plan">Could not plan the route</string>
+    <string name="route_error_plan_detail">Could not plan the route: %1$s</string>
+
+    <!-- Place, traffic and hazard kind labels. -->
+    <string name="place_kind_fuel">Fuel</string>
+    <string name="place_kind_charging">Charging</string>
+    <string name="place_kind_food">Food</string>
+    <string name="place_kind_parking">Parking</string>
+    <string name="place_kind_lodging">Lodging</string>
+    <string name="place_kind_shop">Shop</string>
+    <string name="place_kind_attraction">Attraction</string>
+    <string name="place_kind_other">Place</string>
+    <string name="traffic_kind_jam">Traffic jam</string>
+    <string name="traffic_kind_accident">Accident</string>
+    <string name="traffic_kind_construction">Construction</string>
+    <string name="traffic_kind_road_closure">Road closure</string>
+    <string name="traffic_kind_hazard">Hazard</string>
+    <string name="traffic_kind_weather">Weather</string>
+    <string name="hazard_kind_accident">Accident</string>
+    <string name="hazard_kind_hazard">Hazard</string>
+    <string name="hazard_kind_pothole">Pothole</string>
+    <string name="hazard_kind_road_closure">Road closure</string>
+    <string name="hazard_kind_construction">Roadworks</string>
+    <string name="hazard_kind_stopped_vehicle">Stopped vehicle</string>
+    <string name="hazard_kind_flooding">Flooding</string>
+    <string name="hazard_kind_debris">Debris</string>
+    <string name="hazard_kind_animal">Animal</string>
+    <string name="vehicle_kind_electric">Electric</string>
+    <string name="vehicle_kind_combustion">Combustion</string>
+    <string name="vehicle_kind_hybrid">Hybrid</string>
+
+    <!-- Vehicle. -->
+    <string name="vehicle_title">Vehicle</string>
+    <string name="vehicle_subtitle">Profile used by the backend to estimate energy and fuel.</string>
+    <string name="vehicle_cached">Cached profile</string>
+    <string name="vehicle_cached_at">Cached profile from %1$s</string>
+    <string name="vehicle_kind">Vehicle type</string>
+    <string name="vehicle_battery_usable">Usable battery (kWh)</string>
+    <string name="vehicle_consumption">Reference consumption (Wh/km)</string>
+    <string name="vehicle_soc">Current battery (%)</string>
+    <string name="vehicle_fuel">Fuel (L/100 km)</string>
+    <string name="vehicle_tank">Tank (L)</string>
+    <string name="vehicle_mass">Mass (kg)</string>
+    <string name="vehicle_drag_area">Drag area (m²)</string>
+    <string name="vehicle_save">Save profile</string>
+    <string name="vehicle_saving">Saving…</string>
+    <string name="vehicle_saved">Profile saved</string>
+    <string name="vehicle_loaded_cache">Profile loaded from the local cache</string>
+    <string name="vehicle_offline_cache">Offline: profile from the cache</string>
+    <string name="vehicle_error_load">Could not load the profile</string>
+    <string name="vehicle_error_save">Profile not saved: %1$s</string>
+    <string name="error_no_connection">no connection</string>
+    <string name="error_unknown">unknown error</string>
+
+    <!-- Hazards. -->
+    <string name="hazards_title">Hazards</string>
+    <string name="hazards_subtitle">Potholes, accidents, flooding and other hazards reported by the community.</string>
+    <string name="hazards_refresh">Refresh</string>
+    <string name="hazards_cached">Showing cached data from %1$s</string>
+    <string name="hazards_report_title">Report a hazard at my position</string>
+    <string name="hazards_report_action">Report %1$s</string>
+    <string name="hazards_reporting">Reporting…</string>
+    <string name="hazards_confidence">Confidence %1$s</string>
+    <string name="hazards_votes">confirmations %1$d  •  denials %2$d</string>
+    <string name="hazards_saved_locally">Saved on this device</string>
+    <string name="hazards_confirm">Confirm</string>
+    <string name="hazards_deny">Deny</string>
+    <string name="hazards_error_location">Location unavailable</string>
+    <string name="hazards_error_no_location_cache">No location: showing cached data</string>
+    <string name="hazards_error_load">Could not load hazards</string>
+    <string name="hazards_error_report_location">Location unavailable for reporting</string>
+    <string name="hazards_reported_uploaded">Hazard reported and sent.</string>
+    <string name="hazards_reported_queued">Hazard saved on this device: it will be sent when there is a connection.</string>
+    <string name="hazards_error_report">Could not report the hazard</string>
+    <string name="hazards_vote_confirmed">Confirmation vote sent</string>
+    <string name="hazards_vote_denied">Denial vote sent</string>
+    <string name="hazards_error_vote">Offline: vote not sent (%1$s)</string>
+
+    <!-- OBD-II. -->
+    <string name="obd2_title">OBD-II</string>
+    <string name="obd2_subtitle">Live speed, RPM, fuel, coolant and battery voltage from a Bluetooth LE ELM327 adapter.</string>
+    <string name="obd2_permission_error">Bluetooth permission is required to find and talk to the adapter</string>
+    <string name="obd2_permission_title">Bluetooth permission</string>
+    <string name="obd2_permission_rationale">Pekwaab needs nearby-device access on Android 12+ (location on older versions) to find and talk to the OBD-II adapter. The data stays between the phone and the adapter.</string>
+    <string name="obd2_grant">Grant permission</string>
+    <string name="obd2_no_adapters">No ELM327/OBD adapters found. Check that the adapter is powered and in range.</string>
+    <string name="obd2_adapters_found">Adapters found</string>
+    <string name="obd2_connect">Connect</string>
+    <string name="obd2_disconnect">Disconnect</string>
+    <string name="obd2_scan">Scan for adapters</string>
+    <string name="obd2_scanning">Scanning…</string>
+    <string name="obd2_reconnect">Reconnect</string>
+    <string name="obd2_connecting">Connecting…</string>
+    <string name="obd2_not_connected">Not connected</string>
+    <string name="obd2_connected">Connected</string>
+    <string name="obd2_disconnected">Disconnected</string>
+    <string name="obd2_connection_error">Connection error</string>
+    <string name="obd2_adapter">Adapter: %1$s</string>
+    <string name="obd2_last_adapter">Last adapter: %1$s</string>
+    <string name="obd2_unnamed_adapter">Unnamed adapter</string>
+    <string name="obd2_live_data">Live data</string>
+    <string name="obd2_metric_rpm">RPM</string>
+    <string name="obd2_metric_fuel">Fuel</string>
+    <string name="obd2_metric_coolant">Coolant</string>
+    <string name="obd2_metric_battery">Battery</string>
+    <string name="obd2_updated">Updated %1$s</string>
+    <string name="obd2_updated_last">Updated %1$s (last reading)</string>
+    <string name="obd2_trouble_codes">Trouble codes</string>
+    <string name="obd2_no_trouble_codes">No trouble codes reported.</string>
+    <string name="obd2_note">EV battery state of charge is not a standard OBD-II PID, so the adapter cannot read it. Pekwaab uploads the profile’s last state of charge with the live speed, RPM and voltage. It only reads data and never clears trouble codes.</string>
+    <string name="obd2_soc_not_synced">SoC not synced yet</string>
+    <string name="obd2_soc_not_configured">not configured</string>
+    <string name="obd2_soc_synced">SoC synced %1$s</string>
+
+    <!-- Voice ("Talk"). -->
+    <string name="voice_title">Talk</string>
+    <string name="voice_subtitle">Hold the button and speak: pothole, accident, flooding, start, stop or status.</string>
+    <string name="voice_listening">Listening…</string>
+    <string name="voice_hold_to_talk">Hold to talk</string>
+    <string name="voice_you_said">You said</string>
+    <string name="voice_examples">Examples</string>
+    <string name="voice_example_pothole">“pothole on the road”</string>
+    <string name="voice_example_accident">“there is an accident”</string>
+    <string name="voice_example_flooding">“flooding here”</string>
+    <string name="voice_example_start_stop">“start” / “stop”</string>
+    <string name="voice_example_status">“status”</string>
+    <string name="voice_offline_note">Without a connection the report is saved on the device and sent automatically later.</string>
+    <string name="voice_permission_needed">Microphone permission is required to talk</string>
+    <string name="voice_error_permission">Microphone permission required</string>
+    <string name="voice_reply_status_stopped">Tracking is stopped. Say start to begin recording the trip.</string>
+    <string name="voice_reply_status_speed">Tracking at %1$s</string>
+    <string name="voice_reply_status_altitude">altitude %1$s</string>
+    <string name="voice_reply_status_distance">distance %1$s</string>
+    <string name="voice_reply_status_energy">estimated consumption %1$s</string>
+    <string name="voice_reply_status_fuel">fuel %1$s</string>
+    <string name="voice_reply_hazard_reported">Hazard %1$s reported at your location.</string>
+    <string name="voice_reply_hazard_queued">Hazard %1$s saved on the device. I will send it when there is a connection.</string>
+    <string name="voice_reply_hazard_failed">I could not report the hazard: %1$s</string>
+    <string name="voice_reply_location_unavailable">I need your location. Check the location permission and try again.</string>
+    <string name="voice_reply_tracking_started">Tracking started.</string>
+    <string name="voice_reply_tracking_stopped">Tracking stopped.</string>
+    <string name="voice_reply_tracking_needs_permission">I need location permission to start tracking.</string>
+    <string name="voice_reply_not_understood">I did not understand “%1$s”. Try saying: pothole, accident, flooding, start, stop or status.</string>
+    <string name="voice_error_unavailable">Speech recognition is unavailable on this device</string>
+    <string name="voice_error_tts_unavailable">Text to speech is unavailable</string>
+    <string name="voice_error_audio">Audio error</string>
+    <string name="voice_error_client">Voice client error</string>
+    <string name="voice_error_network">No network for speech recognition</string>
+    <string name="voice_error_network_timeout">Speech recognition timed out</string>
+    <string name="voice_error_no_match">I did not understand what was said</string>
+    <string name="voice_error_busy">Recognizer busy, try again</string>
+    <string name="voice_error_server">Speech recognition server error</string>
+    <string name="voice_error_speech_timeout">No speech detected</string>
+    <string name="voice_error_generic">Speech recognition failed</string>
+    <string name="voice_error_nothing_heard">I did not hear anything</string>
+
+    <!-- Car App rows. -->
+    <string name="car_speed">Speed</string>
+    <string name="car_nearby_hazards">Nearby hazards</string>
+    <string name="car_pending_reports">Queued reports</string>
+    <string name="car_route">Planned route</string>
+    <string name="car_no_route">No route</string>
+    <string name="car_connected">Connected</string>
+    <string name="car_no_connection">No connection</string>
+    <string name="car_live_data">live data</string>
+    <string name="car_cached_data">using the local cache</string>
+    <string name="car_no_charging_stops">No charging stops</string>
+    <string name="car_cached_at">%1$s (cached at %2$s)</string>
+    <string name="car_infeasible">%1$s • infeasible plan</string>
+    <string name="car_route_summary">%1$s • ETA %2$s (%3$s)</string>
+    <string name="route_coordinates">%1$s, %2$s</string>
+    <string name="cached_badge">%1$s • %2$s</string>
+    <plurals name="route_charging_availability">
+        <item quantity="one">%1$s • %2$d of %3$d available</item>
+        <item quantity="other">%1$s • %2$d of %3$d available</item>
+    </plurals>
 </resources>

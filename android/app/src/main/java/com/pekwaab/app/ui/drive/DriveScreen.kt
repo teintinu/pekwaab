@@ -3,6 +3,7 @@ package com.pekwaab.app.ui.drive
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,11 +28,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.pekwaab.app.R
 import com.pekwaab.app.data.model.TripEstimate
+import com.pekwaab.app.i18n.asString
 import com.pekwaab.app.ui.LocalPekwaab
 import com.pekwaab.app.ui.formatClock
 import com.pekwaab.app.ui.formatDistance
@@ -54,7 +59,7 @@ fun DriveScreen() {
     val obd2 by viewModel.obd2State.collectAsStateWithLifecycle()
     val obdSpeed = obd2.telemetry.speedKmh?.takeIf { obd2.connected }
     val context = LocalContext.current
-    var permissionMessage by remember { mutableStateOf<String?>(null) }
+    var permissionMessage by remember { mutableStateOf<Int?>(null) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
@@ -63,7 +68,7 @@ fun DriveScreen() {
             permissionMessage = null
             viewModel.start()
         } else {
-            permissionMessage = "Permissão de localização necessária para monitorar a viagem"
+            permissionMessage = R.string.drive_permission_required
         }
     }
 
@@ -85,6 +90,9 @@ fun DriveScreen() {
         }
     }
 
+    val stateError = state.error?.asString()
+    val errorText = stateError ?: permissionMessage?.let { stringResource(it) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -92,9 +100,9 @@ fun DriveScreen() {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Pekwaab", style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
         Text(
-            "Monitoramento da viagem, altitude e estimativa de energia",
+            stringResource(R.string.drive_subtitle),
             style = MaterialTheme.typography.bodyMedium,
         )
 
@@ -104,32 +112,57 @@ fun DriveScreen() {
                     Switch(checked = state.tracking, onCheckedChange = ::toggleTracking)
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        if (state.tracking) "Monitorando" else "Parado",
+                        stringResource(
+                            if (state.tracking) R.string.drive_tracking_on else R.string.drive_tracking_off,
+                        ),
                         style = MaterialTheme.typography.titleMedium,
                     )
                 }
                 Text(
-                    "${formatNumber(obdSpeed ?: state.speedKmh)} km/h",
+                    stringResource(
+                        R.string.unit_speed_kmh,
+                        formatNumber(obdSpeed ?: state.speedKmh),
+                    ),
                     style = MaterialTheme.typography.displaySmall,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    if (obdSpeed != null) "Velocidade do OBD-II" else "Velocidade do GPS",
+                    stringResource(
+                        if (obdSpeed != null) R.string.drive_speed_obd2 else R.string.drive_speed_gps,
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Text(
-                    "Altitude ${state.altitudeM?.let { "${formatNumber(it)} m" } ?: "—"}  •  " +
-                        "Distância ${formatDistance(state.distanceM)}  •  ${state.pointCount} pontos",
+                    stringResource(
+                        R.string.drive_altitude,
+                        state.altitudeM?.let {
+                            stringResource(R.string.unit_distance_m, formatNumber(it, 0))
+                        } ?: "—",
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    "Riscos próximos ${hazards.hazards.size}" +
-                        if (hazards.fromCache) " (cache)" else "",
+                    stringResource(R.string.drive_distance, formatDistance(state.distanceM)),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    pluralStringResource(R.plurals.points_recorded, state.pointCount, state.pointCount),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    stringResource(
+                        if (hazards.fromCache) R.string.drive_hazards_cached else R.string.drive_hazards,
+                        hazards.hazards.size,
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 state.latitude?.let { lat ->
                     Text(
-                        "Posição ${formatNumber(lat, 5)}, ${formatNumber(state.longitude ?: 0.0, 5)}",
+                        stringResource(
+                            R.string.drive_position,
+                            formatNumber(lat, 5),
+                            formatNumber(state.longitude ?: 0.0, 5),
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -138,7 +171,7 @@ fun DriveScreen() {
 
         EstimateCard(state.estimate, state.estimateFromCache, state.estimateCachedAtMs)
 
-        (state.error ?: permissionMessage)?.let { message ->
+        errorText?.let { message ->
             Text(
                 message,
                 color = MaterialTheme.colorScheme.error,
@@ -154,48 +187,67 @@ fun DriveScreen() {
 private fun EstimateCard(estimate: TripEstimate?, fromCache: Boolean, cachedAtMs: Long?) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Estimativa de energia", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.drive_estimate_title), style = MaterialTheme.typography.titleMedium)
             if (fromCache) {
                 Text(
-                    "Sem conexão: último cálculo em cache" +
-                        (cachedAtMs?.let { " de ${formatClock(it)}" } ?: ""),
+                    if (cachedAtMs != null) {
+                        stringResource(R.string.drive_estimate_cached_at, formatClock(cachedAtMs))
+                    } else {
+                        stringResource(R.string.drive_estimate_cached)
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.secondary,
                 )
             }
             if (estimate == null) {
                 Text(
-                    "Aguardando pelo menos 2 pontos do GPS para estimar.",
+                    stringResource(R.string.drive_estimate_waiting),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 return@Column
             }
             Text(
-                "${formatNumber(estimate.energyWh)} Wh  •  ${formatDistance(estimate.distanceM)}",
+                stringResource(
+                    R.string.drive_estimate_energy,
+                    stringResource(R.string.unit_energy_wh, formatNumber(estimate.energyWh)),
+                    formatDistance(estimate.distanceM),
+                ),
                 style = MaterialTheme.typography.titleLarge,
             )
             Text(
-                "Duração ${formatDuration(estimate.durationS)}  •  média " +
-                    "${formatNumber(estimate.averageSpeedKmh)} km/h  •  ganho de altitude " +
-                    "${formatNumber(estimate.altitudeGainM)} m",
+                stringResource(
+                    R.string.drive_estimate_duration,
+                    formatDuration(estimate.durationS),
+                    stringResource(R.string.unit_speed_kmh, formatNumber(estimate.averageSpeedKmh)),
+                    stringResource(R.string.unit_distance_m, formatNumber(estimate.altitudeGainM)),
+                ),
                 style = MaterialTheme.typography.bodyMedium,
             )
             estimate.fuelLiters?.let { liters ->
-                Text("Combustível ${formatNumber(liters, 2)} L", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    stringResource(
+                        R.string.drive_estimate_fuel,
+                        stringResource(R.string.unit_liters, formatNumber(liters, 2)),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
             HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
-            BreakdownRow("Rolamento", estimate.breakdown.rollingWh)
-            BreakdownRow("Aerodinâmica", estimate.breakdown.aeroWh)
-            BreakdownRow("Aclive", estimate.breakdown.gradeWh)
-            BreakdownRow("Auxiliares", estimate.breakdown.auxWh)
+            BreakdownRow(R.string.drive_breakdown_rolling, estimate.breakdown.rollingWh)
+            BreakdownRow(R.string.drive_breakdown_aero, estimate.breakdown.aeroWh)
+            BreakdownRow(R.string.drive_breakdown_grade, estimate.breakdown.gradeWh)
+            BreakdownRow(R.string.drive_breakdown_aux, estimate.breakdown.auxWh)
         }
     }
 }
 
 @Composable
-private fun BreakdownRow(label: String, value: Double) {
+private fun BreakdownRow(@StringRes labelRes: Int, value: Double) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, style = MaterialTheme.typography.bodyMedium)
-        Text("${formatNumber(value)} Wh", style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(labelRes), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            stringResource(R.string.unit_energy_wh, formatNumber(value)),
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
 }
