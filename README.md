@@ -140,16 +140,16 @@ cargo test --workspace
 - [x] In-memory storage and static charging data (works offline).
 - [ ] Open Charge Map live adapter, SQLite persistence.
 - [x] WASM bindings of the domain for the browser (`crates/domain-wasm`).
-- [x] Web PWA: live tracking, Leaflet map, hazards, traffic, place search, route planner with energy and charging
-      stops, offline tile download for the saved route corridor, offline queue, cached profile, WASM
-      energy/coverage.
+- [x] Web PWA: live tracking, Leaflet map, hazards, traffic, place search, place search, route planner with energy and
+      charging stops, offline tile download for the saved route corridor, offline queue, cached
+      profile, WASM energy/coverage.
 - [x] Android app: Compose UI, Android Auto templates, voice commands, Room cache + WorkManager sync,
-      Bluetooth LE OBD-II (37 unit tests, debug APK builds).
-- [x] iOS app: SwiftUI, CarPlay templates, offline JSON store and queue, Bluetooth LE OBD-II
-      (60 package tests, simulator build).
+      Bluetooth LE OBD-II, route/traffic/search (56 unit tests, debug APK builds).
+- [x] iOS app: SwiftUI + MapKit, CarPlay templates, offline JSON store and queue, Bluetooth LE
+      OBD-II, route/traffic/search (80 package tests, simulator build).
 - [x] Offline: idempotent report queue, route coverage, sync rules in the domain.
-- [x] Traffic: incidents in the domain, own service, web map layer with offline cache, preloaded with
-      the route corridor.
+- [x] Traffic: incidents in the domain, own service, web/iOS map layers and Android list, offline
+      cache, preloaded with the route corridor.
 - [ ] Auth, multi-user, push, full offline map tiles, routing/search services.
 
 ## Open questions for the owner
