@@ -15,8 +15,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -35,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pekwaab.app.R
+import com.pekwaab.app.data.model.HazardAlert
 import com.pekwaab.app.data.model.TripEstimate
 import com.pekwaab.app.i18n.asString
 import com.pekwaab.app.ui.LocalPekwaab
@@ -42,11 +49,16 @@ import com.pekwaab.app.ui.formatClock
 import com.pekwaab.app.ui.formatDistance
 import com.pekwaab.app.ui.formatDuration
 import com.pekwaab.app.ui.formatNumber
+import com.pekwaab.app.ui.labelRes
 import com.pekwaab.app.util.hasLocationPermission
 
 /**
  * Tracking screen: start/stop toggle, live speed/altitude/distance and the energy estimate
  * returned by `POST /v1/trips/estimate` for the last points.
+ *
+ * While tracking it also shows the dismissible proximity banner for the nearest hazard from
+ * `GET /v1/alerts`; [HazardAlertAnnouncer] speaks each new hazard once. The banner stays even when
+ * announcements are muted.
  */
 @Composable
 fun DriveScreen() {
@@ -57,6 +69,8 @@ fun DriveScreen() {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val hazards by viewModel.hazardsSnapshot.collectAsStateWithLifecycle()
     val obd2 by viewModel.obd2State.collectAsStateWithLifecycle()
+    val alert by viewModel.alert.collectAsStateWithLifecycle()
+    val alertsMuted by viewModel.alertsMuted.collectAsStateWithLifecycle()
     val obdSpeed = obd2.telemetry.speedKmh?.takeIf { obd2.connected }
     val context = LocalContext.current
     var permissionMessage by remember { mutableStateOf<Int?>(null) }
@@ -105,6 +119,10 @@ fun DriveScreen() {
             stringResource(R.string.drive_subtitle),
             style = MaterialTheme.typography.bodyMedium,
         )
+
+        alert?.let { hazardAlert ->
+            HazardBanner(alert = hazardAlert, onDismiss = viewModel::dismissAlert)
+        }
 
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -156,6 +174,14 @@ fun DriveScreen() {
                     ),
                     style = MaterialTheme.typography.bodySmall,
                 )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(checked = alertsMuted, onCheckedChange = viewModel::setAlertsMuted)
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        stringResource(R.string.drive_hazard_alerts_mute),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
                 state.latitude?.let { lat ->
                     Text(
                         stringResource(
@@ -180,6 +206,49 @@ fun DriveScreen() {
         }
 
         Spacer(modifier = Modifier.height(4.dp))
+    }
+}
+
+/** Dismissible proximity banner: hazard icon, localized kind and the distance/ETA tuple. */
+@Composable
+private fun HazardBanner(alert: HazardAlert, onDismiss: () -> Unit) {
+    val etaSeconds = alert.etaS
+    val detail = if (etaSeconds != null) {
+        stringResource(
+            R.string.drive_hazard_alert_detail,
+            formatDistance(alert.distanceM),
+            formatNumber(etaSeconds, 0),
+        )
+    } else {
+        stringResource(R.string.drive_hazard_alert_detail_no_eta, formatDistance(alert.distanceM))
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        ),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(Icons.Filled.Warning, contentDescription = null)
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    stringResource(alert.kind.labelRes()),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(detail, style = MaterialTheme.typography.bodyMedium)
+            }
+            IconButton(onClick = onDismiss) {
+                Icon(
+                    Icons.Filled.Close,
+                    contentDescription = stringResource(R.string.action_dismiss),
+                )
+            }
+        }
     }
 }
 

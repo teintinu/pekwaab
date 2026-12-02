@@ -88,6 +88,10 @@
     <string name="drive_breakdown_aero">Aerodinámica</string>
     <string name="drive_breakdown_grade">Pendiente</string>
     <string name="drive_breakdown_aux">Auxiliares</string>
+    <string name="drive_hazard_alert_detail">%1$s • llegada en %2$s s</string>
+    <string name="drive_hazard_alert_detail_no_eta">%1$s</string>
+    <string name="drive_hazard_alert_announcement">%1$s más adelante en %2$s</string>
+    <string name="drive_hazard_alerts_mute">Silenciar avisos de riesgos</string>
 
     <string name="route_title">Ruta</string>
     <string name="route_subtitle">Busca un destino o escribe coordenadas y planifica una ruta con estimación de energía.</string>

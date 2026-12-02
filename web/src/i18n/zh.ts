@@ -325,6 +325,17 @@ const zh = {
   'alerts.mute': '静音危险提醒',
   'alerts.unmute': '开启危险提醒',
   'alerts.aria': '危险提醒',
+  'upcoming.title': '下一个停靠点',
+  'upcoming.fuel': '加油',
+  'upcoming.charging': '充电',
+  'upcoming.lodging': '住宿',
+  'upcoming.food': '餐饮',
+  'upcoming.restroom': '卫生间',
+  'upcoming.planned': '计划停靠点',
+  'upcoming.empty': '此路线未找到停靠点。',
+  'upcoming.add': '将 {name} 添加为下一个停靠点',
+  'upcoming.added': '{name} 现在是您的下一个停靠点。',
+  'common.loading': '加载中…',
 } satisfies LocaleMessages;
 
 export default zh;

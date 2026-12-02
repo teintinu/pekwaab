@@ -354,6 +354,17 @@ const es = {
   'alerts.mute': 'Silenciar alertas de peligro',
   'alerts.unmute': 'Activar alertas de peligro',
   'alerts.aria': 'Alerta de peligro',
+  'upcoming.title': 'Próximas paradas',
+  'upcoming.fuel': 'Combustible',
+  'upcoming.charging': 'Recarga',
+  'upcoming.lodging': 'Dormir',
+  'upcoming.food': 'Comer',
+  'upcoming.restroom': 'Baño',
+  'upcoming.planned': 'Parada planificada',
+  'upcoming.empty': 'No se encontraron paradas en esta ruta.',
+  'upcoming.add': 'Añadir {name} como próxima parada',
+  'upcoming.added': '{name} es ahora tu próxima parada.',
+  'common.loading': 'Cargando…',
 } satisfies LocaleMessages;
 
 export default es;

@@ -10,6 +10,7 @@
 		00E696937B5D88E5DBA45BD4 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 325DEAA797D22B4C9B02271B /* AppState.swift */; };
 		01EAFCBA9A314102821CC780 /* PekwaabModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E062CD2835A7F57A9A6D8D1 /* PekwaabModels.swift */; };
 		025A53AF60FF853499EDAFDE /* OBD2View.swift in Sources */ = {isa = PBXBuildFile; fileRef = 707B054778B053A3392BC0C5 /* OBD2View.swift */; };
+		0AC66B55A25CC2BF6F8B0540 /* HazardAlertSpeaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13753AC76D5C83656F0A33E8 /* HazardAlertSpeaker.swift */; };
 		0C46C057AA180C3FFD2294EF /* RouteGuidance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C64E2F7234858F0F7DFE256 /* RouteGuidance.swift */; };
 		1015C43732AA43BEA4A285C1 /* OfflineSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C475EEAD24BF8DB1CB6DE44 /* OfflineSupport.swift */; };
 		11B064C1048D75D8587E0F1A /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = A06BCD3EA2BF3375E6BE68A1 /* Localization.swift */; };
@@ -29,6 +30,7 @@
 		77A11CB6128EAE4AD6B0982D /* PekwaabApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F975EC9100FBBDAE10E651D /* PekwaabApp.swift */; };
 		8A223669625CCF7C97BDFF39 /* HazardsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF81A0FE60F90B7927DD6070 /* HazardsView.swift */; };
 		95769D74EA88EF94FC552E24 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 068D3E1D138B650A7AEC30F8 /* RootView.swift */; };
+		9BF03B1C1C17FC9618C460F8 /* HazardAlertTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 852BA5F9EDEC7D004D1002FC /* HazardAlertTracker.swift */; };
 		9C2D621133B328B382FB2D6D /* LocationTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFF38738FC63950993CDC6AA /* LocationTracker.swift */; };
 		9C46B08DD14EE7D64D02EB7F /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 3B05736B8441D96A61F93BF5 /* Localizable.xcstrings */; };
 		9DFC687D09D584E6C4A7521B /* OBD2State.swift in Sources */ = {isa = PBXBuildFile; fileRef = D431D822EA78B0DC035EA74E /* OBD2State.swift */; };
@@ -76,6 +78,7 @@
 		068D3E1D138B650A7AEC30F8 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		0DB3C43D9E0EABEE2B6E147D /* Presentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Presentation.swift; sourceTree = "<group>"; };
 		108A4200B03A6DD1F8303CAF /* BackendSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackendSettings.swift; sourceTree = "<group>"; };
+		13753AC76D5C83656F0A33E8 /* HazardAlertSpeaker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HazardAlertSpeaker.swift; sourceTree = "<group>"; };
 		2C64E2F7234858F0F7DFE256 /* RouteGuidance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteGuidance.swift; sourceTree = "<group>"; };
 		304FF508B9C1F46757194781 /* Guidance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Guidance.swift; sourceTree = "<group>"; };
 		325DEAA797D22B4C9B02271B /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
@@ -90,6 +93,7 @@
 		707B054778B053A3392BC0C5 /* OBD2View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OBD2View.swift; sourceTree = "<group>"; };
 		7CB1B074D5D8613E167D14BC /* RouteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteView.swift; sourceTree = "<group>"; };
 		83089F5050148C34C766A4FB /* PekwaabClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PekwaabClient.swift; sourceTree = "<group>"; };
+		852BA5F9EDEC7D004D1002FC /* HazardAlertTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HazardAlertTracker.swift; sourceTree = "<group>"; };
 		92BF51249ED3B75E5E6027C2 /* OBD2Transport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OBD2Transport.swift; sourceTree = "<group>"; };
 		9303051130326B413584E36F /* RouteCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteCache.swift; sourceTree = "<group>"; };
 		96A319F30E8DFFE7D18F6767 /* RoutePlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutePlanner.swift; sourceTree = "<group>"; };
@@ -145,6 +149,7 @@
 			children = (
 				9D9F50AD59A9F7D99F8AEACF /* OBD2 */,
 				E2E00418D9199D991E2A880E /* BoundingBox.swift */,
+				852BA5F9EDEC7D004D1002FC /* HazardAlertTracker.swift */,
 				EA0FF505C3E87361B0A0E865 /* Localization.swift */,
 				3C475EEAD24BF8DB1CB6DE44 /* OfflineSupport.swift */,
 				83089F5050148C34C766A4FB /* PekwaabClient.swift */,
@@ -173,6 +178,7 @@
 				325DEAA797D22B4C9B02271B /* AppState.swift */,
 				108A4200B03A6DD1F8303CAF /* BackendSettings.swift */,
 				304FF508B9C1F46757194781 /* Guidance.swift */,
+				13753AC76D5C83656F0A33E8 /* HazardAlertSpeaker.swift */,
 				A06BCD3EA2BF3375E6BE68A1 /* Localization.swift */,
 				AFF38738FC63950993CDC6AA /* LocationTracker.swift */,
 				469E27674C9DE1993D1B924B /* NetworkMonitor.swift */,
@@ -342,6 +348,7 @@
 				17B22F218D535968F6F2AA6E /* CarPlaySceneDelegate.swift in Sources */,
 				6794DA5F9FDE69B212D5A140 /* Components.swift in Sources */,
 				72EBCBC586D4CCC1F7891973 /* Guidance.swift in Sources */,
+				0AC66B55A25CC2BF6F8B0540 /* HazardAlertSpeaker.swift in Sources */,
 				8A223669625CCF7C97BDFF39 /* HazardsView.swift in Sources */,
 				3E52F2B16C99D091CE54E6F8 /* HomeView.swift in Sources */,
 				11B064C1048D75D8587E0F1A /* Localization.swift in Sources */,
@@ -367,6 +374,7 @@
 				61AC362C09475D5D954E9669 /* CoreBluetoothTransport.swift in Sources */,
 				E9F07AFE09B114D69AFD01CE /* Elm327Client.swift in Sources */,
 				E081933E7ACB6AB2DA62FFEE /* Elm327Response.swift in Sources */,
+				9BF03B1C1C17FC9618C460F8 /* HazardAlertTracker.swift in Sources */,
 				6C2ABBDAD53669848A04DF03 /* Localization.swift in Sources */,
 				5ECADE27E35D082CF76468C3 /* OBD2Transport.swift in Sources */,
 				1015C43732AA43BEA4A285C1 /* OfflineSupport.swift in Sources */,

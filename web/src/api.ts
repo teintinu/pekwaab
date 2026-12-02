@@ -427,3 +427,65 @@ export function listPlaces(
   }
   return requestJson<Place[]>(`/v1/search?${params.toString()}`, {}, signal);
 }
+
+export type PlaceCategory =
+  | 'fuel'
+  | 'charging'
+  | 'lodging'
+  | 'food'
+  | 'restroom'
+  | 'planned_stop'
+  | 'other';
+
+export interface UpcomingPlace {
+  id: string;
+  name: string;
+  category: PlaceCategory;
+  lat: number;
+  lon: number;
+  distance_m: number;
+  eta_s?: number | null;
+}
+
+export interface UpcomingResponse {
+  route: Route;
+  places: UpcomingPlace[];
+}
+
+/** Next fuel/charging, sleep, food and restroom stops along a route. */
+export function fetchUpcomingPlaces(params: {
+  waypoints: TripPoint[];
+  vehicleKind: VehicleKind;
+  travelledM?: number;
+  plannedStops?: UpcomingPlace[];
+}): Promise<UpcomingResponse> {
+  return requestJson<UpcomingResponse>('/v1/route/upcoming', {
+    method: 'POST',
+    body: JSON.stringify({
+      waypoints: params.waypoints,
+      vehicle_kind: params.vehicleKind,
+      travelled_m: params.travelledM ?? 0,
+      planned_stops: (params.plannedStops ?? []).map((place) => ({
+        id: place.id,
+        name: place.name,
+        category: 'planned_stop',
+        lat: place.lat,
+        lon: place.lon,
+      })),
+    }),
+  });
+}
+
+/** Adds a stop after the origin and re-plans without clearing the route. */
+export function insertRouteStop(
+  waypoints: TripPoint[],
+  stop: { lat: number; lon: number },
+): Promise<Route> {
+  return requestJson<Route>('/v1/route/insert-stop', {
+    method: 'POST',
+    body: JSON.stringify({
+      waypoints,
+      stop: { ...stop, altitude_m: null, timestamp_ms: Date.now() },
+    }),
+  });
+}

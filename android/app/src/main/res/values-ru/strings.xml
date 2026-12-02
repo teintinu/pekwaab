@@ -95,6 +95,10 @@
     <string name="drive_breakdown_aero">Аэродинамика</string>
     <string name="drive_breakdown_grade">Уклон</string>
     <string name="drive_breakdown_aux">Вспомогательные системы</string>
+    <string name="drive_hazard_alert_detail">%1$s • через %2$s с</string>
+    <string name="drive_hazard_alert_detail_no_eta">%1$s</string>
+    <string name="drive_hazard_alert_announcement">%1$s впереди через %2$s</string>
+    <string name="drive_hazard_alerts_mute">Отключить звук оповещений об опасностях</string>
 
     <string name="route_title">Маршрут</string>
     <string name="route_subtitle">Найдите пункт назначения или введите координаты и постройте маршрут с оценкой энергии.</string>

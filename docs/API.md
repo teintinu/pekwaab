@@ -235,3 +235,16 @@ Returns at most five hazards ahead of the driver, nearest first:
 The domain rule is shared with the web client: only visible hazards inside the look-ahead
 (1–5000 m, default 800), within a 60° cone when `heading` is present, with ETA from `speed_mps`.
 `heading` and `speed_mps` are optional; without a heading every hazard in range is returned.
+
+
+## Next stops
+
+`POST /v1/route/upcoming` with `{"waypoints":[…],"vehicle_kind":"electric","travelled_m":0}` returns
+`{route, places}` where `places` has at most four entries ordered by distance: the vehicle's
+fuel/charging category (electric → charging, otherwise fuel), lodging, food, restroom, plus any
+`planned_stops` entry, which is always kept. Each place carries `id, name, category, lat, lon,
+distance_m, eta_s`.
+
+`POST /v1/route/insert-stop` with `{"waypoints":[…],"stop":{"lat":…,"lon":…}}` inserts the stop after
+the origin, re-plans and returns the route; the original destination and remaining waypoints are kept.
+Amenities come from Overpass when `OVERPASS_URL` is set, otherwise from the demo list.

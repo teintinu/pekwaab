@@ -15,7 +15,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use axum::Router;
-use pekwaab_domain::ports::{FeatureFlagRepository, HazardRepository, KvStore, VehicleRepository};
+use pekwaab_domain::ports::{
+    AmenityProvider, FeatureFlagRepository, HazardRepository, KvStore, VehicleRepository,
+};
 use pekwaab_ocm::{StaticStations, StaticTraffic};
 use pekwaab_sqlite::{
     SqliteFeatureFlagRepository, SqliteHazardRepository, SqliteKvStore, SqliteVehicleRepository,
@@ -351,14 +353,30 @@ fn search_state() -> pekwaab_search::State {
     }
 }
 
+fn amenities_provider() -> Arc<dyn AmenityProvider> {
+    match std::env::var("OVERPASS_URL") {
+        Ok(url) if !url.trim().is_empty() => match pekwaab_places::OverpassAmenities::new(url) {
+            Ok(provider) => Arc::new(provider),
+            Err(error) => {
+                eprintln!("invalid OVERPASS_URL ({error}); using demo amenities");
+                Arc::new(pekwaab_places::StaticAmenities::demo())
+            }
+        },
+        _ => Arc::new(pekwaab_places::StaticAmenities::demo()),
+    }
+}
+
 fn routing_state() -> pekwaab_routing::State {
     match std::env::var("OSRM_URL") {
         Ok(url) if !url.trim().is_empty() => {
             let provider = pekwaab_osrm::OsrmRouting::new(url)
                 .unwrap_or_else(|error| panic!("invalid OSRM_URL: {error}"));
-            pekwaab_routing::State::new(Arc::new(provider))
+            pekwaab_routing::State::new(Arc::new(provider), amenities_provider())
         }
-        _ => pekwaab_routing::State::new(Arc::new(pekwaab_osrm::StraightLineRouting::default())),
+        _ => pekwaab_routing::State::new(
+            Arc::new(pekwaab_osrm::StraightLineRouting::default()),
+            amenities_provider(),
+        ),
     }
 }
 

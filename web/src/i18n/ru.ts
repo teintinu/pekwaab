@@ -375,6 +375,17 @@ const ru = {
   'alerts.mute': 'Отключить предупреждения об опасности',
   'alerts.unmute': 'Включить предупреждения об опасности',
   'alerts.aria': 'Предупреждение об опасности',
+  'upcoming.title': 'Следующие остановки',
+  'upcoming.fuel': 'Заправка',
+  'upcoming.charging': 'Зарядка',
+  'upcoming.lodging': 'Ночлег',
+  'upcoming.food': 'Еда',
+  'upcoming.restroom': 'Туалет',
+  'upcoming.planned': 'Запланированная остановка',
+  'upcoming.empty': 'На этом маршруте остановок не найдено.',
+  'upcoming.add': 'Добавить {name} как следующую остановку',
+  'upcoming.added': '{name} теперь ваша следующая остановка.',
+  'common.loading': 'Загрузка…',
 } satisfies LocaleMessages;
 
 export default ru;

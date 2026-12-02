@@ -1,7 +1,9 @@
 package com.pekwaab.app.util
 
 import java.util.Locale
+import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.sin
 
 /** Geographic helpers shared by the repositories and the UI. */
 object Geo {
@@ -18,6 +20,20 @@ object Geo {
         val a = Math.sin(dPhi / 2).let { it * it } +
             Math.cos(phi1) * Math.cos(phi2) * Math.sin(dLambda / 2).let { it * it }
         return 2 * EARTH_RADIUS_M * Math.asin(a.coerceIn(0.0, 1.0).let { Math.sqrt(it) })
+    }
+
+    /**
+     * Initial bearing from the first point to the second, in degrees clockwise from north.
+     *
+     * Always in `[0, 360)`, which is the range `GET /v1/alerts` expects for `heading`.
+     */
+    fun initialBearingDegrees(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        val phi1 = Math.toRadians(lat1)
+        val phi2 = Math.toRadians(lat2)
+        val deltaLon = Math.toRadians(lon2 - lon1)
+        val y = sin(deltaLon) * cos(phi2)
+        val x = cos(phi1) * sin(phi2) - sin(phi1) * cos(phi2) * cos(deltaLon)
+        return (Math.toDegrees(atan2(y, x)) + 360.0) % 360.0
     }
 
     /** Format a decimal number with a dot, so the API query string stays machine readable. */

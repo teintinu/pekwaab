@@ -335,6 +335,17 @@ const simpleMessages = {
   'alerts.mute': 'Mute hazard alerts',
   'alerts.unmute': 'Unmute hazard alerts',
   'alerts.aria': 'Hazard alert',
+  'upcoming.title': 'Next stops',
+  'upcoming.fuel': 'Fuel',
+  'upcoming.charging': 'Charging',
+  'upcoming.lodging': 'Sleep',
+  'upcoming.food': 'Food',
+  'upcoming.restroom': 'Restroom',
+  'upcoming.planned': 'Planned stop',
+  'upcoming.empty': 'No stops found along this route.',
+  'upcoming.add': 'Add {name} as the next stop',
+  'upcoming.added': '{name} is now your next stop.',
+  'common.loading': 'Loading…',
 } as const;
 
 export const PLURAL_BASES = [

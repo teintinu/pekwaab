@@ -366,6 +366,17 @@ const nl = {
   'alerts.mute': 'Gevarenwaarschuwingen dempen',
   'alerts.unmute': 'Gevarenwaarschuwingen aanzetten',
   'alerts.aria': 'Gevarenwaarschuwing',
+  'upcoming.title': 'Volgende stops',
+  'upcoming.fuel': 'Tanken',
+  'upcoming.charging': 'Laden',
+  'upcoming.lodging': 'Slapen',
+  'upcoming.food': 'Eten',
+  'upcoming.restroom': 'Toilet',
+  'upcoming.planned': 'Geplande stop',
+  'upcoming.empty': 'Geen stops gevonden op deze route.',
+  'upcoming.add': '{name} als volgende stop toevoegen',
+  'upcoming.added': '{name} is nu je volgende stop.',
+  'common.loading': 'Laden…',
 } satisfies LocaleMessages;
 
 export default nl;

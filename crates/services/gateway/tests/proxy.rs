@@ -14,7 +14,7 @@ use pekwaab_hazards::State as HazardsState;
 use pekwaab_kv::State as KvState;
 use pekwaab_ocm::{StaticStations, StaticTraffic};
 use pekwaab_osrm::StraightLineRouting;
-use pekwaab_places::StaticPlaces;
+use pekwaab_places::{StaticAmenities, StaticPlaces};
 use pekwaab_routing::State as RoutingState;
 use pekwaab_search::State as SearchState;
 use pekwaab_storage::{
@@ -60,9 +60,10 @@ async fn stack(aggregate_health: bool) -> String {
         Arc::new(FixedClock(NOW_MS)),
     )))
     .await;
-    let routing_url = spawn(pekwaab_routing::router(RoutingState::new(Arc::new(
-        StraightLineRouting::default(),
-    ))))
+    let routing_url = spawn(pekwaab_routing::router(RoutingState::new(
+        Arc::new(StraightLineRouting::default()),
+        Arc::new(StaticAmenities::demo()),
+    )))
     .await;
     let search_url = spawn(pekwaab_search::router(SearchState::new(Arc::new(
         StaticPlaces::new(),

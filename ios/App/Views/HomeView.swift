@@ -1,3 +1,4 @@
+import PekwaabClient
 import SwiftUI
 import UIKit
 
@@ -10,6 +11,9 @@ struct HomeView: View {
       ScrollView {
         VStack(spacing: 16) {
           header
+          if let alert = state.currentHazardAlert {
+            hazardAlertBanner(alert)
+          }
           speedCard
           metrics
           estimateCard
@@ -287,6 +291,65 @@ struct HomeView: View {
         .font(.subheadline.weight(.semibold))
         .monospacedDigit()
     }
+  }
+
+  private func hazardAlertBanner(_ alert: HazardAlert) -> some View {
+    HStack(spacing: 10) {
+      Image(systemName: alert.kind.symbolName)
+        .font(.title3)
+        .foregroundStyle(alert.kind.tint)
+        .frame(width: 28)
+
+      VStack(alignment: .leading, spacing: 2) {
+        Text("Hazard alert")
+          .font(.caption2.weight(.semibold))
+          .foregroundStyle(.secondary)
+        Text(
+          verbatim: AppLocalization.string(
+            "\(alert.kind.title) ahead · \(PekwaabFormat.distance(alert.distanceM))"
+          )
+        )
+        .font(.subheadline.weight(.semibold))
+        if let eta = PekwaabFormat.eta(alert.etaS) {
+          Text(verbatim: AppLocalization.string("ETA \(eta)"))
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        }
+      }
+      .layoutPriority(1)
+
+      Spacer(minLength: 8)
+
+      Button {
+        state.toggleHazardAlertsMuted()
+      } label: {
+        Image(systemName: state.isHazardAlertsMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+          .foregroundStyle(.secondary)
+          .frame(width: 32, height: 32)
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel(
+        Text(
+          verbatim: AppLocalization.string(
+            state.isHazardAlertsMuted ? "Unmute hazard alerts" : "Mute hazard alerts"
+          )
+        )
+      )
+
+      Button {
+        state.dismissCurrentHazardAlert()
+      } label: {
+        Image(systemName: "xmark")
+          .font(.footnote.weight(.bold))
+          .foregroundStyle(.secondary)
+          .frame(width: 32, height: 32)
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel(Text(verbatim: AppLocalization.string("Dismiss hazard alert")))
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(12)
+    .background(alert.kind.tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 18))
   }
 
   private func noticeCard(_ message: String, systemImage: String) -> some View {

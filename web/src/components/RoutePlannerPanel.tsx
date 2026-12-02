@@ -49,6 +49,7 @@ import {
 } from '../routePlan';
 import { Button, FIELD_CLASS, Panel } from './ui';
 import { RouteSteps } from './RouteSteps';
+import { UpcomingStops } from './UpcomingStops';
 
 interface PointInput {
   lat: string;
@@ -764,6 +765,14 @@ export function RoutePlannerPanel({
           </dl>
 
           <RouteSteps steps={result.route.steps ?? []} />
+
+          <UpcomingStops
+            route={result.route}
+            onInserted={(updated) => {
+              setResult((current) => (current === null ? current : { ...current, route: updated }));
+              onRouteChange(updated);
+            }}
+          />
 
           <div className="rounded-xl border border-slate-200 bg-slate-100/70 p-3 dark:border-slate-800 dark:bg-slate-950/50">
             <div className="flex flex-wrap items-center justify-between gap-2">

@@ -261,6 +261,74 @@ public struct Hazard: Codable, Equatable, Identifiable, Sendable {
   }
 }
 
+/// Kind of a proximity alert returned by `GET /v1/alerts`.
+///
+/// Unlike ``HazardKind`` this enum is forward compatible: a kind this client does not know yet
+/// decodes as ``unknown`` instead of failing the whole alert list.
+public enum HazardAlertKind: String, Codable, CaseIterable, Sendable {
+  case accident
+  case hazard
+  case pothole
+  case roadClosure = "road_closure"
+  case construction
+  case stoppedVehicle = "stopped_vehicle"
+  case flooding
+  case debris
+  case animal
+  case unknown
+
+  public init(from decoder: any Decoder) throws {
+    let raw = try decoder.singleValueContainer().decode(String.self)
+    self = HazardAlertKind(rawValue: raw) ?? .unknown
+  }
+}
+
+/// One hazard ahead of the driver, as returned by `GET /v1/alerts`.
+///
+/// The service already applies the look-ahead/heading filtering and returns at most five alerts,
+/// nearest first. `eta_s` is optional because it is derived from the optional `speed_mps`; the
+/// other fields are always present.
+public struct HazardAlert: Codable, Equatable, Identifiable, Sendable {
+  public var id: String { hazardID }
+
+  public let hazardID: String
+  public let kind: HazardAlertKind
+  public let distanceM: Double
+  public let bearingDeg: Double
+  public let etaS: Double?
+
+  public init(
+    hazardID: String,
+    kind: HazardAlertKind,
+    distanceM: Double,
+    bearingDeg: Double,
+    etaS: Double? = nil
+  ) {
+    self.hazardID = hazardID
+    self.kind = kind
+    self.distanceM = distanceM
+    self.bearingDeg = bearingDeg
+    self.etaS = etaS
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case hazardID = "hazard_id"
+    case kind
+    case distanceM = "distance_m"
+    case bearingDeg = "bearing_deg"
+    case etaS = "eta_s"
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    hazardID = try container.decode(String.self, forKey: .hazardID)
+    kind = try container.decode(HazardAlertKind.self, forKey: .kind)
+    distanceM = try container.decode(Double.self, forKey: .distanceM)
+    bearingDeg = try container.decode(Double.self, forKey: .bearingDeg)
+    etaS = try container.decodeIfPresent(Double.self, forKey: .etaS)
+  }
+}
+
 public enum HazardVote: String, Codable, CaseIterable, Sendable {
   case confirm
   case deny

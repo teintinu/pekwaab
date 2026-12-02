@@ -17,6 +17,7 @@ import com.pekwaab.app.data.repo.TrackingRepository
 import com.pekwaab.app.data.repo.VehicleRepository
 import com.pekwaab.app.data.sync.HazardSyncWorker
 import com.pekwaab.app.i18n.AppLocale
+import com.pekwaab.app.ui.drive.HazardAlertAnnouncer
 import com.pekwaab.app.voice.VoiceCommandParser
 
 /**
@@ -46,6 +47,9 @@ class AppContainer(context: Context) {
     val mapTileCache: MapTileCache by lazy { MapTileCache(appContext) }
     val offlineMapDownloader: OfflineMapDownloader by lazy { OfflineMapDownloader(mapTileCache) }
     val obd2Repository: Obd2Repository = Obd2Repository(appContext)
+
+    /** Spoken proximity alerts, kept outside the Drive screen so they survive tab changes. */
+    val hazardAlertAnnouncer: HazardAlertAnnouncer = HazardAlertAnnouncer(appContext)
     val telemetrySync: TelemetrySync = TelemetrySync(
         api = api,
         obd2State = obd2Repository.state,

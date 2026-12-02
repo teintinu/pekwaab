@@ -11,20 +11,23 @@ use axum::{
     routing::{get, post},
     Json, Router,
 };
-use pekwaab_domain::entities::GeoPoint;
-use pekwaab_domain::ports::RoutingProvider;
-use pekwaab_domain::use_cases::PlanRoute;
+use pekwaab_domain::entities::{GeoPoint, PlaceCandidate, VehicleKind};
+use pekwaab_domain::ports::{AmenityProvider, RoutingProvider};
+use pekwaab_domain::use_cases::{
+    FindUpcomingPlaces, InsertNextStop, PlanRoute, UpcomingRequest, DEFAULT_CORRIDOR_M,
+};
 use pekwaab_http::{health, to_response};
 use serde::Deserialize;
 
 #[derive(Clone)]
 pub struct State {
     pub routing: Arc<dyn RoutingProvider>,
+    pub amenities: Arc<dyn AmenityProvider>,
 }
 
 impl State {
-    pub fn new(routing: Arc<dyn RoutingProvider>) -> Self {
-        Self { routing }
+    pub fn new(routing: Arc<dyn RoutingProvider>, amenities: Arc<dyn AmenityProvider>) -> Self {
+        Self { routing, amenities }
     }
 }
 
@@ -32,6 +35,8 @@ pub fn router(state: State) -> Router {
     Router::new()
         .route("/health", get(health))
         .route("/v1/route", post(plan_route))
+        .route("/v1/route/upcoming", post(upcoming))
+        .route("/v1/route/insert-stop", post(insert_stop))
         .with_state(state)
 }
 
@@ -62,4 +67,116 @@ async fn plan_route(
             join_error.to_string(),
         )),
     }
+}
+
+#[derive(Debug, Deserialize)]
+struct UpcomingBody {
+    waypoints: Vec<GeoPoint>,
+    vehicle_kind: VehicleKind,
+    #[serde(default)]
+    travelled_m: f64,
+    #[serde(default)]
+    corridor_m: Option<f64>,
+    #[serde(default)]
+    planned_stops: Vec<PlaceCandidate>,
+}
+
+async fn upcoming(AxumState(state): AxumState<State>, Json(body): Json<UpcomingBody>) -> Response {
+    let routing = state.routing.clone();
+    let waypoints = body.waypoints;
+    let route = match tokio::task::spawn_blocking(move || {
+        PlanRoute {
+            routing: routing.as_ref(),
+        }
+        .execute(&waypoints)
+    })
+    .await
+    {
+        Ok(Ok(route)) => route,
+        Ok(Err(error)) => return to_response(error),
+        Err(_) => {
+            return to_response(pekwaab_domain::DomainError::Upstream(
+                "routing task failed".into(),
+            ))
+        }
+    };
+    let corridor = body.corridor_m.unwrap_or(DEFAULT_CORRIDOR_M).max(100.0);
+    let (min_lat, min_lon, max_lat, max_lon) = bounds(&route.geometry, corridor);
+    let amenities = state.amenities.clone();
+    let candidates = tokio::task::spawn_blocking(move || {
+        amenities
+            .candidates(min_lat, min_lon, max_lat, max_lon)
+            .unwrap_or_default()
+    })
+    .await
+    .unwrap_or_default();
+    let places = match FindUpcomingPlaces.execute(UpcomingRequest {
+        route: &route,
+        candidates: &candidates,
+        planned_stops: &body.planned_stops,
+        vehicle: body.vehicle_kind,
+        travelled_m: body.travelled_m,
+        corridor_m: corridor,
+    }) {
+        Ok(places) => places,
+        Err(error) => return to_response(error),
+    };
+    Json(serde_json::json!({ "route": route, "places": places })).into_response()
+}
+
+#[derive(Debug, Deserialize)]
+struct InsertStopBody {
+    waypoints: Vec<GeoPoint>,
+    stop: GeoPoint,
+}
+
+async fn insert_stop(
+    AxumState(state): AxumState<State>,
+    Json(body): Json<InsertStopBody>,
+) -> Response {
+    let waypoints = match InsertNextStop.execute(&body.waypoints, body.stop) {
+        Ok(waypoints) => waypoints,
+        Err(error) => return to_response(error),
+    };
+    let routing = state.routing.clone();
+    match tokio::task::spawn_blocking(move || {
+        PlanRoute {
+            routing: routing.as_ref(),
+        }
+        .execute(&waypoints)
+    })
+    .await
+    {
+        Ok(Ok(route)) => Json(route).into_response(),
+        Ok(Err(error)) => to_response(error),
+        Err(_) => to_response(pekwaab_domain::DomainError::Upstream(
+            "routing task failed".into(),
+        )),
+    }
+}
+
+fn bounds(points: &[GeoPoint], corridor_m: f64) -> (f64, f64, f64, f64) {
+    let lat_delta = corridor_m / 111_000.0 + 0.01;
+    let min_lat = points
+        .iter()
+        .map(|point| point.lat)
+        .fold(f64::MAX, f64::min)
+        - lat_delta;
+    let max_lat = points
+        .iter()
+        .map(|point| point.lat)
+        .fold(f64::MIN, f64::max)
+        + lat_delta;
+    let lon_delta = lat_delta / 0.5;
+    let min_lon = points
+        .iter()
+        .map(|point| point.lon)
+        .fold(f64::MAX, f64::min)
+        - lon_delta;
+    let max_lon = points
+        .iter()
+        .map(|point| point.lon)
+        .fold(f64::MIN, f64::max)
+        + lon_delta;
+    (min_lat, min_lon, max_lat, max_lon)
 }

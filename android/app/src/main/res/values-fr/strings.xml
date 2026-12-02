@@ -88,6 +88,10 @@
     <string name="drive_breakdown_aero">Aérodynamique</string>
     <string name="drive_breakdown_grade">Pente</string>
     <string name="drive_breakdown_aux">Auxiliaires</string>
+    <string name="drive_hazard_alert_detail">%1$s • arrivée dans %2$s s</string>
+    <string name="drive_hazard_alert_detail_no_eta">%1$s</string>
+    <string name="drive_hazard_alert_announcement">%1$s devant dans %2$s</string>
+    <string name="drive_hazard_alerts_mute">Couper les annonces de dangers</string>
 
     <string name="route_title">Itinéraire</string>
     <string name="route_subtitle">Recherchez une destination ou saisissez des coordonnées, puis planifiez un itinéraire avec estimation d’énergie.</string>

@@ -14,6 +14,7 @@ mod route;
 mod telemetry;
 mod traffic;
 mod trip;
+mod upcoming_place;
 mod vehicle;
 
 pub use charging::*;
@@ -30,4 +31,5 @@ pub use route::*;
 pub use telemetry::*;
 pub use traffic::*;
 pub use trip::*;
+pub use upcoming_place::*;
 pub use vehicle::*;

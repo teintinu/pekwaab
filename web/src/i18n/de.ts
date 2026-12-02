@@ -375,6 +375,17 @@ const de = {
   'alerts.mute': 'Gefahrenwarnungen stumm schalten',
   'alerts.unmute': 'Gefahrenwarnungen einschalten',
   'alerts.aria': 'Gefahrenwarnung',
+  'upcoming.title': 'Nächste Stopps',
+  'upcoming.fuel': 'Tanken',
+  'upcoming.charging': 'Laden',
+  'upcoming.lodging': 'Schlafen',
+  'upcoming.food': 'Essen',
+  'upcoming.restroom': 'Toilette',
+  'upcoming.planned': 'Geplanter Stopp',
+  'upcoming.empty': 'Keine Stopps auf dieser Route gefunden.',
+  'upcoming.add': '{name} als nächsten Stopp hinzufügen',
+  'upcoming.added': '{name} ist jetzt Ihr nächster Stopp.',
+  'common.loading': 'Wird geladen…',
 } satisfies LocaleMessages;
 
 export default de;

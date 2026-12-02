@@ -99,6 +99,10 @@
     <string name="drive_breakdown_aero">Aerodynamic drag</string>
     <string name="drive_breakdown_grade">Grade</string>
     <string name="drive_breakdown_aux">Auxiliaries</string>
+    <string name="drive_hazard_alert_detail">%1$s • ETA %2$s s</string>
+    <string name="drive_hazard_alert_detail_no_eta">%1$s</string>
+    <string name="drive_hazard_alert_announcement">%1$s ahead in %2$s</string>
+    <string name="drive_hazard_alerts_mute">Mute hazard announcements</string>
 
     <!-- Route. -->
     <string name="route_title">Route</string>

@@ -2,6 +2,7 @@
 //!
 //! Adapters implement these traits. The domain never imports an adapter.
 
+mod amenity;
 mod charging;
 mod clock;
 mod feature_flag;
@@ -13,6 +14,7 @@ mod routing;
 mod traffic;
 mod vehicle;
 
+pub use amenity::*;
 pub use charging::*;
 pub use clock::*;
 pub use feature_flag::*;

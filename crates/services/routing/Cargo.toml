@@ -9,10 +9,12 @@ pekwaab-domain.workspace = true
 pekwaab-http.workspace = true
 axum.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 tokio.workspace = true
 
 [dev-dependencies]
 pekwaab-osrm.workspace = true
+pekwaab-places.workspace = true
 serde_json.workspace = true
 tower = { version = "0.5", features = ["util"] }
 http-body-util = "0.1"

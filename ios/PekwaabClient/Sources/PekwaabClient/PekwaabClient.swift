@@ -149,6 +149,37 @@ public struct PekwaabClient: Sendable {
     return try decode([Hazard].self, from: data)
   }
 
+  /// Hazards ahead of the driver with `GET /v1/alerts`.
+  ///
+  /// The service owns the look-ahead and heading-cone rule; this client only supplies the current
+  /// driving context and decodes the already-filtered list (at most five, nearest first).
+  /// `heading` and `speedMPS` are omitted when unknown, which makes the service skip that filter.
+  public func hazardAlerts(
+    lat: Double,
+    lon: Double,
+    heading: Double? = nil,
+    speedMPS: Double? = nil,
+    lookaheadM: Double = 800
+  ) async throws -> [HazardAlert] {
+    var queryItems = [
+      URLQueryItem(name: "lat", value: Self.fixedPoint(lat)),
+      URLQueryItem(name: "lon", value: Self.fixedPoint(lon)),
+      URLQueryItem(name: "lookahead_m", value: Self.fixedPoint(lookaheadM)),
+    ]
+    if let heading {
+      queryItems.append(URLQueryItem(name: "heading", value: Self.fixedPoint(heading)))
+    }
+    if let speedMPS {
+      queryItems.append(URLQueryItem(name: "speed_mps", value: Self.fixedPoint(speedMPS)))
+    }
+
+    let request = try makeRequest(path: "/v1/alerts", queryItems: queryItems)
+    guard let data = try await data(for: request) else {
+      throw PekwaabClientError.invalidResponse
+    }
+    return try decode([HazardAlert].self, from: data)
+  }
+
   /// Reports a hazard. `idempotencyKey` is sent as `Idempotency-Key` so a queued offline report can
   /// be retried without creating duplicates on a server that honours the header.
   @discardableResult
@@ -254,6 +285,12 @@ public struct PekwaabClient: Sendable {
   }
 
   // MARK: - Transport
+
+  /// Locale-independent fixed-point value for query parameters (`String(format:)` uses the POSIX
+  /// locale, matching ``BoundingBox/queryValue``).
+  private static func fixedPoint(_ value: Double) -> String {
+    String(format: "%.6f", value)
+  }
 
   private func makeRequest(
     path: String,

@@ -88,6 +88,10 @@
     <string name="drive_breakdown_aero">Aerodinâmica</string>
     <string name="drive_breakdown_grade">Aclive</string>
     <string name="drive_breakdown_aux">Auxiliares</string>
+    <string name="drive_hazard_alert_detail">%1$s • chega em %2$s s</string>
+    <string name="drive_hazard_alert_detail_no_eta">%1$s</string>
+    <string name="drive_hazard_alert_announcement">%1$s à frente em %2$s</string>
+    <string name="drive_hazard_alerts_mute">Silenciar avisos de riscos</string>
 
     <string name="route_title">Rota</string>
     <string name="route_subtitle">Busque um destino ou informe as coordenadas e planeje uma rota com estimativa de energia.</string>

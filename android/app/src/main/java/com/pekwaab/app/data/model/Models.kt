@@ -133,6 +133,22 @@ data class Hazard(
     val denials: Int = 0,
 )
 
+/**
+ * One hazard ahead of the driver from `GET /v1/alerts`.
+ *
+ * The backend already filters and sorts the list (nearest first, at most five entries); the app only
+ * renders and announces it. [etaS] is absent when the driver's speed is unknown or too low for the
+ * domain to compute an ETA, and an unknown `kind` falls back to [HazardKind.HAZARD].
+ */
+@Serializable
+data class HazardAlert(
+    @SerialName("hazard_id") val hazardId: String = "",
+    val kind: HazardKind = HazardKind.HAZARD,
+    @SerialName("distance_m") val distanceM: Double = 0.0,
+    @SerialName("bearing_deg") val bearingDeg: Double = 0.0,
+    @SerialName("eta_s") val etaS: Double? = null,
+)
+
 /** `POST /v1/hazards` body. */
 @Serializable
 data class HazardReportRequest(

@@ -3,6 +3,10 @@
 //! [`StaticPlaces`] keeps tests and demos offline; [`NominatimSearch`] talks to a Nominatim/Photon
 //! compatible `/search` endpoint. Both implement the same domain port.
 
+mod amenities;
+
+pub use amenities::{parse_overpass_json, OverpassAmenities, StaticAmenities};
+
 use pekwaab_domain::entities::{GeoBox, Place, PlaceKind};
 use pekwaab_domain::ports::PlaceSearchProvider;
 use pekwaab_domain::DomainError;

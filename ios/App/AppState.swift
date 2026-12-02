@@ -50,6 +50,11 @@ final class AppState: ObservableObject {
   @Published private(set) var isReportingHazard = false
   @Published private(set) var votingHazardIDs: Set<String> = []
 
+  // Proximity hazard alerts
+  @Published private(set) var hazardAlerts: [HazardAlert] = []
+  @Published private(set) var isHazardAlertsMuted: Bool
+  @Published private(set) var dismissedHazardAlertID: String?
+
   // Connectivity and offline queue
   @Published private(set) var isOnline = true
   @Published private(set) var pendingReportCount = 0
@@ -61,10 +66,16 @@ final class AppState: ObservableObject {
   private let network: NetworkMonitor
   private let store: OfflineStore?
   private let reportQueue: HazardReportQueue
+  private let alertSpeaker = HazardAlertSpeaker()
+  private var alertTracker = HazardAlertTracker()
   private var estimateTask: Task<Void, Never>?
   private var hazardsTask: Task<Void, Never>?
+  private var alertsTask: Task<Void, Never>?
   private var queueTask: Task<Void, Never>?
   private var lastHazardPreload: (coordinate: CLLocationCoordinate2D, at: Date)?
+
+  /// UserDefaults key shared with nothing else: the mute choice survives app restarts.
+  private static let alertMuteKey = "pekwaab.alerts.muted"
 
   private enum CacheFile {
     static let vehicle = "vehicle.json"
@@ -82,8 +93,10 @@ final class AppState: ObservableObject {
     self.network = network
     self.store = store
     self.reportQueue = HazardReportQueue(store: store)
+    self.isHazardAlertsMuted = UserDefaults.standard.bool(forKey: Self.alertMuteKey)
     self.locationStatus = tracker.authorizationStatus
     self.isOnline = network.isOnline
+    alertTracker.setMuted(isHazardAlertsMuted)
 
     wireTracker()
     wireNetwork()
@@ -195,6 +208,9 @@ final class AppState: ObservableObject {
     distanceM = 0
     recentPoints = []
     lastHazardPreload = nil
+    dismissedHazardAlertID = nil
+    hazardAlerts = []
+    alertTracker.reset()
 
     // Values from the previous trip stay visible but are labelled cached until fresh data
     // arrives; stale data must never look live.
@@ -208,6 +224,7 @@ final class AppState: ObservableObject {
     tracker.start()
     startEstimateLoop()
     startHazardsLoop()
+    startHazardAlertsLoop()
   }
 
   func stopTracking() {
@@ -218,6 +235,12 @@ final class AppState: ObservableObject {
     estimateTask = nil
     hazardsTask?.cancel()
     hazardsTask = nil
+    alertsTask?.cancel()
+    alertsTask = nil
+    alertSpeaker.stop()
+    alertTracker.reset()
+    hazardAlerts = []
+    dismissedHazardAlertID = nil
     speedKmh = 0
   }
 
@@ -255,6 +278,25 @@ final class AppState: ObservableObject {
         await self?.refreshHazards()
         do {
           try await Task.sleep(for: .seconds(60))
+        } catch {
+          return
+        }
+      }
+    }
+  }
+
+  /// Polls the proximity alert endpoint every five seconds while tracking.
+  ///
+  /// Five seconds is the contract's intended cadence: fast enough to refresh the banner, slow enough
+  /// not to mirror every GPS fix into an HTTP request. The service, not this loop, decides which
+  /// hazards are ahead.
+  private func startHazardAlertsLoop() {
+    alertsTask?.cancel()
+    alertsTask = Task { @MainActor [weak self] in
+      while !Task.isCancelled {
+        await self?.refreshHazardAlerts()
+        do {
+          try await Task.sleep(for: .seconds(5))
         } catch {
           return
         }
@@ -412,6 +454,101 @@ final class AppState: ObservableObject {
         hazardsError = nil
       }
     }
+  }
+
+  /// The nearest alert that has not been dismissed, or `nil` when there is nothing to show.
+  var currentHazardAlert: HazardAlert? {
+    guard let nearest = hazardAlerts.first,
+          nearest.hazardID != dismissedHazardAlertID
+    else {
+      return nil
+    }
+    return nearest
+  }
+
+  /// Polls `GET /v1/alerts` with the latest fix and speaks the nearest new hazard.
+  ///
+  /// Best effort by design: an offline device, an unreachable API, a decoding problem or an audio
+  /// failure is ignored, leaving the previous banner in place. The tracker, not this method, owns
+  /// the once-per-hazard announcement rule.
+  func refreshHazardAlerts() async {
+    guard isTracking, let client = settings.client, let fix = lastFix else { return }
+
+    let speedMPS = fix.speed >= 0 ? fix.speed : nil
+    do {
+      let found = try await client.hazardAlerts(
+        lat: fix.coordinate.latitude,
+        lon: fix.coordinate.longitude,
+        heading: drivingHeading(for: fix),
+        speedMPS: speedMPS,
+        lookaheadM: 800
+      )
+      guard isTracking else { return }
+
+      let announcement = alertTracker.update(alerts: found, muted: isHazardAlertsMuted)
+      hazardAlerts = alertTracker.alerts
+      if let announcement {
+        alertSpeaker.announce(spokenText(for: announcement))
+      }
+    } catch {
+      // Alerts are an enhancement: never surface an alert failure over navigation or tracking.
+    }
+  }
+
+  func setHazardAlertsMuted(_ muted: Bool) {
+    guard muted != isHazardAlertsMuted else { return }
+    isHazardAlertsMuted = muted
+    UserDefaults.standard.set(muted, forKey: Self.alertMuteKey)
+    alertTracker.setMuted(muted)
+    if muted {
+      alertSpeaker.stop()
+    }
+  }
+
+  func toggleHazardAlertsMuted() {
+    setHazardAlertsMuted(!isHazardAlertsMuted)
+  }
+
+  /// Hides the current banner. A different hazard id appears automatically on a later poll.
+  func dismissCurrentHazardAlert() {
+    dismissedHazardAlertID = hazardAlerts.first?.hazardID
+  }
+
+  /// Uses the reported course when CoreLocation has one, otherwise the bearing between the last two
+  /// fixes. The 8 m minimum avoids a noisy heading while the car is standing still or crawling.
+  private func drivingHeading(for fix: CLLocation) -> Double? {
+    if fix.course >= 0 {
+      return fix.course
+    }
+    guard recentPoints.count >= 2 else { return nil }
+
+    let current = recentPoints[recentPoints.count - 1]
+    let previous = recentPoints[recentPoints.count - 2]
+    let from = CLLocation(latitude: previous.lat, longitude: previous.lon)
+    let to = CLLocation(latitude: current.lat, longitude: current.lon)
+    guard from.distance(from: to) >= 8 else { return nil }
+    return Self.bearing(from: from.coordinate, to: to.coordinate)
+  }
+
+  private static func bearing(
+    from origin: CLLocationCoordinate2D,
+    to destination: CLLocationCoordinate2D
+  ) -> Double {
+    let lat1 = origin.latitude * .pi / 180
+    let lat2 = destination.latitude * .pi / 180
+    let deltaLon = (destination.longitude - origin.longitude) * .pi / 180
+    let y = sin(deltaLon) * cos(lat2)
+    let x = cos(lat1) * sin(lat2) - sin(lat1) * cos(lat2) * cos(deltaLon)
+    return (atan2(y, x) * 180 / .pi + 360).truncatingRemainder(dividingBy: 360)
+  }
+
+  private func spokenText(for alert: HazardAlert) -> String {
+    let distance = PekwaabFormat.distance(alert.distanceM)
+    var text = AppLocalization.string("\(alert.kind.title) ahead · \(distance)")
+    if let eta = PekwaabFormat.eta(alert.etaS) {
+      text += ". " + AppLocalization.string("ETA \(eta)")
+    }
+    return text
   }
 
   func distanceMeters(to hazard: Hazard) -> Double? {
@@ -625,6 +762,7 @@ final class AppState: ObservableObject {
   /// UI text updates through the SwiftUI environment; this prevents a stale banner in the previous
   /// language from surviving until the next request.
   func localizationDidChange() {
+    alertSpeaker.stop()
     locationMessage = nil
     estimateError = nil
     vehicleError = nil

@@ -7,6 +7,7 @@ import com.pekwaab.app.data.local.CacheDao
 import com.pekwaab.app.data.local.CachedHazardEntity
 import com.pekwaab.app.data.local.PendingHazardReportEntity
 import com.pekwaab.app.data.model.Hazard
+import com.pekwaab.app.data.model.HazardAlert
 import com.pekwaab.app.data.model.HazardKind
 import com.pekwaab.app.data.sync.HazardSyncWorker
 import com.pekwaab.app.util.BoundingBox
@@ -43,9 +44,15 @@ class HazardsRepository(
     private val dao: CacheDao,
 ) {
     private val appContext = context.applicationContext
+    private val preferences = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     private val _snapshot = MutableStateFlow(HazardsSnapshot())
     val snapshot: StateFlow<HazardsSnapshot> = _snapshot.asStateFlow()
+
+    private val _alertsMuted = MutableStateFlow(preferences.getBoolean(KEY_ALERTS_MUTED, false))
+
+    /** Whether spoken proximity alerts are muted; persisted across app launches. */
+    val alertsMuted: StateFlow<Boolean> = _alertsMuted.asStateFlow()
 
     fun pendingCountFlow(): Flow<Int> = dao.pendingCountFlow(MAX_UPLOAD_ATTEMPTS)
 
@@ -166,6 +173,32 @@ class HazardsRepository(
         api.voteHazard(hazard.id, confirm)
     }
 
+    /**
+     * Hazards ahead of the driver (`GET /v1/alerts`), nearest first.
+     *
+     * Filtering, ordering and the five-entry cap belong to the domain; this only forwards the
+     * position and motion. Proximity alerts are deliberately not cached: a stale "ahead" list is
+     * worse than no banner, so a failure is raised to the caller, which stays silent.
+     */
+    suspend fun alerts(
+        lat: Double,
+        lon: Double,
+        headingDeg: Double?,
+        speedMps: Double?,
+    ): List<HazardAlert> = api.getHazardAlerts(
+        lat = lat,
+        lon = lon,
+        headingDeg = headingDeg,
+        speedMps = speedMps,
+        lookaheadM = ALERT_LOOKAHEAD_M,
+    )
+
+    /** Persists the mute choice for spoken proximity alerts. */
+    fun setAlertsMuted(muted: Boolean) {
+        preferences.edit().putBoolean(KEY_ALERTS_MUTED, muted).apply()
+        _alertsMuted.value = muted
+    }
+
     private fun PendingHazardReportEntity.failed(message: String?): PendingHazardReportEntity = copy(
         attempts = attempts + 1,
         lastAttemptAtMs = System.currentTimeMillis(),
@@ -202,5 +235,11 @@ class HazardsRepository(
 
         /** The domain stops retrying an offline report after this many failed uploads. */
         const val MAX_UPLOAD_ATTEMPTS = 5
+
+        /** Look-ahead the domain applies to `GET /v1/alerts`; its own default is the same. */
+        private const val ALERT_LOOKAHEAD_M = 800.0
+
+        private const val PREFS_NAME = "pekwaab_hazard_alerts"
+        private const val KEY_ALERTS_MUTED = "alerts_muted"
     }
 }

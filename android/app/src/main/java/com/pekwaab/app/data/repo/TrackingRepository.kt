@@ -40,11 +40,19 @@ data class TrackingState(
     val pointCount: Int = 0,
     val latitude: Double? = null,
     val longitude: Double? = null,
+    /** Direction of travel derived from the last two fixes, degrees clockwise from north. */
+    val headingDeg: Double? = null,
+    /** Capture time of the last accepted fix; a new session ignores the previous session's one. */
+    val lastFixAtMs: Long? = null,
     val estimate: TripEstimate? = null,
     val estimateFromCache: Boolean = false,
     val estimateCachedAtMs: Long? = null,
     val error: UiText? = null,
-)
+) {
+    /** Speed in metres per second, the unit `GET /v1/alerts` expects. */
+    val speedMps: Double
+        get() = speedKmh / 3.6
+}
 
 /**
  * Location tracking and energy estimation.
@@ -104,7 +112,7 @@ class TrackingRepository(
     fun stop() {
         callback?.let { fused.removeLocationUpdates(it) }
         callback = null
-        _state.update { it.copy(tracking = false) }
+        _state.update { it.copy(tracking = false, headingDeg = null) }
     }
 
     /** Recomputes the energy estimate from the last points. Returns `null` with fewer than 2 points. */
@@ -235,16 +243,33 @@ class TrackingRepository(
         while (points.size > MAX_POINTS) {
             points.removeFirst()
         }
-        val speedKmh = if (location.hasSpeed()) (location.speed * 3.6).coerceAtLeast(0.0) else 0.0
+        // Prefer the speed the fix carries; a fix without one falls back to the last two fixes.
+        val fixSpeedMps = previous?.let { before ->
+            val elapsedS = (point.timestampMs - before.timestampMs) / 1_000.0
+            if (elapsedS > 0.0) added / elapsedS else null
+        }
+        val speedMps = when {
+            location.hasSpeed() -> location.speed.toDouble().coerceAtLeast(0.0)
+            fixSpeedMps != null -> fixSpeedMps.coerceAtLeast(0.0)
+            else -> 0.0
+        }
+        // A stationary fix keeps the previous heading instead of reporting noise as north.
+        val headingDeg = if (previous != null && added >= MIN_HEADING_DISTANCE_M) {
+            Geo.initialBearingDegrees(previous.lat, previous.lon, point.lat, point.lon)
+        } else {
+            _state.value.headingDeg
+        }
         _state.update { current ->
             current.copy(
                 tracking = true,
-                speedKmh = speedKmh,
+                speedKmh = speedMps * 3.6,
                 altitudeM = point.altitudeM ?: current.altitudeM,
                 distanceM = current.distanceM + added,
                 pointCount = points.size,
                 latitude = point.lat,
                 longitude = point.lon,
+                headingDeg = headingDeg,
+                lastFixAtMs = point.timestampMs,
             )
         }
     }
@@ -255,6 +280,8 @@ class TrackingRepository(
         private const val MAX_UPDATE_DELAY_MS = 2_000L
         private const val MAX_POINTS = 300
         private const val ESTIMATE_POINTS = 60
+        /** Below this distance between fixes the bearing is GPS noise, not a direction. */
+        private const val MIN_HEADING_DISTANCE_M = 2.0
         /** Offline coverage corridor mandated by the domain (`PlanOfflineCoverage`). */
         private const val ROUTE_CORRIDOR_M = 3_000.0
     }

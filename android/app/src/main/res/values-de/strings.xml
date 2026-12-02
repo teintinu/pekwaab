@@ -81,6 +81,10 @@
     <string name="drive_breakdown_aero">Luftwiderstand</string>
     <string name="drive_breakdown_grade">Steigung</string>
     <string name="drive_breakdown_aux">Nebenverbraucher</string>
+    <string name="drive_hazard_alert_detail">%1$s • Ankunft in %2$s s</string>
+    <string name="drive_hazard_alert_detail_no_eta">%1$s</string>
+    <string name="drive_hazard_alert_announcement">%1$s voraus in %2$s</string>
+    <string name="drive_hazard_alerts_mute">Gefahrenansagen stummschalten</string>
 
     <string name="route_title">Route</string>
     <string name="route_subtitle">Ziel suchen oder Koordinaten eingeben und eine Route mit Energieprognose planen.</string>

@@ -51,6 +51,49 @@ extension HazardKind {
   }
 }
 
+/// Display-only presentation for proximity alert kinds. Unknown wire values reuse the generic
+/// hazard label instead of showing a raw enum value.
+extension HazardAlertKind {
+  @MainActor
+  var title: String {
+    switch self {
+    case .accident: return AppLocalization.string("Accident")
+    case .hazard, .unknown: return AppLocalization.string("Hazard")
+    case .pothole: return AppLocalization.string("Pothole")
+    case .roadClosure: return AppLocalization.string("Road closure")
+    case .construction: return AppLocalization.string("Construction")
+    case .stoppedVehicle: return AppLocalization.string("Stopped vehicle")
+    case .flooding: return AppLocalization.string("Flooding")
+    case .debris: return AppLocalization.string("Debris")
+    case .animal: return AppLocalization.string("Animal")
+    }
+  }
+
+  var symbolName: String {
+    switch self {
+    case .accident: return "car.2.fill"
+    case .hazard, .unknown: return "exclamationmark.triangle.fill"
+    case .pothole: return "circle.dashed"
+    case .roadClosure: return "nosign"
+    case .construction: return "hammer.fill"
+    case .stoppedVehicle: return "car.fill"
+    case .flooding: return "drop.fill"
+    case .debris: return "shippingbox.fill"
+    case .animal: return "pawprint.fill"
+    }
+  }
+
+  var tint: Color {
+    switch self {
+    case .accident, .roadClosure: return .red
+    case .hazard, .construction, .pothole, .unknown: return .orange
+    case .stoppedVehicle, .flooding: return .blue
+    case .debris: return .brown
+    case .animal: return .green
+    }
+  }
+}
+
 extension VehicleKind {
   @MainActor
   var title: String {
@@ -194,6 +237,16 @@ enum PekwaabFormat {
     return minutes == 0
       ? AppLocalization.string("\(hours) h")
       : AppLocalization.string("\(hours) h \(minutes) min")
+  }
+
+  /// Time to a hazard: seconds when it is close, the duration format otherwise. `nil` when the
+  /// backend could not derive an ETA (no speed), so the banner simply hides that line.
+  static func eta(_ seconds: Double?) -> String? {
+    guard let seconds, seconds.isFinite, seconds >= 0 else { return nil }
+    if seconds < 60 {
+      return format("%.0f s", seconds)
+    }
+    return duration(seconds)
   }
 
   static func percent(_ value: Double?) -> String {

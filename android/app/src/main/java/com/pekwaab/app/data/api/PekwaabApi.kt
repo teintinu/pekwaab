@@ -4,6 +4,7 @@ import com.pekwaab.app.BuildConfig
 import com.pekwaab.app.data.model.ChargingPlan
 import com.pekwaab.app.data.model.ChargingPlanRequest
 import com.pekwaab.app.data.model.Hazard
+import com.pekwaab.app.data.model.HazardAlert
 import com.pekwaab.app.data.model.HazardKind
 import com.pekwaab.app.data.model.HazardReportRequest
 import com.pekwaab.app.data.model.HazardVoteRequest
@@ -19,6 +20,7 @@ import com.pekwaab.app.data.model.TripEstimateRequest
 import com.pekwaab.app.data.model.TripPoint
 import com.pekwaab.app.data.model.VehicleProfile
 import com.pekwaab.app.util.BoundingBox
+import com.pekwaab.app.util.Geo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
@@ -145,6 +147,30 @@ class PekwaabApi(
     suspend fun getHazards(box: BoundingBox): List<Hazard> {
         val response = request("GET", "/v1/hazards") { addQueryParameter("bbox", box.toQuery()) }
         return json.decodeFromString(ListSerializer(Hazard.serializer()), response)
+    }
+
+    /**
+     * Hazards ahead of the driver (`GET /v1/alerts`).
+     *
+     * The domain filters by the look-ahead cone and distance and returns the nearest five; the app
+     * forwards its position and motion and never filters or sorts the answer itself. Missing
+     * [headingDeg] or [speedMps] are omitted so the backend applies its own defaults.
+     */
+    suspend fun getHazardAlerts(
+        lat: Double,
+        lon: Double,
+        headingDeg: Double? = null,
+        speedMps: Double? = null,
+        lookaheadM: Double? = null,
+    ): List<HazardAlert> {
+        val response = request("GET", "/v1/alerts") {
+            addQueryParameter("lat", Geo.apiNumber(lat))
+            addQueryParameter("lon", Geo.apiNumber(lon))
+            if (headingDeg != null) addQueryParameter("heading", Geo.apiNumber(headingDeg))
+            if (speedMps != null) addQueryParameter("speed_mps", Geo.apiNumber(speedMps))
+            if (lookaheadM != null) addQueryParameter("lookahead_m", Geo.apiNumber(lookaheadM))
+        }
+        return json.decodeFromString(ListSerializer(HazardAlert.serializer()), response)
     }
 
     /**

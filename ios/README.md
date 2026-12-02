@@ -2,9 +2,10 @@
 
 A native Swift 6 / SwiftUI client for the Pekwaab backend. It tracks a drive with CoreLocation,
 shows speed, altitude, distance and a live energy estimate from `POST /v1/trips/estimate`, edits the
-vehicle profile, lists and votes on nearby hazards, plans routes on a free MapKit map with place
-search and traffic, provides turn-by-turn steps with spoken guidance, and exposes a CarPlay map
-template with the planned route summary.
+vehicle profile, lists and votes on nearby hazards, warns about hazards ahead of the drive with a
+localized banner and spoken alerts, plans routes on a free MapKit map with place search and traffic,
+provides turn-by-turn steps with spoken guidance, and exposes a CarPlay map template with the planned
+route summary.
 
 Offline is a first-class mode: the last vehicle profile, hazard list, energy estimate and route plan
 (route, estimate, charging stops and traffic snapshot) are kept in Application Support, hazard
@@ -32,6 +33,7 @@ ios/
 │  ├─ Sources/PekwaabClient/
 │  │  ├─ Localization.swift     AppLanguage + system/stored/base language resolution
 │  │  ├─ RouteGuidance.swift    RouteStep/RouteManeuver + pure projection and announcement engine
+│  │  ├─ HazardAlertTracker.swift pure proximity-alert announcement policy (ids, mute, current alerts)
 │  │  └─ OBD2/                  transport seam, ELM327 parser/client, CoreBluetooth link, telemetry throttle
 │  └─ Tests/PekwaabClientTests/ (includes LocalizationTests.swift)
 ├─ App/                         SwiftUI app + CarPlay
@@ -44,11 +46,12 @@ ios/
 │  ├─ OBD2State.swift
 │  ├─ Presentation.swift
 │  ├─ Guidance.swift            localized maneuver labels, AVSpeechSynthesizer, audio session
+│  ├─ HazardAlertSpeaker.swift  spoken proximity alerts, selected-language voice, ducking session
 │  ├─ Views/
 │  ├─ CarPlay/
 │  ├─ Resources/
 │  │  ├─ Info.plist
-│  │  ├─ Localizable.xcstrings  String Catalog: 306 keys × 8 languages
+│  │  ├─ Localizable.xcstrings  String Catalog: 312 keys × 8 languages
 │  │  └─ InfoPlist.xcstrings    localized location/Bluetooth permission prompts
 │  └─ Pekwaab.entitlements
 ├─ scripts/set-known-regions.sh XcodeGen post-generation knownRegions patch
@@ -77,8 +80,9 @@ offline JSON store, retry backoff, the five-attempt upload limit, the OBD-II par
 commands), the `TelemetryThrottle` send policy and `POST /v1/obd2/telemetry` request encoding and
 404 handling, turn-by-turn step decoding (missing `steps`/`modifier`/`road_name` and unknown enum
 values), guidance math (polyline projection, step boundaries, the 300 m warning, arrival and the
-no-repeat announcement policy), plus language resolution (stored choice → system preference →
-English base) — 124 tests.
+no-repeat announcement policy), proximity-alert decoding (full list, empty list, missing `eta_s` and
+unknown kind) and the hazard alert tracker (nearest unannounced hazard, once-per-id, mute, unmute and
+reset), plus language resolution (stored choice → system preference → English base) — 134 tests.
 
 If SwiftPM is run inside a restricted sandbox that blocks its own nested sandbox or module cache,
 prefix the command with `--disable-sandbox` and point caches inside the checkout:
@@ -179,7 +183,7 @@ The app ships eight UI languages: English (base), Português, Español, Françai
 ### Catalog layout and key style
 
 - `App/Resources/Localizable.xcstrings` — every user-visible app string, including CarPlay templates,
-  alerts, buttons, accessibility labels and error prefixes. It has 306 keys; each key has all eight
+  alerts, buttons, accessibility labels and error prefixes. It has 312 keys; each key has all eight
   localizations, and the five count strings use String Catalog plural variations.
 - `App/Resources/InfoPlist.xcstrings` — the location and Bluetooth permission prompts from
   `Info.plist`, which iOS reads from `InfoPlist.strings` rather than `Localizable.strings`.
@@ -321,6 +325,39 @@ announced step never repeat an announcement.
 cases), polyline projection including off-route fixes, step boundaries, the 300 m warning, arrival
 and the no-repeat policy by driving a full route forwards and backwards.
 
+## Proximity hazard alerts
+
+While tracking, the Drive tab polls `GET /v1/alerts` every five seconds with the latest fix. The
+request sends `lat`, `lon` and `lookahead_m=800`, plus `heading` and `speed_mps` when they are known. Heading comes from
+CoreLocation's course when it is valid, otherwise from the bearing between the last two fixes
+(ignoring pairs closer than 8 m, which would be noise while standing still). The service applies the
+look-ahead distance and heading-cone rule and returns at most five hazards nearest first; the app
+never reimplements that filter, it only supplies the driving context and displays the answer.
+
+`HazardAlert` decodes `hazard_id`, `kind`, `distance_m`, `bearing_deg` and the optional `eta_s`. A
+kind this build does not know decodes as `.unknown` and uses the generic hazard label, and a missing
+`eta_s` only hides the ETA line, so an older or newer backend cannot make the alert list undecodable.
+
+`HazardAlertTracker` (in `PekwaabClient`) is the pure announcement policy. It keeps the latest alerts
+for the banner, remembers the hazard ids already announced, and returns the nearest alert that has
+not been announced yet — or `nil` while muted. Each id is announced at most once per tracking
+session, even if it leaves the list and comes back. The mute choice is persisted in `UserDefaults`
+under `pekwaab.alerts.muted`; it suppresses speech but leaves the visual banner. Stopping tracking
+clears the announced ids and the current alerts while keeping the driver's mute preference.
+
+`HazardAlertSpeaker` speaks with `AVSpeechSynthesizer` using the selected language's voice and the
+same `.ambient` + `.duckOthers` audio policy as turn-by-turn guidance. Alerts are best effort: an
+offline device, an unreachable API, a decoding problem or an audio-session failure is ignored, and the
+previous banner stays visible rather than surfacing an error over navigation.
+
+The Drive banner uses the kind's SF Symbol and localized label, shows distance and ETA, and has mute
+and dismiss buttons. Dismissing hides the current hazard id; a different hazard appears automatically
+on a later poll. Its strings (`Hazard alert`, `%@ ahead · %@`, `ETA %@`, `Mute hazard alerts`,
+`Unmute hazard alerts`, `Dismiss hazard alert`, `%.0f s`) are in the catalog for all eight languages;
+the kind labels reuse the existing hazard translations.
+`Tests/PekwaabClientTests/HazardAlertTests.swift` covers the four decoding cases (full list, empty
+list, missing `eta_s`, unknown kind) and the tracker's six announcement cases.
+
 ## Offline mode
 
 Everything in this section works with no network:
@@ -352,6 +389,9 @@ Everything in this section works with no network:
 - **Hazard preload:** starting tracking refreshes hazards immediately, and the app refreshes them as
   the car moves (first fix, then after roughly 1 km or 2 minutes). The last fetched list is cached with
   its timestamp and shown offline.
+- **Proximity alerts:** the Drive banner polls `/v1/alerts` every 5 seconds while tracking. Alerts are
+  not cached: a failed poll keeps the previous banner, and speech is simply skipped until a later poll
+  succeeds. The mute preference is local and survives restarts.
 - **CarPlay offline:** the template still starts/stops tracking, shows speed and the queued-report
   count, reports potholes into the queue, and shows the cached route summary (distance, ETA, charging
   stops) with its saved time when offline.
@@ -452,7 +492,8 @@ queued count and "Offline — cached".
 ## Features in v0.0.1
 
 1. **Drive:** start/stop CoreLocation tracking; large speed readout; altitude, distance and elevation
-   gain; live energy estimate every ~10 s from the API; cached-estimate fallback.
+   gain; live energy estimate every ~10 s from the API; cached-estimate fallback; a dismissible
+   proximity-hazard banner with localized speech, distance, ETA and a persisted mute.
 2. **Route:** MapKit map with current position, route polyline and traffic annotations; debounced
    place search with `GET /v1/search`; route planning with `POST /v1/route`; turn-by-turn steps with
    localized labels, current-step highlighting and spoken guidance; energy/fuel, SoC after and
@@ -481,7 +522,8 @@ queued count and "Offline — cached".
   on `127.0.0.1:8080`; the client was verified with unit tests and mocked `URLSession` responses.
   The API contract used is `docs/API.md` plus the current axum service's idempotency handling and its
   `soc_after_percent` estimate field. The OBD-II telemetry request/404 path is covered with mocked
-  responses only; no live adapter or server was available.
+  responses only; no live adapter or server was available. The proximity-alert endpoint is likewise
+  covered by mocked responses, not by a live service.
 - **Simulator runtime** was not installed in this environment, so the app was built for
   `generic/platform=iOS Simulator`, not launched. No UI screenshot or live location test is
   available; the MapKit view, place search and traffic annotations are compile-verified only.
@@ -497,11 +539,16 @@ queued count and "Offline — cached".
   or CarPlay voice integration in v0.0.1, and no chime/ducking customization.
 - **Speech runtime was not exercised here.** There was no Simulator runtime or audio device in this
   environment, so the app was compile-verified only. Prompt delivery, ducking, interruption behavior
-  and voice availability should be checked on a device; if the selected language has no installed
-  voice, the system falls back to a default voice while the prompt text stays localized.
+  and voice availability for both guidance and proximity alerts should be checked on a device; if the
+  selected language has no installed voice, the system falls back to a default voice while the text
+  stays localized.
 - **Announcement wording** is composed from localized maneuver labels plus the road name. The
   backend's free-form `instruction` is used only when the maneuver is `unknown`, so provider-specific
   phrasing such as "toward Centro" is not spoken.
+- **Proximity alerts** are shown only while tracking and only on the Drive tab. The banner displays the
+  nearest of the service's at-most-five alerts; the 60° cone, look-ahead and ETA rules are entirely
+  server-side and are not reimplemented in Swift. There is no alert cache: if polls fail, the banner
+  keeps its previous value rather than relabelling it as live.
 - **Traffic data** in v0.0.1 comes from the backend's static demo provider (`source:
   "static-demo"`). The app shows the provider's `source` string; it does not merge providers.
 - **Offline map tiles** are not cached by this app. The cached route line, destination marker and

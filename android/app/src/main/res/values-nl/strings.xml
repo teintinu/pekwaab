@@ -81,6 +81,10 @@
     <string name="drive_breakdown_aero">Luchtweerstand</string>
     <string name="drive_breakdown_grade">Helling</string>
     <string name="drive_breakdown_aux">Hulpverbruikers</string>
+    <string name="drive_hazard_alert_detail">%1$s • aankomst over %2$s s</string>
+    <string name="drive_hazard_alert_detail_no_eta">%1$s</string>
+    <string name="drive_hazard_alert_announcement">%1$s vooruit over %2$s</string>
+    <string name="drive_hazard_alerts_mute">Gevarenmeldingen dempen</string>
 
     <string name="route_title">Route</string>
     <string name="route_subtitle">Zoek een bestemming of voer coördinaten in en plan een route met energie-inschatting.</string>

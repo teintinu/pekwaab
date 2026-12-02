@@ -2,9 +2,9 @@
 
 Native Android client for [Pekwaab](../../README.md) v0.0.1: energy-aware trip tracking,
 vehicle profile, community road hazards, voice interaction ("Conversar"), live Bluetooth OBD-II
-telemetry, route planning with place search, traffic and turn-by-turn voice guidance, a real
-OpenStreetMap map with downloadable offline tiles, and an Android Auto screen. Offline is a first-class
-mode.
+telemetry, route planning with place search, traffic, proximity hazard alerts and turn-by-turn voice
+guidance, a real OpenStreetMap map with downloadable offline tiles, and an Android Auto screen.
+Offline is a first-class mode.
 
 ## Requirements
 
@@ -67,7 +67,7 @@ open the OBD-II tab) and network access at runtime.
 ./gradlew :app:testDebugUnitTest
 ```
 
-Currently covered on the JVM (120 tests):
+Currently covered on the JVM (130 tests):
 
 * `VoiceCommandParserTest` — every spoken command, accents/case, word-boundary false positives,
   unknown phrases, custom keyword sets (12 tests).
@@ -99,6 +99,11 @@ Currently covered on the JVM (120 tests):
   variants, blank road names, the approach sentence and the distinct modifier resources (10 tests).
 * `MapTilesTest` — polyline bbox, Web Mercator tile indices and clamping, per-zoom tile counts, and
   whole-zoom download planning under the 2,000-tile cap (13 tests).
+* `HazardAlertTrackerTest` — nearest alert announced first, one announcement per hazard id, the next
+  new hazard after the nearest was spoken, muting not consuming an id, no alerts, and `reset()` for a
+  new tracking session (6 tests).
+* `HazardAlertParsingTest` — a full `GET /v1/alerts` payload, an empty array, a missing optional
+  `eta_s`, and an unknown `kind` falling back to `hazard` (4 tests).
 * `LocalizationTest` — every supported locale file exists, has exactly the base string/plural keys,
   no blank translations and unchanged format placeholders, and the locale config and language picker
   list the same eight languages (4 tests).
@@ -257,7 +262,7 @@ app/src/main/java/com/pekwaab/app/
 │  ├─ sync/HazardSyncWorker.kt  # WorkManager flush of the offline queue
 │  └─ ConnectivityMonitor.kt    # online/offline banner state
 ├─ util/                        # Geo helpers, RouteGeometry (thinning/bbox), MapTiles (tile math/cap), permissions
-├─ guidance/                    # RouteGuidance (pure), RouteInstructions (copy), GuidanceSpeaker (TTS)
+├─ guidance/                    # RouteGuidance + HazardAlertTracker (pure), RouteInstructions (copy), GuidanceSpeaker (TTS)
 ├─ voice/                       # VoiceCommand, VoiceCommandParser, VoiceReplies, VoiceAssistant
 ├─ i18n/                        # AppLocale (language selection) and UiText (locale-aware text)
 ├─ ui/                          # Compose screens (Drive, Route, Map, Vehicle, Hazards, Talk, OBD-II)
@@ -296,6 +301,10 @@ rules (energy, sync, coverage) stay in the Rust domain — the app does not reco
 * **Android Auto** — the car screen reads the repositories, so it keeps showing GPS speed, the
   cached route summary, the cached hazard count and the pending report count without connectivity.
 * **Votes and profile writes** are online-only in v0.0.1 and surface a clear error when offline.
+* **Proximity hazard alerts** — while tracking, `GET /v1/alerts` is polled every 5 s with the heading
+  derived from the last two fixes and the speed in m/s. The nearest answer feeds the dismissible
+  Drive banner and the new hazard is announced once; the list is never cached, so offline, stopped,
+  API-failing and TTS-failing sessions are silent instead of showing stale "ahead" data.
 
 ### Route planning, search and traffic ("Rota" tab)
 
@@ -368,6 +377,34 @@ engine is reported through `onUnavailable` and the screen shows "Voice guidance 
 device", while the first instruction is queued until the engine finishes initializing. The screen
 speaks a text only when the announcement id changes, so each instruction and the arrival are spoken
 once.
+
+### Proximity hazard alerts
+
+The Drive tab watches `GET /v1/alerts?lat=&lon=&heading=&speed_mps=&lookahead_m=` while a tracking
+session runs. The request carries the current fix, the heading derived from the last two fixes
+(`Geo.initialBearingDegrees`, degrees clockwise from north) and the speed converted to m/s; the
+look-ahead is the domain default, 800 m. Filtering by the 60° cone, distance, visibility and the
+five-result cap stays in the backend domain — the app only calls the endpoint and renders what it
+gets.
+
+* Polling runs every **5 s** while tracking, and only when `ConnectivityMonitor` reports a network.
+  There is no request and no error surface when the app is offline, not tracking, or the API fails:
+  the last good banner is kept and the Drive screen shows no error message.
+* The nearest alert is shown in a **dismissible banner** at the top of the Drive tab: hazard icon,
+  localized kind label (`hazard_kind_*`, the same strings as the Hazards tab), distance and ETA
+  (`eta_s` is optional, so a missing ETA simply drops that part of the line). Dismissing hides that
+  hazard until a different id becomes nearest; stopping the session removes it.
+* `HazardAlertTracker` (`guidance/HazardAlertTracker.kt`) is plain Kotlin with no Android APIs and no
+  clock. It returns the nearest id not announced yet and records it, so each hazard is spoken once per
+  tracking session; muting announces nothing and does not consume an id, and `reset()` clears the set
+  when tracking stops. The backend already sorts nearest first, so the tracker never re-sorts.
+* The new hazard is spoken through an app-scoped `HazardAlertAnnouncer` and its own
+  `GuidanceSpeaker` engine in the app locale (the same engine contract as turn-by-turn guidance:
+  queued until initialization, rebuilt when the language changes, silent on any TTS failure).
+  Because the announcer lives in `AppContainer`, a hazard is still spoken while the driver is on
+  another tab of the same tracking session. The "Mute hazard announcements" switch is persisted in
+  `pekwaab_hazard_alerts` shared preferences and only silences speech: the visual banner keeps
+  working.
 
 ### Voice commands ("Conversar")
 
@@ -531,4 +568,7 @@ allow-list before any Play Store release.
   rerouting, lane guidance, street-name inflection or background guidance (still no foreground
   service). `TextToSpeech` output is not covered by the JVM tests; the pure `RouteGuidance` maths and
   the copy mapping are.
+* **Proximity alerts** are only as fresh as the last 5 s poll and only run while the app process is
+  tracking (no foreground service yet). They are not cached, and neither the banner nor the speech
+  is covered by the JVM tests; `HazardAlertTracker` and the `HazardAlert` decoding are.
 * **Launcher icon**: simple vector placeholder, no paid assets.
