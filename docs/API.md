@@ -16,6 +16,7 @@ All bodies are JSON. Errors use `{"error":"message"}` with HTTP 4xx/5xx.
 | GET | `/v1/charging/stations?bbox=...` | charging stations in the box |
 | GET | `/v1/traffic?bbox=...` | traffic incidents in the box |
 | POST | `/v1/route` | route through waypoints |
+| GET | `/v1/search?q=...&bbox=...&limit=...` | place search |
 | GET | `/v1/obd2/status` | Bluetooth OBD-II link status |
 
 ## Vehicle profile
@@ -136,3 +137,17 @@ Response:
 The gateway proxies this to the routing service. Without `OSRM_URL` the service uses the
 straight-line demo provider (70 km/h); production sets `OSRM_URL` to an OSRM server. Clients must not
 assume road-network quality when the demo provider is active.
+
+
+## Place search
+
+`GET /v1/search?q=posto&bbox=-47.0,-24.0,-46.0,-23.0&limit=10`
+
+```json
+[{"id": "p1", "name": "Posto Ipiranga", "kind": "fuel",
+  "lat": -23.5614, "lon": -46.6559, "address": null}]
+```
+
+`q` must be 2–120 characters, `limit` 1–20, `bbox` optional (lon-first, as elsewhere). Kinds: `fuel`,
+`charging`, `food`, `parking`, `lodging`, `shop`, `attraction`, `other`. `NOMINATIM_URL` selects the
+Nominatim adapter; otherwise the static demo list is used.

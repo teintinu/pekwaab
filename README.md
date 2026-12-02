@@ -19,6 +19,7 @@ estimates, charging-stop planning and community road hazards.
 | `crates/services/hazards` | Community hazards and votes (`:8083`). |
 | `crates/services/traffic` | Traffic incidents (`:8084`). |
 | `crates/services/routing` | Route planning (`:8085`, OSRM or straight-line demo). |
+| `crates/services/search` | Place search (`:8086`, Nominatim or static demo). |
 | `crates/services/http` | Shared health, bbox and error-envelope plumbing. |
 | `crates/app` | Binary that runs one role or the whole stack. |
 | `web/` | TypeScript + Tailwind PWA with browser GPS tracking, offline queue and on-device WASM estimates. |
@@ -31,7 +32,7 @@ UIs translate; they never decide. See [`AGENTS.md`](AGENTS.md).
 ## Quick start
 
 ```bash
-# backend (Rust 1.85+): every service + gateway, ports 8081-8085 and 8080
+# backend (Rust 1.85+): every service + gateway, ports 8081-8086 and 8080
 cargo run -p pekwaab-app          # http://127.0.0.1:8080
 
 # or one service at a time
@@ -72,6 +73,7 @@ process, so `curl :8080/health` works out of the box.
 | hazards | 8083 | `GET/POST /v1/hazards`, `POST /v1/hazards/{id}/votes` |
 | traffic | 8084 | `GET /v1/traffic` |
 | routing | 8085 | `POST /v1/route` |
+| search | 8086 | `GET /v1/search` |
 
 The gateway forwards method, query, headers (including `Idempotency-Key`), body and status, and maps a
 downstream outage to `502 {"error":"upstream failure: …"}`. Charging fetches the profile from
@@ -82,7 +84,7 @@ Environment:
 
 | Variable | Default | Used by |
 |---|---|---|
-| `PEKWAAB_ROLE` | `all` | every run (`all`, `gateway`, `trips`, `charging`, `hazards`, `traffic`, `routing`) |
+| `PEKWAAB_ROLE` | `all` | every run (`all`, `gateway`, `trips`, `charging`, `hazards`, `traffic`, `routing`, `search`) |
 | `PORT` | role port | legacy override for the selected single role |
 | `GATEWAY_PORT` | `8080` | gateway |
 | `TRIPS_PORT` / `CHARGING_PORT` / `HAZARDS_PORT` / `TRAFFIC_PORT` | `8081` / `8082` / `8083` / `8084` | each service |
@@ -128,7 +130,7 @@ cargo test --workspace
 
 - [x] Domain: vehicle profile, altitude-aware energy/fuel, trip tracker, hazards with TTL/dedupe/votes,
       charging plan, OBD-II telemetry application.
-- [x] Six-service backend (gateway + trips/charging/hazards/traffic/routing) with the full v0.0.1 contract,
+- [x] Seven-service backend (gateway + trips/charging/hazards/traffic/routing/search) with the full v0.0.1 contract,
       29 HTTP tests across the gateway and the four services.
 - [x] In-memory storage and static charging data (works offline).
 - [ ] Open Charge Map live adapter, SQLite persistence.

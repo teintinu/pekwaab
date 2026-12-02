@@ -12,7 +12,9 @@ use pekwaab_gateway::State as GatewayState;
 use pekwaab_hazards::State as HazardsState;
 use pekwaab_ocm::{StaticStations, StaticTraffic};
 use pekwaab_osrm::StraightLineRouting;
+use pekwaab_places::StaticPlaces;
 use pekwaab_routing::State as RoutingState;
+use pekwaab_search::State as SearchState;
 use pekwaab_storage::{FixedClock, InMemoryHazardRepository, InMemoryVehicleRepository};
 use pekwaab_traffic::State as TrafficState;
 use pekwaab_trips::State as TripsState;
@@ -37,7 +39,7 @@ async fn spawn(app: Router) -> String {
     format!("http://{address}")
 }
 
-/// Starts all five services on ephemeral ports and returns the gateway URL.
+/// Starts all six services on ephemeral ports and returns the gateway URL.
 async fn stack(aggregate_health: bool) -> String {
     let trips_url = spawn(pekwaab_trips::router(TripsState::new(Arc::new(
         InMemoryVehicleRepository::new(),
@@ -57,6 +59,10 @@ async fn stack(aggregate_health: bool) -> String {
         StraightLineRouting::default(),
     ))))
     .await;
+    let search_url = spawn(pekwaab_search::router(SearchState::new(Arc::new(
+        StaticPlaces::new(),
+    ))))
+    .await;
     let charging_url = spawn(pekwaab_charging::router(
         ChargingState::new(Arc::new(StaticStations::new()), trips_url.clone()).expect("charging"),
     ))
@@ -67,6 +73,7 @@ async fn stack(aggregate_health: bool) -> String {
         hazards_url,
         traffic_url,
         routing_url,
+        search_url,
         aggregate_health,
     )
     .expect("gateway");
@@ -326,7 +333,9 @@ async fn health_aggregates_downstream_when_enabled() {
     let health = get(&client, &format!("{base}/health")).await;
     assert_eq!(health.status, StatusCode::OK);
     assert_eq!(health.body["status"], "ok");
-    for service in ["trips", "charging", "hazards", "traffic", "routing"] {
+    for service in [
+        "trips", "charging", "hazards", "traffic", "routing", "search",
+    ] {
         assert_eq!(health.body["services"][service], "ok", "{service}");
     }
 }
@@ -386,6 +395,7 @@ async fn upstream_outage_is_a_502() {
         down.clone(),
         down.clone(),
         down.clone(),
+        down.clone(),
         down,
         false,
     )
@@ -416,4 +426,13 @@ async fn routing_is_proxied() {
     assert_eq!(reply.status, StatusCode::OK);
     assert!(reply.body["distance_m"].as_f64().unwrap() > 0.0);
     assert!(reply.body["geometry"].as_array().unwrap().len() >= 2);
+}
+
+#[tokio::test]
+async fn search_is_proxied() {
+    let base = stack(false).await;
+    let client = reqwest::Client::new();
+    let reply = get(&client, &format!("{base}/v1/search?q=posto")).await;
+    assert_eq!(reply.status, StatusCode::OK);
+    assert_eq!(reply.body.as_array().unwrap().len(), 1);
 }

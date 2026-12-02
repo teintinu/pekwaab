@@ -6,12 +6,14 @@ members = [
   "crates/adapters/ocm",
   "crates/adapters/obd2",
   "crates/adapters/osrm",
+  "crates/adapters/places",
   "crates/services/http",
   "crates/services/trips",
   "crates/services/charging",
   "crates/services/hazards",
   "crates/services/traffic",
   "crates/services/routing",
+  "crates/services/search",
   "crates/services/gateway",
   "crates/app",
   "crates/domain-wasm",
@@ -28,8 +30,10 @@ pekwaab-domain = { path = "crates/domain" }
 pekwaab-storage = { path = "crates/adapters/storage" }
 pekwaab-ocm = { path = "crates/adapters/ocm" }
 pekwaab-routing = { path = "crates/services/routing" }
+pekwaab-search = { path = "crates/services/search" }
 pekwaab-obd2 = { path = "crates/adapters/obd2" }
 pekwaab-osrm = { path = "crates/adapters/osrm" }
+pekwaab-places = { path = "crates/adapters/places" }
 pekwaab-http = { path = "crates/services/http" }
 pekwaab-trips = { path = "crates/services/trips" }
 pekwaab-charging = { path = "crates/services/charging" }

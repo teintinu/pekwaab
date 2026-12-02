@@ -10,6 +10,7 @@ mod offline_coverage;
 mod plan_charging;
 mod plan_route;
 mod report_hazard;
+mod search_places;
 mod sync_offline;
 mod vote_hazard;
 
@@ -21,5 +22,6 @@ pub use offline_coverage::*;
 pub use plan_charging::*;
 pub use plan_route::*;
 pub use report_hazard::*;
+pub use search_places::*;
 pub use sync_offline::*;
 pub use vote_hazard::*;

@@ -2,9 +2,9 @@
 //!
 //! `PEKWAAB_ROLE` selects the topology:
 //!
-//! - `all` (default): every service plus the gateway in one process, ports 8081-8085 and 8080;
+//! - `all` (default): every service plus the gateway in one process, ports 8081-8086 and 8080;
 //! - `gateway`: only the public edge on 8080;
-//! - `trips`, `charging`, `hazards`, `traffic`, `routing`: one service on its own port.
+//! - `trips`, `charging`, `hazards`, `traffic`, `routing`, `search`: one service on its own port.
 //!
 //! Ports and upstream URLs are environment-driven; see `docs/architecture.md`.
 
@@ -24,6 +24,7 @@ enum Role {
     Hazards,
     Traffic,
     Routing,
+    Search,
 }
 
 impl Role {
@@ -36,6 +37,7 @@ impl Role {
             "hazards" => Some(Self::Hazards),
             "traffic" => Some(Self::Traffic),
             "routing" => Some(Self::Routing),
+            "search" => Some(Self::Search),
             _ => None,
         }
     }
@@ -65,7 +67,7 @@ async fn main() {
 async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let raw = std::env::var("PEKWAAB_ROLE").unwrap_or_else(|_| "all".into());
     let role = Role::parse(&raw).ok_or_else(|| {
-        format!("unknown PEKWAAB_ROLE {raw:?}; expected all|gateway|trips|charging|hazards|traffic|routing")
+        format!("unknown PEKWAAB_ROLE {raw:?}; expected all|gateway|trips|charging|hazards|traffic|routing|search")
     })?;
     tracing::info!(?role, "starting pekwaab");
 
@@ -135,6 +137,16 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
             run_servers(vec![server]).await?;
             Ok(())
         }
+        Role::Search => {
+            let server = bind_server(
+                "search",
+                selected_port("SEARCH_PORT", 8086),
+                pekwaab_search::router(search_state()),
+            )
+            .await?;
+            run_servers(vec![server]).await?;
+            Ok(())
+        }
     }
 }
 
@@ -144,6 +156,7 @@ async fn run_all() -> Result<(), Box<dyn std::error::Error>> {
     let hazards_port = env_port("HAZARDS_PORT", 8083);
     let traffic_port = env_port("TRAFFIC_PORT", 8084);
     let routing_port = env_port("ROUTING_PORT", 8085);
+    let search_port = env_port("SEARCH_PORT", 8086);
     let gateway_port = selected_port("GATEWAY_PORT", 8080);
 
     let trips_url = env_url("TRIPS_URL", &format!("http://127.0.0.1:{trips_port}"));
@@ -151,6 +164,7 @@ async fn run_all() -> Result<(), Box<dyn std::error::Error>> {
     let hazards_url = env_url("HAZARDS_URL", &format!("http://127.0.0.1:{hazards_port}"));
     let traffic_url = env_url("TRAFFIC_URL", &format!("http://127.0.0.1:{traffic_port}"));
     let routing_url = env_url("ROUTING_URL", &format!("http://127.0.0.1:{routing_port}"));
+    let search_url = env_url("SEARCH_URL", &format!("http://127.0.0.1:{search_port}"));
 
     let charging =
         pekwaab_charging::State::new(Arc::new(StaticStations::new()), trips_url.clone())?;
@@ -160,6 +174,7 @@ async fn run_all() -> Result<(), Box<dyn std::error::Error>> {
         hazards_url,
         traffic_url,
         routing_url,
+        search_url,
         env_flag("GATEWAY_HEALTH_AGGREGATE", false),
     )?;
 
@@ -189,6 +204,12 @@ async fn run_all() -> Result<(), Box<dyn std::error::Error>> {
             pekwaab_routing::router(routing_state()),
         )
         .await?,
+        bind_server(
+            "search",
+            search_port,
+            pekwaab_search::router(search_state()),
+        )
+        .await?,
         bind_server("gateway", gateway_port, pekwaab_gateway::router(gateway)).await?,
     ];
     run_servers(servers).await?;
@@ -204,6 +225,17 @@ fn hazards_state() -> pekwaab_hazards::State {
         Arc::new(InMemoryHazardRepository::new()),
         Arc::new(SystemClock),
     )
+}
+
+fn search_state() -> pekwaab_search::State {
+    match std::env::var("NOMINATIM_URL") {
+        Ok(url) if !url.trim().is_empty() => {
+            let provider = pekwaab_places::NominatimSearch::new(url)
+                .unwrap_or_else(|error| panic!("invalid NOMINATIM_URL: {error}"));
+            pekwaab_search::State::new(Arc::new(provider))
+        }
+        _ => pekwaab_search::State::new(Arc::new(pekwaab_places::StaticPlaces::new())),
+    }
 }
 
 fn routing_state() -> pekwaab_routing::State {
@@ -228,6 +260,7 @@ fn gateway_state() -> Result<pekwaab_gateway::State, reqwest::Error> {
         env_url("HAZARDS_URL", "http://127.0.0.1:8083"),
         env_url("TRAFFIC_URL", "http://127.0.0.1:8084"),
         env_url("ROUTING_URL", "http://127.0.0.1:8085"),
+        env_url("SEARCH_URL", "http://127.0.0.1:8086"),
         env_flag("GATEWAY_HEALTH_AGGREGATE", false),
     )
 }

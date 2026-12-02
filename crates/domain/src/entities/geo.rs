@@ -130,3 +130,38 @@ mod tests {
         assert!(point(-23.5, -46.6, Some(760.0)).validate().is_ok());
     }
 }
+
+/// A latitude/longitude rectangle used to scope a search or a data sync.
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct GeoBox {
+    pub min_lat: f64,
+    pub min_lon: f64,
+    pub max_lat: f64,
+    pub max_lon: f64,
+}
+
+impl GeoBox {
+    pub fn validate(&self) -> Result<(), DomainError> {
+        if !(-90.0..=90.0).contains(&self.min_lat)
+            || !(-90.0..=90.0).contains(&self.max_lat)
+            || !(-180.0..=180.0).contains(&self.min_lon)
+            || !(-180.0..=180.0).contains(&self.max_lon)
+        {
+            return Err(DomainError::Validation("bbox out of range".into()));
+        }
+        if self.min_lat > self.max_lat || self.min_lon > self.max_lon {
+            return Err(DomainError::Validation("bbox min must be <= max".into()));
+        }
+        Ok(())
+    }
+
+    pub fn contains(&self, point: GeoPoint) -> bool {
+        in_bbox(
+            point,
+            self.min_lat,
+            self.min_lon,
+            self.max_lat,
+            self.max_lon,
+        )
+    }
+}

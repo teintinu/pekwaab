@@ -589,7 +589,9 @@ dependencies = [
  "pekwaab-hazards",
  "pekwaab-ocm",
  "pekwaab-osrm",
+ "pekwaab-places",
  "pekwaab-routing",
+ "pekwaab-search",
  "pekwaab-storage",
  "pekwaab-traffic",
  "pekwaab-trips",
@@ -642,7 +644,9 @@ dependencies = [
  "pekwaab-http",
  "pekwaab-ocm",
  "pekwaab-osrm",
+ "pekwaab-places",
  "pekwaab-routing",
+ "pekwaab-search",
  "pekwaab-storage",
  "pekwaab-traffic",
  "pekwaab-trips",
@@ -708,6 +712,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "pekwaab-places"
+version = "0.0.1"
+dependencies = [
+ "pekwaab-domain",
+ "reqwest",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "pekwaab-routing"
 version = "0.0.1"
 dependencies = [
@@ -716,6 +730,21 @@ dependencies = [
  "pekwaab-domain",
  "pekwaab-http",
  "pekwaab-osrm",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tower",
+]
+
+[[package]]
+name = "pekwaab-search"
+version = "0.0.1"
+dependencies = [
+ "axum",
+ "http-body-util",
+ "pekwaab-domain",
+ "pekwaab-http",
+ "pekwaab-places",
  "serde",
  "serde_json",
  "tokio",
