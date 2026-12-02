@@ -35,6 +35,7 @@ adb install -r dist/pekwaab-0.0.1.apk
   shows total bytes freed.
 - [ ] Android Auto and CarPlay launch and show the templates (needs a car or emulator).
 - [ ] OBD-II: pair a BLE adapter and see telemetry update the state of charge.
+- [ ] Saved places: save the current location, reload the page, confirm it persists and syncs through the KV store; delete it.
 - [ ] P2P badge shows nearby drivers while tracking (two browsers in the same geohash cell).
 
 ## Known limitations in 0.0.1
