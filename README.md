@@ -43,6 +43,7 @@ make demo     # builds backend + web, starts compose, runs scripts/smoke.sh
 hazard report/vote, charging plan and OBD-II telemetry against a running gateway.
 
 Requirements, decisions and open questions are tracked in [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
+The v0.0.1 test build and checklist are in [docs/RELEASE_0.0.1.md](docs/RELEASE_0.0.1.md).
 
 ## Quick start
 

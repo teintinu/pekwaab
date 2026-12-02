@@ -14,3 +14,4 @@ android/local.properties
 
 # local GitHub CLI cache used while debugging CI
 .gh-cache/
+.local/
