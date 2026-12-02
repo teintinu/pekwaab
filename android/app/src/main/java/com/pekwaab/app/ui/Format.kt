@@ -30,3 +30,13 @@ fun formatDuration(seconds: Double): String =
 /** Wall clock for cache timestamps: `14:32`. */
 fun formatClock(epochMs: Long): String =
     SimpleDateFormat("HH:mm", PT_BR).format(Date(epochMs))
+
+/** Wall-clock arrival time for a route that starts now: `ETA 14:32`. */
+fun formatEta(nowMs: Long, durationSeconds: Double): String =
+    formatClock(nowMs + (durationSeconds * 1_000.0).toLong())
+
+/** How old a report is, in whole minutes below one hour and whole hours above: `12 min`, `3 h`. */
+fun formatAge(reportedAtMs: Long, nowMs: Long = System.currentTimeMillis()): String {
+    val minutes = ((nowMs - reportedAtMs).coerceAtLeast(0L)) / 60_000L
+    return if (minutes < 60) "$minutes min" else "${minutes / 60} h"
+}

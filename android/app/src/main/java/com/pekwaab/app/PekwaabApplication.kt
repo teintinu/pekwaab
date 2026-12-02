@@ -7,6 +7,9 @@ import com.pekwaab.app.data.api.PekwaabApi
 import com.pekwaab.app.data.local.PekwaabDatabase
 import com.pekwaab.app.data.obd2.Obd2Repository
 import com.pekwaab.app.data.repo.HazardsRepository
+import com.pekwaab.app.data.repo.PlacesRepository
+import com.pekwaab.app.data.repo.RouteRepository
+import com.pekwaab.app.data.repo.TrafficRepository
 import com.pekwaab.app.data.repo.TrackingRepository
 import com.pekwaab.app.data.repo.VehicleRepository
 import com.pekwaab.app.data.sync.HazardSyncWorker
@@ -30,6 +33,11 @@ class AppContainer(context: Context) {
         HazardsRepository(appContext, api, database.cacheDao())
     val trackingRepository: TrackingRepository =
         TrackingRepository(appContext, api, database.cacheDao(), PekwaabApi.PekwaabJson)
+    val routeRepository: RouteRepository =
+        RouteRepository(api, database.cacheDao(), PekwaabApi.PekwaabJson)
+    val trafficRepository: TrafficRepository =
+        TrafficRepository(api, database.cacheDao())
+    val placesRepository: PlacesRepository = PlacesRepository(api)
     val obd2Repository: Obd2Repository = Obd2Repository(appContext)
     val voiceCommandParser: VoiceCommandParser = VoiceCommandParser()
 

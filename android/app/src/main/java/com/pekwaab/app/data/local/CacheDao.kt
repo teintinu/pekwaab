@@ -45,6 +45,44 @@ interface CacheDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun putEstimate(entity: CachedEstimateEntity)
 
+    @Query("SELECT * FROM cached_route_plan WHERE id = 1")
+    suspend fun routePlan(): CachedRoutePlanEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putRoutePlan(entity: CachedRoutePlanEntity)
+
+    @Query("DELETE FROM cached_route_plan")
+    suspend fun clearRoutePlan()
+
+    @Query("SELECT * FROM cached_traffic ORDER BY severity DESC, reported_at_ms DESC")
+    suspend fun traffic(): List<CachedTrafficEntity>
+
+    @Query("SELECT cached_at_ms FROM cached_traffic_meta WHERE id = 1")
+    suspend fun trafficCachedAt(): Long?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putTraffic(entities: List<CachedTrafficEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putTrafficMeta(entity: CachedTrafficMetaEntity)
+
+    @Query("DELETE FROM cached_traffic")
+    suspend fun clearTraffic()
+
+    @Query("DELETE FROM cached_traffic_meta")
+    suspend fun clearTrafficMeta()
+
+    /**
+     * Replaces the cached traffic list and its fetch timestamp atomically (a refresh must never
+     * leave a half list or a timestamp that does not match the list).
+     */
+    @Transaction
+    suspend fun replaceTraffic(entities: List<CachedTrafficEntity>, cachedAtMs: Long) {
+        clearTraffic()
+        putTraffic(entities)
+        putTrafficMeta(CachedTrafficMetaEntity(cachedAtMs = cachedAtMs))
+    }
+
     @Insert
     suspend fun enqueue(report: PendingHazardReportEntity): Long
 

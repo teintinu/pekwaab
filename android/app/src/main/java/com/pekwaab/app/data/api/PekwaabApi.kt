@@ -1,13 +1,21 @@
 package com.pekwaab.app.data.api
 
 import com.pekwaab.app.BuildConfig
+import com.pekwaab.app.data.model.ChargingPlan
+import com.pekwaab.app.data.model.ChargingPlanRequest
 import com.pekwaab.app.data.model.Hazard
 import com.pekwaab.app.data.model.HazardKind
 import com.pekwaab.app.data.model.HazardReportRequest
 import com.pekwaab.app.data.model.HazardVoteRequest
 import com.pekwaab.app.data.model.Health
+import com.pekwaab.app.data.model.Place
+import com.pekwaab.app.data.model.Route
+import com.pekwaab.app.data.model.RouteRequest
+import com.pekwaab.app.data.model.RouteWaypoint
+import com.pekwaab.app.data.model.TrafficIncident
 import com.pekwaab.app.data.model.TripEstimate
 import com.pekwaab.app.data.model.TripEstimateRequest
+import com.pekwaab.app.data.model.TripPoint
 import com.pekwaab.app.data.model.VehicleProfile
 import com.pekwaab.app.util.BoundingBox
 import kotlinx.coroutines.Dispatchers
@@ -69,6 +77,43 @@ class PekwaabApi(
         val body = json.encodeToString(TripEstimateRequest.serializer(), points)
         val response = request("POST", "/v1/trips/estimate", body)
         return json.decodeFromString(TripEstimate.serializer(), response)
+    }
+
+    /** Plans a route through [waypoints] (`POST /v1/route`). */
+    suspend fun planRoute(waypoints: List<RouteWaypoint>): Route {
+        val body = json.encodeToString(RouteRequest.serializer(), RouteRequest(waypoints))
+        val response = request("POST", "/v1/route", body)
+        return json.decodeFromString(Route.serializer(), response)
+    }
+
+    /**
+     * Place search (`GET /v1/search`).
+     *
+     * The backend requires 2–120 characters and 1–20 results; the repository trims the query before
+     * calling this method.
+     */
+    suspend fun searchPlaces(query: String, box: BoundingBox? = null, limit: Int = 10): List<Place> {
+        val response = request("GET", "/v1/search") {
+            addQueryParameter("q", query)
+            if (box != null) addQueryParameter("bbox", box.toQuery())
+            addQueryParameter("limit", limit.toString())
+        }
+        return json.decodeFromString(ListSerializer(Place.serializer()), response)
+    }
+
+    suspend fun getTraffic(box: BoundingBox): List<TrafficIncident> {
+        val response = request("GET", "/v1/traffic") { addQueryParameter("bbox", box.toQuery()) }
+        return json.decodeFromString(ListSerializer(TrafficIncident.serializer()), response)
+    }
+
+    /** Plans charging stops for a route (`POST /v1/charging/plan`). */
+    suspend fun planCharging(points: List<TripPoint>, startSocPercent: Double = 80.0): ChargingPlan {
+        val body = json.encodeToString(
+            ChargingPlanRequest.serializer(),
+            ChargingPlanRequest(points = points, startSocPercent = startSocPercent),
+        )
+        val response = request("POST", "/v1/charging/plan", body)
+        return json.decodeFromString(ChargingPlan.serializer(), response)
     }
 
     suspend fun getHazards(box: BoundingBox): List<Hazard> {

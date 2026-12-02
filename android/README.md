@@ -2,7 +2,8 @@
 
 Native Android client for [Pekwaab](../../README.md) v0.0.1: energy-aware trip tracking,
 vehicle profile, community road hazards, voice interaction ("Conversar"), live Bluetooth OBD-II
-telemetry and an Android Auto placeholder screen. Offline is a first-class mode.
+telemetry, route planning with place search and traffic, and an Android Auto screen. Offline is a
+first-class mode.
 
 ## Requirements
 
@@ -64,7 +65,7 @@ open the OBD-II tab) and network access at runtime.
 ./gradlew :app:testDebugUnitTest
 ```
 
-Currently covered on the JVM:
+Currently covered on the JVM (56 tests):
 
 * `VoiceCommandParserTest` — every spoken command, accents/case, word-boundary false positives,
   unknown phrases, custom keyword sets (12 tests).
@@ -74,6 +75,12 @@ Currently covered on the JVM:
   decoding (17 tests).
 * `SerialCommandChannelTest` — one command at a time, FIFO order, timeout of a hung command and the
   channel still being usable afterwards (3 tests).
+* `RouteGeometryTest` — thinning a polyline to at most 120 points, first/last vertex preservation,
+  1 s sampling cadence, coincident vertices, altitude preservation, average speed, route bbox and the
+  domain's 3 km corridor padding (9 tests).
+* `ModelsTest` — `Route`, `Place`, `TrafficIncident`, `ChargingPlan` and `TripEstimate` JSON decoding,
+  snake-case request bodies, unknown enum fallback via `coerceInputValues`, and the cached
+  `RoutePlan` document round-trip (10 tests).
 
 `VoiceCommandParser`, `Elm327Client` and `SerialCommandChannel` have no Android dependency on
 purpose, so their behaviour is tested without a device, Bluetooth or the `SpeechRecognizer` API:
@@ -89,15 +96,16 @@ app/src/main/java/com/pekwaab/app/
 ├─ data/
 │  ├─ api/PekwaabApi.kt         # the only class that knows HTTP + JSON (OkHttp + kotlinx.serialization)
 │  ├─ model/Models.kt           # API DTOs mirroring docs/API.md
-│  ├─ local/                    # Room: cached vehicle, cached hazards, cached estimate, pending reports
-│  ├─ repo/                     # VehicleRepository, HazardsRepository, TrackingRepository
+│  ├─ model/RoutePlan.kt        # route + estimate + charging plan, persisted as one JSON document
+│  ├─ local/                    # Room: cached vehicle/hazards/estimate/traffic/route plan, pending reports
+│  ├─ repo/                     # Vehicle, Hazards, Tracking, Route, Traffic and Places repositories
 │  ├─ obd2/                     # Bluetooth LE OBD-II: transport, ELM327 client, repository
 │  ├─ sync/HazardSyncWorker.kt  # WorkManager flush of the offline queue
 │  └─ ConnectivityMonitor.kt    # online/offline banner state
-├─ util/                        # Geo helpers, permission helpers
+├─ util/                        # Geo helpers, RouteGeometry (thinning/bbox), permission helpers
 ├─ voice/                       # VoiceCommand, VoiceCommandParser, VoiceReplies, VoiceAssistant
-├─ ui/                          # Compose screens (Dirigir, Veículo, Riscos, Conversar, OBD-II)
-└─ car/                         # Car App Library: CarAppService, Session, placeholder Screen
+├─ ui/                          # Compose screens (Dirigir, Rota, Veículo, Riscos, Conversar, OBD-II)
+└─ car/                         # Car App Library: CarAppService, Session, screen with route summary
 ```
 
 The UI only talks to repositories; repositories are the only callers of `PekwaabApi`. Business
@@ -121,9 +129,43 @@ rules (energy, sync, coverage) stay in the Rust domain — the app does not reco
   key as the `Idempotency-Key` header.
 * **Energy estimate** — never computed locally. On API failure the last estimate is read from
   `cached_estimate` and shown with "Sem conexão: último cálculo em cache de HH:mm".
+* **Route plan** — a successful `POST /v1/route` (plus the estimate and charging plan derived from
+  it) is stored as one JSON document in `cached_route_plan`. When the API fails the screen serves it
+  with a **Cached** badge and the cache timestamp; "Clear route" deletes it.
+* **Traffic** — `GET /v1/traffic` results are cached in `cached_traffic` with the fetch timestamp; a
+  failed refresh serves the cache with a **Cached** badge. The cache holds the last successful list
+  for one area, not per-area tiles. Planning a route also preloads traffic and hazards for the route
+  bounding box padded by the domain's **3 km corridor**.
 * **Android Auto** — the car screen reads the repositories, so it keeps showing GPS speed, the
-  cached hazard count and the pending report count without connectivity.
+  cached route summary, the cached hazard count and the pending report count without connectivity.
 * **Votes and profile writes** are online-only in v0.0.1 and surface a clear error when offline.
+
+### Route planning, search and traffic ("Rota" tab)
+
+The tab plans a route from the current GPS fix (falling back to central São Paulo when there is no
+fix or the permission is denied) to a searched place or to manually typed coordinates.
+
+* **Place search** — `GET /v1/search?q=&bbox=&limit=` runs 350 ms after the user stops typing, inside a
+  50 km box around the origin and with up to 10 results. Each result shows its kind icon
+  (fuel, charging, food, parking, …), name and address; picking one sets the destination. The manual
+  latitude/longitude fields are validated against the WGS84 ranges before anything is sent.
+* **Route** — `POST /v1/route` with two waypoints (`timestamp_ms = 0`) returns the geometry, distance
+  and duration. The screen shows distance, duration, average speed (`distance / duration × 3.6`) and
+  an ETA for a departure now. There is no map SDK: the polyline is drawn as a Compose `Canvas`
+  schematic.
+* **Energy and charging** — the geometry is thinned to at most **120 points** sampled **1 s** apart
+  (`RouteGeometry.thin`), and the same points go to `POST /v1/trips/estimate` (energy, fuel, SoC after,
+  altitude gain) and `POST /v1/charging/plan` (station, km from the start, minutes and
+  arrival→departure SoC per stop). The vehicle profile's `battery_soc_percent`, when known, is sent as
+  `start_soc_percent`; without a profile the service default (80%) is used. A combustion profile gets
+  the service's "charging planning requires an electric vehicle" message instead of stops.
+* **Traffic** — `GET /v1/traffic?bbox=` lists incidents for the planned route's box padded by 3 km,
+  or for a 5 km box around the current position when no route exists. Each row shows severity, kind,
+  delay, age and data source; the refresh button re-fetches and the cache is used when the request
+  fails.
+* **Cache** — the plan (route + estimate + charging) is one JSON document in `cached_route_plan` and
+  traffic rows live in `cached_traffic`. Both are labelled **Cached** with a timestamp; "Clear route"
+  deletes the cached plan (traffic keeps its own cache and refresh).
 
 ### Voice commands ("Conversar")
 
@@ -206,8 +248,9 @@ adapter is connected, the Drive screen prefers the OBD speed over GPS speed and 
 The manifest declares a navigation-category `CarAppService` with
 `androidx.car.app.NAVIGATION_TEMPLATES` and `androidx.car.app.ACCESS_SURFACE` permissions,
 `automotive_app_desc.xml` (`<uses name="template" />`) and `androidx.car.app.minCarApiLevel = 7`.
-The screen uses `MapWithContentTemplate` with a `ListTemplate` content: speed, nearby hazards
-(with cache timestamp), queued reports and connection state.
+The screen uses `MapWithContentTemplate` with a `ListTemplate` content: speed, the planned route
+summary (destination, km, ETA and number of charging stops — read from the cached plan when offline),
+nearby hazards (with cache timestamp), queued reports and connection state.
 
 Test it with the Android Auto Desktop Head Unit:
 
@@ -221,18 +264,36 @@ allow-list before any Play Store release.
 
 ## What is stubbed in v0.0.1
 
-* **Map**: there is no map renderer or map SDK. The car screen is a `MapWithContentTemplate`
-  placeholder (host-drawn map area, no `SurfaceCallback`); the phone UI is list/measurement based.
-  No route bbox is available yet, so the "route" box is the recorded trip box; a future routing
-  feature should call the domain's `PlanOfflineCoverage` and pass its result to
-  `HazardsRepository.refreshForBox`.
+* **Map**: there is no map renderer or map SDK. The Route tab draws the polyline as a plain Compose
+  `Canvas` schematic (no tiles, no pan/zoom); the car screen is still a `MapWithContentTemplate`
+  placeholder (host-drawn map area, no `SurfaceCallback`).
+* **Routing provider quality**: the gateway proxies `POST /v1/route` to the routing service, which
+  uses the straight-line demo provider (70 km/h, synthetic geometry) unless `OSRM_URL` is set. The app
+  does not assume road-network quality; distances/durations are whatever the service returns.
+* **Estimate fidelity**: the route geometry is thinned with 1 s timestamps as required by the API
+  contract, so `POST /v1/trips/estimate` sees a synthetic sampling cadence; its `duration_s` and
+  `average_speed_kmh` are therefore not shown. The screen shows energy, fuel, SoC after and altitude
+  gain, and takes distance/duration/average speed from `POST /v1/route`. The demo route carries
+  `altitude_m = null`, so its energy estimate is flat-road only (the domain zeroes the grade term).
+* **Offline coverage**: caching hazards/traffic for the route box plus the 3 km corridor happens after
+  a successful route, not before it; `PlanOfflineCoverage` is not called directly by the app. The
+  domain's rule is mirrored with the same 3 km padding.
+* **Traffic age/ETA** are computed from the device clock. Expired incidents are filtered by the
+  traffic service, so the app does not re-filter them; a cached list can contain incidents that
+  expired while offline, and the age keeps increasing.
+* **Database**: schema version 2 adds `cached_route_plan` and `cached_traffic` with
+  `fallbackToDestructiveMigration`; upgrading from v1 drops the old caches (they are re-fetched).
 * **Tracking lifetime**: location updates run while the app process is alive; there is no foreground
   service in v0.0.1, so Android may stop them in the background.
 * **Hazard votes and profile saves** require connectivity; they are not queued.
-* **Charging stations and fuel planning**: not implemented (not part of the v0.0.1 feature set).
-  OBD-II covers the standard PIDs listed above only; EV battery SoC is not one of them.
+* **Charging planning** needs an electric profile saved on the backend (`PUT /v1/vehicle`) and at
+  least two route points; with a combustion profile the charging card shows the service error. The
+  plan is greedy (farthest reachable station) and comes from the domain, not the app. OBD-II still
+  covers the standard PIDs listed above only; EV battery SoC is not one of them.
 * **Authentication**: none, matching the API contract. Cleartext HTTP is enabled
   (`android:usesCleartextTraffic="true"`) for local development; use HTTPS for any real deployment.
-* **Localization**: older UI strings are pt-BR and inline; the OBD-II screen is English and inline.
-  Move everything to `res/values/strings.xml` before 1.0.
+* **Localization**: older UI strings are pt-BR and inline; the Route and OBD-II screens are English
+  and inline, and the new car row is pt-BR to match its neighbours. Move everything to
+  `res/values/strings.xml` before 1.0.
+* **Search results are not cached**: only the chosen destination is kept, as part of the cached plan.
 * **Launcher icon**: simple vector placeholder, no paid assets.

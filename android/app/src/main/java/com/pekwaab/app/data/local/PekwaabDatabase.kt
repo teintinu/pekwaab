@@ -11,8 +11,11 @@ import androidx.room.RoomDatabase
         CachedHazardEntity::class,
         PendingHazardReportEntity::class,
         CachedEstimateEntity::class,
+        CachedRoutePlanEntity::class,
+        CachedTrafficEntity::class,
+        CachedTrafficMetaEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class PekwaabDatabase : RoomDatabase() {

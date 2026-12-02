@@ -67,3 +67,49 @@ data class CachedEstimateEntity(
         const val SINGLETON_ID = 1
     }
 }
+
+/**
+ * Last planned route, stored as one JSON document holding the route, its energy estimate and the
+ * charging plan. The route planner and the car screen read it when the API is unreachable.
+ */
+@Entity(tableName = "cached_route_plan")
+data class CachedRoutePlanEntity(
+    @PrimaryKey val id: Int = SINGLETON_ID,
+    val payload: String,
+    @ColumnInfo(name = "cached_at_ms") val cachedAtMs: Long,
+) {
+    companion object {
+        const val SINGLETON_ID = 1
+    }
+}
+
+/** A traffic incident from the last successful `GET /v1/traffic`, kept for offline display. */
+@Entity(tableName = "cached_traffic")
+data class CachedTrafficEntity(
+    @PrimaryKey val id: String,
+    val kind: String,
+    val lat: Double,
+    val lon: Double,
+    val severity: Int,
+    @ColumnInfo(name = "delay_s") val delayS: Long?,
+    @ColumnInfo(name = "reported_at_ms") val reportedAtMs: Long,
+    @ColumnInfo(name = "expires_at_ms") val expiresAtMs: Long,
+    val source: String,
+    @ColumnInfo(name = "cached_at_ms") val cachedAtMs: Long,
+)
+
+/**
+ * Fetch timestamp of the traffic cache.
+ *
+ * A separate row keeps the timestamp meaningful even when the last refresh legitimately returned no
+ * incidents (an empty table has no `MAX(cached_at_ms)`).
+ */
+@Entity(tableName = "cached_traffic_meta")
+data class CachedTrafficMetaEntity(
+    @PrimaryKey val id: Int = SINGLETON_ID,
+    @ColumnInfo(name = "cached_at_ms") val cachedAtMs: Long,
+) {
+    companion object {
+        const val SINGLETON_ID = 1
+    }
+}

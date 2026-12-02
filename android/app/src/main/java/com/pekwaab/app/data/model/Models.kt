@@ -77,6 +77,8 @@ data class TripEstimate(
     @SerialName("fuel_liters") val fuelLiters: Double? = null,
     val breakdown: EnergyBreakdown = EnergyBreakdown(),
     @SerialName("altitude_gain_m") val altitudeGainM: Double = 0.0,
+    /** Battery state of charge after the trip, computed by the domain for electric/hybrid cars. */
+    @SerialName("soc_after_percent") val socAfterPercent: Double? = null,
 )
 
 /** Hazard kinds accepted by the backend. There is no `police` kind. */
@@ -148,4 +150,194 @@ data class HazardReportRequest(
 @Serializable
 data class HazardVoteRequest(
     val vote: String,
+)
+
+/** One waypoint sent to `POST /v1/route`. */
+@Serializable
+data class RouteWaypoint(
+    val lat: Double,
+    val lon: Double,
+    @SerialName("timestamp_ms") val timestampMs: Long = 0L,
+)
+
+/** `POST /v1/route` body. */
+@Serializable
+data class RouteRequest(
+    val waypoints: List<RouteWaypoint>,
+)
+
+/**
+ * `POST /v1/route` response.
+ *
+ * [geometry] is the polyline the app draws and thins before asking for the energy estimate; it may
+ * contain many points even for two waypoints.
+ */
+@Serializable
+data class Route(
+    val geometry: List<TripPoint> = emptyList(),
+    @SerialName("distance_m") val distanceM: Double = 0.0,
+    @SerialName("duration_s") val durationS: Double = 0.0,
+)
+
+/** `kind` of a place from `GET /v1/search`, see docs/API.md. */
+@Serializable
+enum class PlaceKind {
+    @SerialName("fuel")
+    FUEL,
+
+    @SerialName("charging")
+    CHARGING,
+
+    @SerialName("food")
+    FOOD,
+
+    @SerialName("parking")
+    PARKING,
+
+    @SerialName("lodging")
+    LODGING,
+
+    @SerialName("shop")
+    SHOP,
+
+    @SerialName("attraction")
+    ATTRACTION,
+
+    @SerialName("other")
+    OTHER,
+}
+
+fun PlaceKind.displayName(): String = when (this) {
+    PlaceKind.FUEL -> "Fuel"
+    PlaceKind.CHARGING -> "Charging"
+    PlaceKind.FOOD -> "Food"
+    PlaceKind.PARKING -> "Parking"
+    PlaceKind.LODGING -> "Lodging"
+    PlaceKind.SHOP -> "Shop"
+    PlaceKind.ATTRACTION -> "Attraction"
+    PlaceKind.OTHER -> "Place"
+}
+
+/** One result of `GET /v1/search?q=&bbox=&limit=`. */
+@Serializable
+data class Place(
+    val id: String = "",
+    val name: String = "",
+    val kind: PlaceKind = PlaceKind.OTHER,
+    val lat: Double = 0.0,
+    val lon: Double = 0.0,
+    val address: String? = null,
+)
+
+/** `kind` of a traffic incident from `GET /v1/traffic`, see docs/API.md. */
+@Serializable
+enum class TrafficKind {
+    @SerialName("jam")
+    JAM,
+
+    @SerialName("accident")
+    ACCIDENT,
+
+    @SerialName("construction")
+    CONSTRUCTION,
+
+    @SerialName("road_closure")
+    ROAD_CLOSURE,
+
+    @SerialName("hazard")
+    HAZARD,
+
+    @SerialName("weather")
+    WEATHER,
+}
+
+fun TrafficKind.displayName(): String = when (this) {
+    TrafficKind.JAM -> "Traffic jam"
+    TrafficKind.ACCIDENT -> "Accident"
+    TrafficKind.CONSTRUCTION -> "Construction"
+    TrafficKind.ROAD_CLOSURE -> "Road closure"
+    TrafficKind.HAZARD -> "Hazard"
+    TrafficKind.WEATHER -> "Weather"
+}
+
+/** One incident from `GET /v1/traffic?bbox=`. */
+@Serializable
+data class TrafficIncident(
+    val id: String = "",
+    val kind: TrafficKind = TrafficKind.HAZARD,
+    val lat: Double = 0.0,
+    val lon: Double = 0.0,
+    /** 1 (light) to 3 (blocked). */
+    val severity: Int = 1,
+    @SerialName("delay_s") val delayS: Long? = null,
+    @SerialName("reported_at_ms") val reportedAtMs: Long = 0L,
+    @SerialName("expires_at_ms") val expiresAtMs: Long = 0L,
+    /** Data provider, kept for attribution and licence separation. */
+    val source: String = "",
+)
+
+/** Connector standards reported by `GET /v1/charging/stations` and inside a charging plan. */
+@Serializable
+enum class ConnectorType {
+    @SerialName("type2")
+    TYPE2,
+
+    @SerialName("ccs2")
+    CCS2,
+
+    @SerialName("chademo")
+    CHADEMO,
+
+    @SerialName("nacs")
+    NACS,
+
+    @SerialName("schuko")
+    SCHUKO,
+}
+
+/** A charging station inside a `POST /v1/charging/plan` answer. */
+@Serializable
+data class ChargingStation(
+    val id: String = "",
+    val name: String = "",
+    val lat: Double = 0.0,
+    val lon: Double = 0.0,
+    @SerialName("power_kw") val powerKw: Double = 0.0,
+    val connectors: List<ConnectorType> = emptyList(),
+    @SerialName("price_per_kwh") val pricePerKwh: Double? = null,
+    val available: Int? = null,
+    val total: Int? = null,
+)
+
+/** One recommended charging stop. */
+@Serializable
+data class ChargingStop(
+    val station: ChargingStation = ChargingStation(),
+    /** Distance from the route start, in metres. */
+    @SerialName("at_distance_m") val atDistanceM: Double = 0.0,
+    @SerialName("arrival_soc_percent") val arrivalSocPercent: Double = 0.0,
+    @SerialName("departure_soc_percent") val departureSocPercent: Double = 0.0,
+    @SerialName("charge_minutes") val chargeMinutes: Double = 0.0,
+)
+
+/** `POST /v1/charging/plan` response. */
+@Serializable
+data class ChargingPlan(
+    val stops: List<ChargingStop> = emptyList(),
+    @SerialName("total_charge_minutes") val totalChargeMinutes: Double = 0.0,
+    @SerialName("total_distance_m") val totalDistanceM: Double = 0.0,
+    val feasible: Boolean = false,
+)
+
+/**
+ * `POST /v1/charging/plan` body.
+ *
+ * The service defaults to an 80% start and a 10% reserve; both are always sent because its request
+ * struct expects numbers, never `null`.
+ */
+@Serializable
+data class ChargingPlanRequest(
+    val points: List<TripPoint>,
+    @SerialName("start_soc_percent") val startSocPercent: Double = 80.0,
+    @SerialName("reserve_percent") val reservePercent: Double = 10.0,
 )
