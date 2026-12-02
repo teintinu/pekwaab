@@ -44,6 +44,20 @@ hazard report/vote, charging plan and OBD-II telemetry against a running gateway
 
 Brand assets and tokens are documented in [docs/BRAND.md](docs/BRAND.md).
 
+## Performance references
+
+Measured against production (`https://app.pekwaab.com`) with the two reference routes. Re-run with
+`node scripts/benchmark-routes.mjs` (median of three rounds; bytes are the JSON response size).
+
+| Route | Distance | Route calculation | GeoJSON | Next stops | Bytes | POIs | Hazards | Traffic |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Praia das Fontes (Beberibe-CE) → Jardim California (Trindade-GO) | 1860 km | 375 ms | 8531 B | 607 ms | 8553 B | 0 | 0 (372 ms) | 0 (371 ms) |
+| Jundiaí-SP → Santos-SP | 103 km | 371 ms | 867 B | 1074 ms | 1539 B | 4 | 1 (370 ms) | 1 (371 ms) |
+
+Notes: routing is the straight-line demo until `OSRM_URL` is set; next-stop POIs come from the
+São Paulo PostGIS extract, so the long route outside São Paulo reports no POIs yet. The long route is
+the sparse-network case and Jundiaí–Santos is the dense-traffic case for future load tests.
+
 Requirements, decisions and open questions are tracked in [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
 The v0.0.1 test build and checklist are in [docs/RELEASE_0.0.1.md](docs/RELEASE_0.0.1.md); the beta channel and store steps are in [docs/STORE_RELEASE.md](docs/STORE_RELEASE.md).
 

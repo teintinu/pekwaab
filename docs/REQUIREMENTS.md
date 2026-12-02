@@ -28,6 +28,7 @@ Status legend: **done** · **partial** · **planned** · **blocked**.
 | R17 | Personal key-value store with quotas | done | `crates/services/kv` |
 | R18 | Durable SQLite persistence for vehicle, hazards, flags, kv | done | `crates/adapters/sqlite` |
 | R19 | Peer-to-peer WebRTC swarm for hazards/traffic with torrent-like discovery and density-adaptive regions | partial: signaling, domain policy and web gossip wired; signing/TURN/native clients pending | `crates/services/swarm`, `docs/adr/0002-p2p-swarm.md` |
+| R26 | Tolls and prices along the route, from a self-hosted database synced peer-to-peer, with optional third-party/paid API adapters | planned | ADR 0005 |
 | R25 | Offline route packs: corridor `X km`, progressive download, graded detail and rolling window over PMTiles | proposed (ADR 0003) | `docs/adr/0003-offline-route-packs.md` |
 | R23 | Beta channel with its own namespace, hosts, TLS and signed beta app artifacts | done | `deploy/k8s-app/beta.yaml`, `dist/beta/`, `docs/STORE_RELEASE.md` |
 | R24 | Store release preparation (Play internal testing, TestFlight, privacy policy, data-safety notes) | documented | `docs/STORE_RELEASE.md`, `site/privacy.html` |
@@ -62,6 +63,7 @@ Remaining work for R19:
 | Q3 | Should traffic/hazard messages be signed by a device key, and may we store that key locally? | Prevents forged reports; affects account recovery. |
 | Q4 | For next stops, is the demo amenity list acceptable until a self-hosted OSM extract exists? **Answered: no — self-host PostGIS in the cluster.** | Overpass is unreachable from the cluster; real data needs a local import. |
 | Q5 | Do you want the offline manager on Android/iOS before PMTiles? | Both are pending; apps currently cannot list/delete downloads. |
+| Q8 | Which toll data source and price categories should the self-hosted database start with (all vehicles, motorcycle, axle count)? | Needed before importing toll plazas. |
 | Q7 | ~~Trystero?~~ **Answered.** Web discovery uses Trystero (approved); backend becomes a rust-libp2p seed; Android/iOS use native libp2p; peers are preferred and the backend is bootstrap/fallback/persistence. See ADR 0004. |
 | Q6 | Should the alpha deploy run automatically on every push (requires a GitHub runner/SSH secret) or stay manual via `scripts/deploy-alpha.sh`? | Automatic needs cluster credentials in GitHub. |
 
