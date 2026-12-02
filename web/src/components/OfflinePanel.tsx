@@ -1,5 +1,5 @@
 import { CloudUpload, Download, LoaderCircle, RefreshCw, Settings, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { downloadAreaTiles, downloadRouteTiles, tileCountForBbox, type TileProgress } from '../offline/offlineTiles';
 import { readCachedRoute } from '../offline/routeCache';
 import type { Bbox } from '../geo';
@@ -39,6 +39,25 @@ export function OfflinePanel({
   const [areaTiles, setAreaTiles] = useState<TileProgress | null>(null);
   const [areaStatus, setAreaStatus] = useState<'idle' | 'downloading' | 'done' | 'error'>('idle');
   const [areaError, setAreaError] = useState<string | null>(null);
+  const [storage, setStorage] = useState<{ usage: number; quota: number } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (!('storage' in navigator) || navigator.storage.estimate === undefined) {
+      return undefined;
+    }
+    navigator.storage
+      .estimate()
+      .then((estimate) => {
+        if (active) {
+          setStorage({ usage: estimate.usage ?? 0, quota: estimate.quota ?? 0 });
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [tiles, areaTiles]);
 
   const areaEstimate = bbox === null ? 0 : Math.min(tileCountForBbox(bbox), 2_000);
 
@@ -147,6 +166,12 @@ export function OfflinePanel({
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
               {areaTiles.done}/{areaTiles.total} tiles ·{' '}
               {(areaTiles.bytes / (1024 * 1024)).toFixed(1)} MB
+            </p>
+          ) : null}
+          {storage !== null && storage.quota > 0 ? (
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              Storage used: {(storage.usage / (1024 * 1024)).toFixed(1)} MB of{' '}
+              {(storage.quota / (1024 * 1024 * 1024)).toFixed(1)} GB
             </p>
           ) : null}
           {areaStatus === 'error' && areaError !== null ? (

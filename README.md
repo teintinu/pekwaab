@@ -134,6 +134,11 @@ Nominatim (compose and k3s manifests in [`deploy/`](deploy/README.md)) and point
 `NOMINATIM_URL` at them. The web map accepts `VITE_TILE_URL` so a self-hosted raster tile server
 replaces the public OSM tiles.
 
+## Offline maps
+
+The v0.0.1 strategy (raster tiles with area/route pre-download, PMTiles migration) is documented in
+[`docs/adr/0001-offline-maps.md`](docs/adr/0001-offline-maps.md).
+
 ## Quality gates
 
 ```bash
