@@ -1,4 +1,4 @@
-//! Charging-station adapter.
+//! Mobility data adapters: charging stations and traffic incidents.
 //!
 //! v0.0.1 ships a small static dataset so the whole stack works offline. The Open Charge Map HTTP
 //! client is the next adapter in this crate; the domain only knows the
@@ -7,6 +7,9 @@
 use pekwaab_domain::entities::{ChargingStation, ConnectorType};
 use pekwaab_domain::ports::ChargingStationProvider;
 use pekwaab_domain::DomainError;
+
+mod traffic;
+pub use traffic::StaticTraffic;
 
 /// Static stations around São Paulo and Rio for demos and tests.
 pub struct StaticStations {

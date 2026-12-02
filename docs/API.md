@@ -14,6 +14,7 @@ All bodies are JSON. Errors use `{"error":"message"}` with HTTP 4xx/5xx.
 | POST | `/v1/hazards` | report a hazard; optional `Idempotency-Key` header |
 | POST | `/v1/hazards/{id}/votes` | `{"vote":"confirm"|"deny"}` |
 | GET | `/v1/charging/stations?bbox=...` | charging stations in the box |
+| GET | `/v1/traffic?bbox=...` | traffic incidents in the box |
 | GET | `/v1/obd2/status` | Bluetooth OBD-II link status |
 
 ## Vehicle profile
@@ -85,3 +86,24 @@ failed upload can be retried safely. The domain rules live in
 - successful uploads leave the local queue;
 - failures increment `attempts` and stay queued;
 - after 5 failed attempts the report is no longer retried automatically (manual retry/discard).
+
+
+## Traffic incident
+
+```json
+{
+  "id": "t-sp-1",
+  "kind": "jam",
+  "lat": -23.5614,
+  "lon": -46.6559,
+  "severity": 2,
+  "delay_s": 360,
+  "reported_at_ms": 1730000000000,
+  "expires_at_ms": 1730000900000,
+  "source": "static-demo"
+}
+```
+
+Kinds: `jam`, `accident`, `construction`, `road_closure`, `hazard`, `weather`. Severity is 1–3;
+expired incidents are never returned. `source` is part of the payload so clients can respect each
+provider's licence and attribution.

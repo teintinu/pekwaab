@@ -6,6 +6,7 @@ mod geo;
 mod hazard;
 mod offline;
 mod telemetry;
+mod traffic;
 mod trip;
 mod vehicle;
 
@@ -15,5 +16,6 @@ pub use geo::*;
 pub use hazard::*;
 pub use offline::*;
 pub use telemetry::*;
+pub use traffic::*;
 pub use trip::*;
 pub use vehicle::*;

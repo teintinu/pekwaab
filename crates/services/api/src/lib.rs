@@ -10,9 +10,11 @@ use axum::{
     Json, Router,
 };
 use pekwaab_domain::entities::{GeoPoint, Hazard, HazardKind, VehicleProfile};
-use pekwaab_domain::ports::{ChargingStationProvider, Clock, HazardRepository, VehicleRepository};
+use pekwaab_domain::ports::{
+    ChargingStationProvider, Clock, HazardRepository, TrafficProvider, VehicleRepository,
+};
 use pekwaab_domain::use_cases::{
-    EstimateEnergy, HazardVote, ListHazards, PlanCharging, ReportHazard, VoteHazard,
+    EstimateEnergy, HazardVote, ListHazards, ListTraffic, PlanCharging, ReportHazard, VoteHazard,
 };
 use pekwaab_domain::{DomainError, DomainResult};
 use serde::{Deserialize, Serialize};
@@ -24,6 +26,7 @@ pub struct AppState {
     pub vehicles: Arc<dyn VehicleRepository>,
     pub hazards: Arc<dyn HazardRepository>,
     pub stations: Arc<dyn ChargingStationProvider>,
+    pub traffic: Arc<dyn TrafficProvider>,
     pub clock: Arc<dyn Clock>,
 }
 
@@ -32,12 +35,14 @@ impl AppState {
         vehicles: Arc<dyn VehicleRepository>,
         hazards: Arc<dyn HazardRepository>,
         stations: Arc<dyn ChargingStationProvider>,
+        traffic: Arc<dyn TrafficProvider>,
         clock: Arc<dyn Clock>,
     ) -> Self {
         Self {
             vehicles,
             hazards,
             stations,
+            traffic,
             clock,
         }
     }
@@ -52,6 +57,7 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/hazards/{id}/votes", post(vote_hazard))
         .route("/v1/charging/stations", get(charging_stations))
         .route("/v1/charging/plan", post(plan_charging))
+        .route("/v1/traffic", get(list_traffic))
         .route("/v1/obd2/status", get(obd2_status))
         .layer(CorsLayer::permissive())
         .with_state(state)
@@ -223,6 +229,21 @@ async fn vote_hazard(
     };
     match use_case.execute(id, vote) {
         Ok(hazard) => Json(hazard).into_response(),
+        Err(error) => to_response(error),
+    }
+}
+
+async fn list_traffic(State(state): State<AppState>, Query(query): Query<BboxQuery>) -> Response {
+    let (min_lat, min_lon, max_lat, max_lon) = match parse_bbox(&query.bbox) {
+        Ok(bbox) => bbox,
+        Err(error) => return to_response(error),
+    };
+    let use_case = ListTraffic {
+        provider: state.traffic.as_ref(),
+        clock: state.clock.as_ref(),
+    };
+    match use_case.execute(min_lat, min_lon, max_lat, max_lon) {
+        Ok(incidents) => Json(incidents).into_response(),
         Err(error) => to_response(error),
     }
 }

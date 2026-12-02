@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use pekwaab_api::{router, AppState};
-use pekwaab_ocm::StaticStations;
+use pekwaab_ocm::{StaticStations, StaticTraffic};
 use pekwaab_storage::{InMemoryHazardRepository, InMemoryVehicleRepository, SystemClock};
 
 #[tokio::main]
@@ -19,6 +19,7 @@ async fn main() {
         Arc::new(InMemoryVehicleRepository::new()),
         Arc::new(InMemoryHazardRepository::new()),
         Arc::new(StaticStations::new()),
+        Arc::new(StaticTraffic::default()),
         Arc::new(SystemClock),
     );
 

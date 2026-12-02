@@ -6,7 +6,7 @@ use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use pekwaab_api::{router, AppState};
-use pekwaab_ocm::StaticStations;
+use pekwaab_ocm::{StaticStations, StaticTraffic};
 use pekwaab_storage::{FixedClock, InMemoryHazardRepository, InMemoryVehicleRepository};
 use serde_json::{json, Value};
 use tower::ServiceExt;
@@ -16,6 +16,7 @@ fn state() -> AppState {
         Arc::new(InMemoryVehicleRepository::new()),
         Arc::new(InMemoryHazardRepository::new()),
         Arc::new(StaticStations::new()),
+        Arc::new(StaticTraffic::new(1_700_000_000_000)),
         Arc::new(FixedClock(1_700_000_000_000)),
     )
 }
@@ -168,6 +169,24 @@ async fn duplicate_report_merges() {
     let (_, second) = call(app, json("POST", "/v1/hazards", report)).await;
     assert_eq!(first["id"], second["id"]);
     assert_eq!(second["confirmations"], 1);
+}
+
+#[tokio::test]
+async fn traffic_incidents_are_visible_and_sorted() {
+    let app = router(state());
+    let (status, incidents) = call(
+        app,
+        Request::builder()
+            .uri("/v1/traffic?bbox=-47.2,-24,-46,-22.5")
+            .body(Body::empty())
+            .unwrap(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let incidents = incidents.as_array().unwrap();
+    assert_eq!(incidents.len(), 3);
+    assert_eq!(incidents[0]["severity"], 3);
+    assert_eq!(incidents[0]["source"], "static-demo");
 }
 
 #[tokio::test]
