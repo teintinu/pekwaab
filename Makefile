@@ -1,4 +1,4 @@
-.PHONY: help fmt lint test run wasm wasm-install web-install web-dev web-build check
+.PHONY: help fmt lint test run smoke demo wasm wasm-install web-install web-dev web-build check
 
 help:
 	@echo "make run          start the backend on :8080"
@@ -18,6 +18,16 @@ test:
 
 run:
 	cargo run -p pekwaab-app
+
+smoke:
+	BASE=$${BASE:-http://127.0.0.1:8080} ./scripts/smoke.sh
+
+demo:
+	docker compose up --build -d
+	@echo "waiting for the gateway…"
+	@for i in $$(seq 1 30); do curl -fsS http://127.0.0.1:8080/health >/dev/null 2>&1 && break; sleep 2; done
+	BASE=http://127.0.0.1:8080 ./scripts/smoke.sh
+	@echo "web: http://localhost:3000  api: http://localhost:8080"
 
 wasm-install:
 	cargo install wasm-bindgen-cli --version 0.2.130 --root .tools

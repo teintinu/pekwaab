@@ -81,3 +81,14 @@ services:
       - search
     ports:
       - "8080:8080"
+
+  web:
+    build:
+      context: ./web
+      args:
+        VITE_API_URL: http://localhost:8080
+    restart: unless-stopped
+    depends_on:
+      - gateway
+    ports:
+      - "3000:80"

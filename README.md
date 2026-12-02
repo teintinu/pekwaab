@@ -29,6 +29,16 @@ estimates, charging-stop planning and community road hazards.
 The rule that keeps this maintainable: **business logic only exists in `crates/domain`**. Adapters and
 UIs translate; they never decide. See [`AGENTS.md`](AGENTS.md).
 
+## One-command demo
+
+```bash
+make demo     # builds backend + web, starts compose, runs scripts/smoke.sh
+# web http://localhost:3000 · api http://localhost:8080
+```
+
+`scripts/smoke.sh` exercises health, vehicle, energy with altitude, route, search, traffic,
+hazard report/vote, charging plan and OBD-II telemetry against a running gateway.
+
 ## Quick start
 
 ```bash
