@@ -417,6 +417,22 @@ spec:
       http:
         paths:
           - { path: /, pathType: Prefix, backend: { service: { name: site, port: { number: 80 } } } }
+    - host: www.pekwaab.com
+      http:
+        paths:
+          - { path: /, pathType: Prefix, backend: { service: { name: site, port: { number: 80 } } } }
+    - host: www.pekwaab.org
+      http:
+        paths:
+          - { path: /, pathType: Prefix, backend: { service: { name: site, port: { number: 80 } } } }
+    - host: www.pekwaab.net
+      http:
+        paths:
+          - { path: /, pathType: Prefix, backend: { service: { name: site, port: { number: 80 } } } }
+    - host: www.pekwaab.info
+      http:
+        paths:
+          - { path: /, pathType: Prefix, backend: { service: { name: site, port: { number: 80 } } } }
     - host: pekwaab.org
       http:
         paths:
@@ -434,6 +450,10 @@ spec:
   tls:
     - hosts:
         - app.pekwaab.com
+        - www.pekwaab.com
+        - www.pekwaab.org
+        - www.pekwaab.net
+        - www.pekwaab.info
         - pekwaab.com
         - pekwaab.org
         - pekwaab.net
