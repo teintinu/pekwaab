@@ -90,21 +90,8 @@ object RouteGeometry {
             distanceM / durationS * 3.6
         }
 
-    /** Bounding box of a polyline, or `null` when there is no point. */
-    fun boundingBox(points: List<TripPoint>): BoundingBox? {
-        if (points.isEmpty()) return null
-        var minLat = Double.MAX_VALUE
-        var minLon = Double.MAX_VALUE
-        var maxLat = -Double.MAX_VALUE
-        var maxLon = -Double.MAX_VALUE
-        points.forEach { point ->
-            if (point.lat < minLat) minLat = point.lat
-            if (point.lat > maxLat) maxLat = point.lat
-            if (point.lon < minLon) minLon = point.lon
-            if (point.lon > maxLon) maxLon = point.lon
-        }
-        return BoundingBox(minLon = minLon, minLat = minLat, maxLon = maxLon, maxLat = maxLat)
-    }
+    /** Bounding box of a polyline, or `null` when there is no finite point. */
+    fun boundingBox(points: List<TripPoint>): BoundingBox? = MapTiles.boundingBoxOf(points)
 
     private fun TripPoint.samePosition(other: TripPoint): Boolean =
         lat == other.lat && lon == other.lon

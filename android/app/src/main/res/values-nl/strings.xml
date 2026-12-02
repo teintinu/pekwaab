@@ -49,6 +49,7 @@
 
     <string name="nav_drive">Rijden</string>
     <string name="nav_route">Route</string>
+    <string name="nav_map">Kaart</string>
     <string name="nav_vehicle">Voertuig</string>
     <string name="nav_hazards">Gevaren</string>
     <string name="nav_voice">Praten</string>
@@ -298,5 +299,45 @@
     <plurals name="route_charging_availability">
         <item quantity="one">%1$s • %2$d van %3$d beschikbaar</item>
         <item quantity="other">%1$s • %2$d van %3$d beschikbaar</item>
+    </plurals>
+
+    <!-- Map tab and offline tiles. -->
+    <string name="map_offline_badge">Offline — alleen gecachte tegels</string>
+    <string name="map_offline_note">Lege gebieden zijn niet gedownload en zijn offline niet beschikbaar.</string>
+    <string name="map_download">Downloaden</string>
+    <string name="map_download_viewport">Huidig gebied downloaden</string>
+    <string name="map_download_area">Kaart voor dit gebied downloaden</string>
+    <string name="map_download_route">Kaart voor deze route downloaden</string>
+    <string name="map_download_capped">Alleen de overzichtszooms passen binnen de limiet van %1$d tegels. Zoom in en download het huidige gebied voor meer detail.</string>
+    <string name="map_overlay_cached">Sommige kaartgegevens komen uit de cache.</string>
+    <string name="map_download_partial">Mislukte tegels: %1$d van %2$d. Probeer opnieuw.</string>
+    <string name="map_download_failed">Offlinekaart kon niet worden gedownload: %1$s</string>
+    <string name="map_tile_cap">Zooms %1$d–%2$d, tegellimiet: %3$d.</string>
+    <string name="map_follow_stop">Niet meer volgen</string>
+    <string name="map_recenter">Op mijn positie centreren</string>
+    <string name="map_long_press_hint">Houd de kaart ingedrukt om een bestemming te kiezen.</string>
+    <string name="map_destination">Bestemming: %1$s</string>
+    <string name="map_plan_here">Route naar dit punt plannen</string>
+    <string name="map_clear_destination">Wissen</string>
+    <string name="map_open_route">Routeplanner openen</string>
+    <string name="map_route_line">%1$s • %2$s</string>
+    <string name="map_no_route">Nog geen route gepland.</string>
+
+    <!-- Map download counts. -->
+    <plurals name="map_cached_tiles">
+        <item quantity="one">%1$d tegel in cache</item>
+        <item quantity="other">%1$d tegels in cache</item>
+    </plurals>
+    <plurals name="map_download_progress">
+        <item quantity="one">%1$d van %2$d tegel (zoom %3$d)</item>
+        <item quantity="other">%1$d van %2$d tegels (zoom %3$d)</item>
+    </plurals>
+    <plurals name="map_download_done">
+        <item quantity="one">Offlinekaart gereed: %1$d tegel</item>
+        <item quantity="other">Offlinekaart gereed: %1$d tegels</item>
+    </plurals>
+    <plurals name="map_download_too_large">
+        <item quantity="one">Dit gebied heeft %1$d tegel nodig, meer dan de limiet van %2$d. Zoom in of plan een kortere route.</item>
+        <item quantity="other">Dit gebied heeft %1$d tegels nodig, meer dan de limiet van %2$d. Zoom in of plan een kortere route.</item>
     </plurals>
 </resources>

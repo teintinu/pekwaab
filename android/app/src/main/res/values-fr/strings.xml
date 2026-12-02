@@ -56,6 +56,7 @@
 
     <string name="nav_drive">Conduire</string>
     <string name="nav_route">Itinéraire</string>
+    <string name="nav_map">Carte</string>
     <string name="nav_vehicle">Véhicule</string>
     <string name="nav_hazards">Dangers</string>
     <string name="nav_voice">Parler</string>
@@ -306,5 +307,45 @@
         <item quantity="one">%1$s • %2$d sur %3$d disponibles</item>
         <item quantity="other">%1$s • %2$d sur %3$d disponibles</item>
         <item quantity="many">%1$s • %2$d sur %3$d disponibles</item>
+    </plurals>
+
+    <!-- Map tab and offline tiles. -->
+    <string name="map_offline_badge">Hors ligne : seules les tuiles en cache sont affichées</string>
+    <string name="map_offline_note">Les zones vides n’ont pas été téléchargées et ne sont pas disponibles hors ligne.</string>
+    <string name="map_download">Télécharger</string>
+    <string name="map_download_viewport">Télécharger la zone affichée</string>
+    <string name="map_download_area">Télécharger la carte de cette zone</string>
+    <string name="map_download_route">Télécharger la carte de cet itinéraire</string>
+    <string name="map_download_capped">Seuls les zooms d’ensemble tiennent dans la limite de %1$d tuiles. Zoomez et téléchargez la zone affichée pour plus de détail.</string>
+    <string name="map_overlay_cached">Certaines données de la carte proviennent du cache.</string>
+    <string name="map_download_partial">Tuiles en échec : %1$d sur %2$d. Réessayez.</string>
+    <string name="map_download_failed">Impossible de télécharger la carte hors ligne : %1$s</string>
+    <string name="map_tile_cap">Zooms %1$d–%2$d, limite de tuiles : %3$d.</string>
+    <string name="map_follow_stop">Arrêter le suivi</string>
+    <string name="map_recenter">Centrer sur ma position</string>
+    <string name="map_long_press_hint">Appuyez longuement sur la carte pour définir une destination.</string>
+    <string name="map_destination">Destination : %1$s</string>
+    <string name="map_plan_here">Planifier l’itinéraire jusqu’ici</string>
+    <string name="map_clear_destination">Effacer</string>
+    <string name="map_open_route">Ouvrir le planificateur d’itinéraire</string>
+    <string name="map_route_line">%1$s • %2$s</string>
+    <string name="map_no_route">Aucun itinéraire planifié pour l’instant.</string>
+
+    <!-- Map download counts. -->
+    <plurals name="map_cached_tiles">
+        <item quantity="one">%1$d tuile en cache</item>
+        <item quantity="other">%1$d tuiles en cache</item>
+    </plurals>
+    <plurals name="map_download_progress">
+        <item quantity="one">%1$d sur %2$d tuile (zoom %3$d)</item>
+        <item quantity="other">%1$d sur %2$d tuiles (zoom %3$d)</item>
+    </plurals>
+    <plurals name="map_download_done">
+        <item quantity="one">Carte hors ligne prête : %1$d tuile</item>
+        <item quantity="other">Carte hors ligne prête : %1$d tuiles</item>
+    </plurals>
+    <plurals name="map_download_too_large">
+        <item quantity="one">Cette zone nécessite %1$d tuile, au-delà de la limite de %2$d. Zoomez ou planifiez un itinéraire plus court.</item>
+        <item quantity="other">Cette zone nécessite %1$d tuiles, au-delà de la limite de %2$d. Zoomez ou planifiez un itinéraire plus court.</item>
     </plurals>
 </resources>

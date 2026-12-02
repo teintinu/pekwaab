@@ -18,6 +18,7 @@ import com.pekwaab.app.data.repo.TrackingRepository
 import com.pekwaab.app.data.repo.VehicleRepository
 import com.pekwaab.app.i18n.UiText
 import com.pekwaab.app.util.BoundingBox
+import com.pekwaab.app.util.Geo
 import com.pekwaab.app.util.RouteGeometry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -126,6 +127,34 @@ class RouteViewModel(
 
     fun setManualMode(enabled: Boolean) = _state.update {
         it.copy(manualMode = enabled, searchError = null)
+    }
+
+    /**
+     * Plans to an explicit coordinate, used by the Map tab's long-press destination.
+     *
+     * The coordinates are written to the manual fields first so the Route tab shows the same
+     * destination and the route can be retried there if planning fails.
+     */
+    fun planTo(lat: Double, lon: Double) {
+        if (!lat.isFinite() || !lon.isFinite() || lat !in -90.0..90.0 || lon !in -180.0..180.0) {
+            _state.update { it.copy(message = UiText.Res(R.string.route_error_invalid_coordinates)) }
+            return
+        }
+        searchJob?.cancel()
+        _state.update {
+            it.copy(
+                selectedPlace = null,
+                query = "",
+                results = emptyList(),
+                searching = false,
+                searchError = null,
+                manualMode = true,
+                manualLat = Geo.apiNumber(lat),
+                manualLon = Geo.apiNumber(lon),
+                message = null,
+            )
+        }
+        planRoute()
     }
 
     fun onManualLatChange(value: String) = _state.update { it.copy(manualLat = value) }

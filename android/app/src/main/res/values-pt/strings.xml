@@ -56,6 +56,7 @@
 
     <string name="nav_drive">Dirigir</string>
     <string name="nav_route">Rota</string>
+    <string name="nav_map">Mapa</string>
     <string name="nav_vehicle">Veículo</string>
     <string name="nav_hazards">Riscos</string>
     <string name="nav_voice">Conversar</string>
@@ -306,5 +307,45 @@
         <item quantity="one">%1$s • %2$d de %3$d disponíveis</item>
         <item quantity="other">%1$s • %2$d de %3$d disponíveis</item>
         <item quantity="many">%1$s • %2$d de %3$d disponíveis</item>
+    </plurals>
+
+    <!-- Map tab and offline tiles. -->
+    <string name="map_offline_badge">Offline — apenas mosaicos em cache</string>
+    <string name="map_offline_note">As áreas em branco não foram descarregadas e não estão disponíveis offline.</string>
+    <string name="map_download">Descarregar</string>
+    <string name="map_download_viewport">Descarregar área atual</string>
+    <string name="map_download_area">Descarregar mapa desta área</string>
+    <string name="map_download_route">Descarregar mapa desta rota</string>
+    <string name="map_download_capped">Só os zooms de visão geral cabem no limite de %1$d mosaicos. Aproxime o mapa e descarregue a área atual para obter detalhe.</string>
+    <string name="map_overlay_cached">Alguns dados do mapa vêm da cache.</string>
+    <string name="map_download_partial">Mosaicos com falha: %1$d de %2$d. Tente novamente.</string>
+    <string name="map_download_failed">Não foi possível descarregar o mapa offline: %1$s</string>
+    <string name="map_tile_cap">Zooms %1$d–%2$d, limite de mosaicos: %3$d.</string>
+    <string name="map_follow_stop">Parar de seguir</string>
+    <string name="map_recenter">Centrar na minha posição</string>
+    <string name="map_long_press_hint">Mantenha premido o mapa para definir um destino.</string>
+    <string name="map_destination">Destino: %1$s</string>
+    <string name="map_plan_here">Planear rota até este ponto</string>
+    <string name="map_clear_destination">Remover</string>
+    <string name="map_open_route">Abrir o planeador de rota</string>
+    <string name="map_route_line">%1$s • %2$s</string>
+    <string name="map_no_route">Ainda não há uma rota planeada.</string>
+
+    <!-- Map download counts. -->
+    <plurals name="map_cached_tiles">
+        <item quantity="one">%1$d mosaico em cache</item>
+        <item quantity="other">%1$d mosaicos em cache</item>
+    </plurals>
+    <plurals name="map_download_progress">
+        <item quantity="one">%1$d de %2$d mosaico (zoom %3$d)</item>
+        <item quantity="other">%1$d de %2$d mosaicos (zoom %3$d)</item>
+    </plurals>
+    <plurals name="map_download_done">
+        <item quantity="one">Mapa offline pronto: %1$d mosaico</item>
+        <item quantity="other">Mapa offline pronto: %1$d mosaicos</item>
+    </plurals>
+    <plurals name="map_download_too_large">
+        <item quantity="one">Esta área precisa de %1$d mosaico, mais do que o limite de %2$d. Aproxime o mapa ou planeie uma rota mais curta.</item>
+        <item quantity="other">Esta área precisa de %1$d mosaicos, mais do que o limite de %2$d. Aproxime o mapa ou planeie uma rota mais curta.</item>
     </plurals>
 </resources>

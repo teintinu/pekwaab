@@ -81,7 +81,7 @@ import kotlin.math.cos
  * Route planner: destination search or manual coordinates, route/energy/charging summary and nearby
  * traffic. The last plan is served from Room, with a Cached badge, when the API is unreachable.
  *
- * There is no map SDK: the polyline is drawn as a schematic in a Compose `Canvas`.
+ * This tab keeps a light schematic in a Compose `Canvas`; the Map tab shows the real osmdroid map.
  */
 @Composable
 fun RouteScreen() {

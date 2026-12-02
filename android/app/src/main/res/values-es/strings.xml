@@ -56,6 +56,7 @@
 
     <string name="nav_drive">Conducir</string>
     <string name="nav_route">Ruta</string>
+    <string name="nav_map">Mapa</string>
     <string name="nav_vehicle">Vehículo</string>
     <string name="nav_hazards">Riesgos</string>
     <string name="nav_voice">Hablar</string>
@@ -306,5 +307,45 @@
         <item quantity="one">%1$s • %2$d de %3$d disponibles</item>
         <item quantity="other">%1$s • %2$d de %3$d disponibles</item>
         <item quantity="many">%1$s • %2$d de %3$d disponibles</item>
+    </plurals>
+
+    <!-- Map tab and offline tiles. -->
+    <string name="map_offline_badge">Sin conexión: solo teselas en caché</string>
+    <string name="map_offline_note">Las zonas en blanco no se descargaron y no están disponibles sin conexión.</string>
+    <string name="map_download">Descargar</string>
+    <string name="map_download_viewport">Descargar zona actual</string>
+    <string name="map_download_area">Descargar mapa de esta zona</string>
+    <string name="map_download_route">Descargar mapa de esta ruta</string>
+    <string name="map_download_capped">Solo caben los zooms generales en el límite de %1$d teselas. Acerca el mapa y descarga la zona actual para más detalle.</string>
+    <string name="map_overlay_cached">Algunos datos del mapa proceden de la caché.</string>
+    <string name="map_download_partial">Teselas con error: %1$d de %2$d. Inténtalo de nuevo.</string>
+    <string name="map_download_failed">No se pudo descargar el mapa sin conexión: %1$s</string>
+    <string name="map_tile_cap">Zooms %1$d–%2$d, límite de teselas: %3$d.</string>
+    <string name="map_follow_stop">Dejar de seguir</string>
+    <string name="map_recenter">Centrar en mi posición</string>
+    <string name="map_long_press_hint">Mantén pulsado el mapa para fijar un destino.</string>
+    <string name="map_destination">Destino: %1$s</string>
+    <string name="map_plan_here">Planificar ruta hasta este punto</string>
+    <string name="map_clear_destination">Quitar</string>
+    <string name="map_open_route">Abrir el planificador de ruta</string>
+    <string name="map_route_line">%1$s • %2$s</string>
+    <string name="map_no_route">Aún no hay una ruta planificada.</string>
+
+    <!-- Map download counts. -->
+    <plurals name="map_cached_tiles">
+        <item quantity="one">%1$d tesela en caché</item>
+        <item quantity="other">%1$d teselas en caché</item>
+    </plurals>
+    <plurals name="map_download_progress">
+        <item quantity="one">%1$d de %2$d tesela (zoom %3$d)</item>
+        <item quantity="other">%1$d de %2$d teselas (zoom %3$d)</item>
+    </plurals>
+    <plurals name="map_download_done">
+        <item quantity="one">Mapa sin conexión listo: %1$d tesela</item>
+        <item quantity="other">Mapa sin conexión listo: %1$d teselas</item>
+    </plurals>
+    <plurals name="map_download_too_large">
+        <item quantity="one">Esta zona necesita %1$d tesela, más que el límite de %2$d. Acerca el mapa o planifica una ruta más corta.</item>
+        <item quantity="other">Esta zona necesita %1$d teselas, más que el límite de %2$d. Acerca el mapa o planifica una ruta más corta.</item>
     </plurals>
 </resources>

@@ -42,6 +42,7 @@
 
     <string name="nav_drive">驾驶</string>
     <string name="nav_route">路线</string>
+    <string name="nav_map">地图</string>
     <string name="nav_vehicle">车辆</string>
     <string name="nav_hazards">风险</string>
     <string name="nav_voice">语音</string>
@@ -290,5 +291,41 @@
     <string name="cached_badge">%1$s • %2$s</string>
     <plurals name="route_charging_availability">
         <item quantity="other">%1$s • %2$d/%3$d 空闲</item>
+    </plurals>
+
+    <!-- Map tab and offline tiles. -->
+    <string name="map_offline_badge">离线 — 仅显示已缓存瓦片</string>
+    <string name="map_offline_note">空白区域尚未下载，离线时不可用。</string>
+    <string name="map_download">下载</string>
+    <string name="map_download_viewport">下载当前区域</string>
+    <string name="map_download_area">下载此区域的地图</string>
+    <string name="map_download_route">下载此路线沿途地图</string>
+    <string name="map_download_capped">仅概览缩放级别符合 %1$d 个瓦片的上限。请放大地图并下载当前区域以获取细节。</string>
+    <string name="map_overlay_cached">部分地图数据来自缓存。</string>
+    <string name="map_download_partial">有 %1$d/%2$d 个瓦片下载失败，请重试。</string>
+    <string name="map_download_failed">无法下载离线地图：%1$s</string>
+    <string name="map_tile_cap">缩放级别 %1$d–%2$d，瓦片上限 %3$d。</string>
+    <string name="map_follow_stop">停止跟随</string>
+    <string name="map_recenter">回到我的位置</string>
+    <string name="map_long_press_hint">长按地图可设置目的地。</string>
+    <string name="map_destination">目的地：%1$s</string>
+    <string name="map_plan_here">规划到此处</string>
+    <string name="map_clear_destination">清除</string>
+    <string name="map_open_route">打开路线规划器</string>
+    <string name="map_route_line">%1$s • %2$s</string>
+    <string name="map_no_route">尚未规划路线。</string>
+
+    <!-- Map download counts. -->
+    <plurals name="map_cached_tiles">
+        <item quantity="other">已缓存 %1$d 个瓦片</item>
+    </plurals>
+    <plurals name="map_download_progress">
+        <item quantity="other">正在下载 %1$d/%2$d 个瓦片（缩放级别 %3$d）</item>
+    </plurals>
+    <plurals name="map_download_done">
+        <item quantity="other">离线地图已就绪：%1$d 个瓦片</item>
+    </plurals>
+    <plurals name="map_download_too_large">
+        <item quantity="other">此区域需要 %1$d 个瓦片，超过 %2$d 个的上限。请放大地图或规划更短的路线。</item>
     </plurals>
 </resources>

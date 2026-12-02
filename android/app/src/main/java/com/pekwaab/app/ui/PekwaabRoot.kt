@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -51,6 +52,7 @@ import com.pekwaab.app.R
 import com.pekwaab.app.i18n.AppLocale
 import com.pekwaab.app.ui.drive.DriveScreen
 import com.pekwaab.app.ui.hazards.HazardsScreen
+import com.pekwaab.app.ui.map.MapScreen
 import com.pekwaab.app.ui.obd2.Obd2Screen
 import com.pekwaab.app.ui.route.RouteScreen
 import com.pekwaab.app.ui.vehicle.VehicleScreen
@@ -61,13 +63,14 @@ private data class PekwaabTab(@StringRes val labelRes: Int, val icon: ImageVecto
 private val tabs = listOf(
     PekwaabTab(R.string.nav_drive, Icons.Filled.PlayArrow),
     PekwaabTab(R.string.nav_route, Icons.Filled.Search),
+    PekwaabTab(R.string.nav_map, Icons.Filled.Place),
     PekwaabTab(R.string.nav_vehicle, Icons.Filled.Settings),
     PekwaabTab(R.string.nav_hazards, Icons.Filled.Warning),
     PekwaabTab(R.string.nav_voice, Icons.Filled.Call),
     PekwaabTab(R.string.nav_obd2, Icons.Filled.Build),
 )
 
-/** App shell: six tabs over the shared repositories, plus the language picker. */
+/** App shell: seven tabs over the shared repositories, plus the language picker. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PekwaabRoot() {
@@ -122,9 +125,10 @@ fun PekwaabRoot() {
                 when (selected) {
                     0 -> DriveScreen()
                     1 -> RouteScreen()
-                    2 -> VehicleScreen()
-                    3 -> HazardsScreen()
-                    4 -> ConversarScreen()
+                    2 -> MapScreen(onOpenRoute = { selected = 1 })
+                    3 -> VehicleScreen()
+                    4 -> HazardsScreen()
+                    5 -> ConversarScreen()
                     else -> Obd2Screen()
                 }
             }

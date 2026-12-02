@@ -55,6 +55,7 @@
     <!-- Root shell. -->
     <string name="nav_drive">Drive</string>
     <string name="nav_route">Route</string>
+    <string name="nav_map">Map</string>
     <string name="nav_vehicle">Vehicle</string>
     <string name="nav_hazards">Hazards</string>
     <string name="nav_voice">Talk</string>
@@ -323,5 +324,46 @@
     <plurals name="route_charging_availability">
         <item quantity="one">%1$s • %2$d of %3$d available</item>
         <item quantity="other">%1$s • %2$d of %3$d available</item>
+    </plurals>
+
+    <!-- Map tab and offline tiles. -->
+    <string name="map_attribution" translatable="false">© OpenStreetMap contributors</string>
+    <string name="map_offline_badge">Offline — cached tiles only</string>
+    <string name="map_offline_note">Blank areas were not downloaded and are not available offline.</string>
+    <string name="map_download">Download</string>
+    <string name="map_download_viewport">Download current area</string>
+    <string name="map_download_area">Download map for this area</string>
+    <string name="map_download_route">Download map for this route</string>
+    <string name="map_download_capped">Only the overview zooms fit in the %1$d-tile cap. Zoom in and download the current area for detail.</string>
+    <string name="map_overlay_cached">Some map data is shown from cache.</string>
+    <string name="map_download_partial">Some tiles failed: %1$d of %2$d. Try again.</string>
+    <string name="map_download_failed">Could not download the offline map: %1$s</string>
+    <string name="map_tile_cap">Zooms %1$d–%2$d, tile cap %3$d.</string>
+    <string name="map_follow_stop">Stop following</string>
+    <string name="map_recenter">Recenter on my position</string>
+    <string name="map_long_press_hint">Long-press the map to set a destination.</string>
+    <string name="map_destination">Destination: %1$s</string>
+    <string name="map_plan_here">Plan route to this point</string>
+    <string name="map_clear_destination">Clear</string>
+    <string name="map_open_route">Open route planner</string>
+    <string name="map_route_line">%1$s • %2$s</string>
+    <string name="map_no_route">No route planned yet.</string>
+
+    <!-- Map download counts. -->
+    <plurals name="map_cached_tiles">
+        <item quantity="one">%1$d tile cached</item>
+        <item quantity="other">%1$d tiles cached</item>
+    </plurals>
+    <plurals name="map_download_progress">
+        <item quantity="one">%1$d of %2$d tile (zoom %3$d)</item>
+        <item quantity="other">%1$d of %2$d tiles (zoom %3$d)</item>
+    </plurals>
+    <plurals name="map_download_done">
+        <item quantity="one">Offline map ready: %1$d tile</item>
+        <item quantity="other">Offline map ready: %1$d tiles</item>
+    </plurals>
+    <plurals name="map_download_too_large">
+        <item quantity="one">This area needs %1$d tile, more than the %2$d-tile cap. Zoom in or plan a shorter route.</item>
+        <item quantity="other">This area needs %1$d tiles, more than the %2$d-tile cap. Zoom in or plan a shorter route.</item>
     </plurals>
 </resources>

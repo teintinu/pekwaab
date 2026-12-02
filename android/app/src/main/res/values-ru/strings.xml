@@ -63,6 +63,7 @@
 
     <string name="nav_drive">За рулём</string>
     <string name="nav_route">Маршрут</string>
+    <string name="nav_map">Карта</string>
     <string name="nav_vehicle">Автомобиль</string>
     <string name="nav_hazards">Опасности</string>
     <string name="nav_voice">Голос</string>
@@ -314,5 +315,53 @@
         <item quantity="few">%1$s • %2$d из %3$d свободны</item>
         <item quantity="many">%1$s • %2$d из %3$d свободны</item>
         <item quantity="other">%1$s • %2$d из %3$d свободны</item>
+    </plurals>
+
+    <!-- Map tab and offline tiles. -->
+    <string name="map_offline_badge">Офлайн — только кешированные плитки</string>
+    <string name="map_offline_note">Пустые области не загружены и недоступны без подключения.</string>
+    <string name="map_download">Скачать</string>
+    <string name="map_download_viewport">Скачать текущую область</string>
+    <string name="map_download_area">Скачать карту этого района</string>
+    <string name="map_download_route">Скачать карту этого маршрута</string>
+    <string name="map_download_capped">В лимит %1$d плиток помещаются только обзорные масштабы. Приблизьте карту и скачайте текущую область.</string>
+    <string name="map_overlay_cached">Часть данных карты показана из кеша.</string>
+    <string name="map_download_partial">Не удалось скачать плитки: %1$d из %2$d. Повторите попытку.</string>
+    <string name="map_download_failed">Не удалось скачать офлайн-карту: %1$s</string>
+    <string name="map_tile_cap">Масштабы %1$d–%2$d, лимит плиток: %3$d.</string>
+    <string name="map_follow_stop">Прекратить следование</string>
+    <string name="map_recenter">Центрировать на моём местоположении</string>
+    <string name="map_long_press_hint">Нажмите и удерживайте карту, чтобы задать точку назначения.</string>
+    <string name="map_destination">Точка назначения: %1$s</string>
+    <string name="map_plan_here">Построить маршрут до этой точки</string>
+    <string name="map_clear_destination">Убрать</string>
+    <string name="map_open_route">Открыть планировщик маршрута</string>
+    <string name="map_route_line">%1$s • %2$s</string>
+    <string name="map_no_route">Маршрут ещё не построен.</string>
+
+    <!-- Map download counts. -->
+    <plurals name="map_cached_tiles">
+        <item quantity="one">%1$d плитка в кеше</item>
+        <item quantity="few">%1$d плитки в кеше</item>
+        <item quantity="many">%1$d плиток в кеше</item>
+        <item quantity="other">%1$d плитки в кеше</item>
+    </plurals>
+    <plurals name="map_download_progress">
+        <item quantity="one">%1$d из %2$d плитки (масштаб %3$d)</item>
+        <item quantity="few">%1$d из %2$d плиток (масштаб %3$d)</item>
+        <item quantity="many">%1$d из %2$d плиток (масштаб %3$d)</item>
+        <item quantity="other">%1$d из %2$d плитки (масштаб %3$d)</item>
+    </plurals>
+    <plurals name="map_download_done">
+        <item quantity="one">Офлайн-карта готова: %1$d плитка</item>
+        <item quantity="few">Офлайн-карта готова: %1$d плитки</item>
+        <item quantity="many">Офлайн-карта готова: %1$d плиток</item>
+        <item quantity="other">Офлайн-карта готова: %1$d плитки</item>
+    </plurals>
+    <plurals name="map_download_too_large">
+        <item quantity="one">Для этого района требуется %1$d плитка — больше лимита %2$d. Приблизьте карту или выберите маршрут короче.</item>
+        <item quantity="few">Для этого района требуется %1$d плитки — больше лимита %2$d. Приблизьте карту или выберите маршрут короче.</item>
+        <item quantity="many">Для этого района требуется %1$d плиток — больше лимита %2$d. Приблизьте карту или выберите маршрут короче.</item>
+        <item quantity="other">Для этого района требуется %1$d плитки — больше лимита %2$d. Приблизьте карту или выберите маршрут короче.</item>
     </plurals>
 </resources>

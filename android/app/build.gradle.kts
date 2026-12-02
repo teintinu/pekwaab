@@ -100,6 +100,7 @@ dependencies {
     implementation(libs.androidx.car.app.projected)
 
     implementation(libs.play.services.location)
+    implementation(libs.osmdroid.android)
 
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging)

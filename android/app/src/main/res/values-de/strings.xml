@@ -49,6 +49,7 @@
 
     <string name="nav_drive">Fahren</string>
     <string name="nav_route">Route</string>
+    <string name="nav_map">Karte</string>
     <string name="nav_vehicle">Fahrzeug</string>
     <string name="nav_hazards">Gefahren</string>
     <string name="nav_voice">Sprechen</string>
@@ -298,5 +299,45 @@
     <plurals name="route_charging_availability">
         <item quantity="one">%1$s • %2$d von %3$d verfügbar</item>
         <item quantity="other">%1$s • %2$d von %3$d verfügbar</item>
+    </plurals>
+
+    <!-- Map tab and offline tiles. -->
+    <string name="map_offline_badge">Offline – nur zwischengespeicherte Kacheln</string>
+    <string name="map_offline_note">Leere Bereiche wurden nicht heruntergeladen und sind offline nicht verfügbar.</string>
+    <string name="map_download">Herunterladen</string>
+    <string name="map_download_viewport">Aktuellen Bereich herunterladen</string>
+    <string name="map_download_area">Karte für diesen Bereich herunterladen</string>
+    <string name="map_download_route">Karte für diese Route herunterladen</string>
+    <string name="map_download_capped">Nur die Übersichtszooms passen in das Limit von %1$d Kacheln. Zoomen Sie hinein und laden Sie den aktuellen Bereich herunter.</string>
+    <string name="map_overlay_cached">Einige Kartendaten stammen aus dem Cache.</string>
+    <string name="map_download_partial">Fehlgeschlagene Kacheln: %1$d von %2$d. Erneut versuchen.</string>
+    <string name="map_download_failed">Offline-Karte konnte nicht heruntergeladen werden: %1$s</string>
+    <string name="map_tile_cap">Zooms %1$d–%2$d, Kachel-Limit: %3$d.</string>
+    <string name="map_follow_stop">Nicht mehr folgen</string>
+    <string name="map_recenter">Auf meine Position zentrieren</string>
+    <string name="map_long_press_hint">Karte lange drücken, um ein Ziel festzulegen.</string>
+    <string name="map_destination">Ziel: %1$s</string>
+    <string name="map_plan_here">Route zu diesem Punkt planen</string>
+    <string name="map_clear_destination">Entfernen</string>
+    <string name="map_open_route">Routenplaner öffnen</string>
+    <string name="map_route_line">%1$s • %2$s</string>
+    <string name="map_no_route">Noch keine Route geplant.</string>
+
+    <!-- Map download counts. -->
+    <plurals name="map_cached_tiles">
+        <item quantity="one">%1$d Kachel im Cache</item>
+        <item quantity="other">%1$d Kacheln im Cache</item>
+    </plurals>
+    <plurals name="map_download_progress">
+        <item quantity="one">%1$d von %2$d Kachel (Zoom %3$d)</item>
+        <item quantity="other">%1$d von %2$d Kacheln (Zoom %3$d)</item>
+    </plurals>
+    <plurals name="map_download_done">
+        <item quantity="one">Offline-Karte bereit: %1$d Kachel</item>
+        <item quantity="other">Offline-Karte bereit: %1$d Kacheln</item>
+    </plurals>
+    <plurals name="map_download_too_large">
+        <item quantity="one">Dieser Bereich braucht %1$d Kachel, mehr als das Limit von %2$d. Zoomen Sie hinein oder planen Sie eine kürzere Route.</item>
+        <item quantity="other">Dieser Bereich braucht %1$d Kacheln, mehr als das Limit von %2$d. Zoomen Sie hinein oder planen Sie eine kürzere Route.</item>
     </plurals>
 </resources>

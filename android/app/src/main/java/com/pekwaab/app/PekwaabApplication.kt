@@ -5,6 +5,8 @@ import android.content.Context
 import com.pekwaab.app.data.ConnectivityMonitor
 import com.pekwaab.app.data.api.PekwaabApi
 import com.pekwaab.app.data.local.PekwaabDatabase
+import com.pekwaab.app.data.map.MapTileCache
+import com.pekwaab.app.data.map.OfflineMapDownloader
 import com.pekwaab.app.data.obd2.Obd2Repository
 import com.pekwaab.app.data.obd2.TelemetrySync
 import com.pekwaab.app.data.repo.HazardsRepository
@@ -40,6 +42,9 @@ class AppContainer(context: Context) {
     val trafficRepository: TrafficRepository =
         TrafficRepository(api, database.cacheDao())
     val placesRepository: PlacesRepository = PlacesRepository(api)
+    /** osmdroid cache and downloader, created on first Map-tab access. */
+    val mapTileCache: MapTileCache by lazy { MapTileCache(appContext) }
+    val offlineMapDownloader: OfflineMapDownloader by lazy { OfflineMapDownloader(mapTileCache) }
     val obd2Repository: Obd2Repository = Obd2Repository(appContext)
     val telemetrySync: TelemetrySync = TelemetrySync(
         api = api,

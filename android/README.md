@@ -2,8 +2,8 @@
 
 Native Android client for [Pekwaab](../../README.md) v0.0.1: energy-aware trip tracking,
 vehicle profile, community road hazards, voice interaction ("Conversar"), live Bluetooth OBD-II
-telemetry, route planning with place search and traffic, and an Android Auto screen. Offline is a
-first-class mode.
+telemetry, route planning with place search and traffic, a real OpenStreetMap map with downloadable
+offline tiles, and an Android Auto screen. Offline is a first-class mode.
 
 ## Requirements
 
@@ -16,6 +16,7 @@ first-class mode.
 | compileSdk / targetSdk | 36 |
 | build-tools | 36.0.0 |
 | minSdk | 26 |
+| osmdroid | 6.1.20 |
 
 The backend runs at `http://127.0.0.1:8080` on the host. The app talks to a **BuildConfig field**,
 `API_BASE_URL`, whose default is `http://10.0.2.2:8080` (the emulator alias for the host loopback):
@@ -65,7 +66,7 @@ open the OBD-II tab) and network access at runtime.
 ./gradlew :app:testDebugUnitTest
 ```
 
-Currently covered on the JVM (75 tests):
+Currently covered on the JVM (88 tests):
 
 * `VoiceCommandParserTest` — every spoken command, accents/case, word-boundary false positives,
   unknown phrases, custom keyword sets (12 tests).
@@ -86,6 +87,8 @@ Currently covered on the JVM (75 tests):
 * `ModelsTest` — `Route`, `Place`, `TrafficIncident`, `ChargingPlan` and `TripEstimate` JSON decoding,
   snake-case request bodies, unknown enum fallback via `coerceInputValues`, and the cached
   `RoutePlan` document round-trip (10 tests).
+* `MapTilesTest` — polyline bbox, Web Mercator tile indices and clamping, per-zoom tile counts, and
+  whole-zoom download planning under the 2,000-tile cap (13 tests).
 * `LocalizationTest` — every supported locale file exists, has exactly the base string/plural keys,
   no blank translations and unchanged format placeholders, and the locale config and language picker
   list the same eight languages (4 tests).
@@ -94,6 +97,63 @@ Currently covered on the JVM (75 tests):
 purpose, so their behaviour is tested without a device, Bluetooth or the `SpeechRecognizer` API:
 `Elm327Client` only talks to an `Obd2Transport`, and `BleObd2Transport` is a separate implementation
 of that interface.
+
+## Map and offline tiles
+
+The **Map** tab is a real OpenStreetMap map rendered by
+[osmdroid](https://github.com/osmdroid/osmdroid) 6.1.20 (`org.osmdroid:osmdroid-android`) inside a
+Compose `AndroidView`. It is the first bottom-bar tab after **Route**.
+
+* Tiles come from `TileSourceFactory.MAPNIK` and the attribution
+  "© OpenStreetMap contributors" is always drawn over the map.
+* `Configuration.getInstance().userAgentValue` is set to
+  `Pekwaab/<versionName> (contact: pekwaab.com)` before the first `MapView` is created.
+* Overlays: the current GPS fix or last tracked point, the last planned route polyline, its origin
+  and destination markers, community hazards coloured by `HazardKind`, and traffic incidents
+  coloured by severity (yellow → orange → red).
+* Long-press the map to set a destination; the bottom panel then offers **Plan route to this
+  point**, which feeds the shared `RouteViewModel` and opens the Route tab. The Route tab keeps its
+  search/energy/charging panel unchanged.
+* The camera (centre and zoom) is stored in the activity-scoped `MapViewModel`, so switching tabs
+  restores the same view. The recenter button follows the live fix; tapping it while following stops
+  following.
+
+### Offline behaviour
+
+The tile cache is a `SqlTileWriter` database in the app's private files directory
+(`files/osmdroid/tiles/cache.db`), capped at **200 MB** (trimmed to 180 MB). The same writer instance
+is shared by the map and the downloader, so a downloaded tile is immediately readable by the map.
+Downloaded tiles have no expiry; clear the app data to reclaim the space.
+
+**Download** in the map panel fetches the route bbox padded by the domain's 3 km corridor, or the
+current viewport when there is no route, at zooms **10–15** with a hard cap of **2,000 tiles**
+(`MapTiles.planDownload`). The pure `MapTiles` helpers compute the bbox, tile ranges, the exact
+demand and the capped plan. Zooms are included whole, from overview to detail; if the next zoom
+would exceed the cap, the plan stops and the UI warns that only overview zooms were cached, with a
+separate **Download current area** action for a closer viewport. A bbox that does not even fit zoom
+10 is refused rather than downloading an arbitrary corner. Progress and the cached tile count are
+shown in the panel, and the action is disabled while offline.
+
+A retry skips tiles already in the cache. If the server rejects some tiles, the panel reports the
+failure count instead of claiming the area is ready; a download does not resume across process
+death, but the tiles saved before it are kept.
+
+When `ConnectivityMonitor` reports no connection, `MapView.setUseDataConnection(false)` stops all
+network tile requests. Only cached tiles render; missing tiles use a neutral placeholder and the map
+shows an "Offline — cached tiles only" badge with a note that blank areas were never downloaded. The
+app never draws a live tile when offline.
+
+### OpenStreetMap tile policy caveat
+
+The public `tile.openstreetmap.org` servers are **not** a general-purpose bulk-download service.
+`TileSourceFactory.MAPNIK` itself carries osmdroid's `FLAG_NO_BULK` policy, and the app's downloader
+is a deliberate, bounded exception: one request at a time, 100 ms apart, a 2,000-tile ceiling and an
+identifying User-Agent. That is still not a licence for repeated or large downloads, and the OSM
+Foundation may rate-limit or block clients that abuse the service. Before shipping a real product,
+point the tile source at your own tile server (or an offline tile pack/PMTiles pipeline) and follow
+the [OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/), keep the
+attribution visible, and do not remove the User-Agent. The 2,000-tile cap bounds this app's request,
+not your legal or operational obligations.
 
 ## Localization
 
@@ -163,15 +223,16 @@ app/src/main/java/com/pekwaab/app/
 │  ├─ api/PekwaabApi.kt         # the only class that knows HTTP + JSON (OkHttp + kotlinx.serialization)
 │  ├─ model/Models.kt           # API DTOs mirroring docs/API.md
 │  ├─ model/RoutePlan.kt        # route + estimate + charging plan, persisted as one JSON document
+│  ├─ map/                      # osmdroid config, 200 MB SqlTileWriter cache, capped tile downloader
 │  ├─ local/                    # Room: cached vehicle/hazards/estimate/traffic/route plan, pending reports
 │  ├─ repo/                     # Vehicle, Hazards, Tracking, Route, Traffic and Places repositories
 │  ├─ obd2/                     # Bluetooth LE OBD-II: transport, ELM327 client, repository, telemetry sync
 │  ├─ sync/HazardSyncWorker.kt  # WorkManager flush of the offline queue
 │  └─ ConnectivityMonitor.kt    # online/offline banner state
-├─ util/                        # Geo helpers, RouteGeometry (thinning/bbox), permission helpers
+├─ util/                        # Geo helpers, RouteGeometry (thinning/bbox), MapTiles (tile math/cap), permissions
 ├─ voice/                       # VoiceCommand, VoiceCommandParser, VoiceReplies, VoiceAssistant
 ├─ i18n/                        # AppLocale (language selection) and UiText (locale-aware text)
-├─ ui/                          # Compose screens (Drive, Route, Vehicle, Hazards, Talk, OBD-II)
+├─ ui/                          # Compose screens (Drive, Route, Map, Vehicle, Hazards, Talk, OBD-II)
 └─ car/                         # Car App Library: CarAppService, Session, screen with route summary
 ```
 
@@ -219,8 +280,8 @@ fix or the permission is denied) to a searched place or to manually typed coordi
   latitude/longitude fields are validated against the WGS84 ranges before anything is sent.
 * **Route** — `POST /v1/route` with two waypoints (`timestamp_ms = 0`) returns the geometry, distance
   and duration. The screen shows distance, duration, average speed (`distance / duration × 3.6`) and
-  an ETA for a departure now. There is no map SDK: the polyline is drawn as a Compose `Canvas`
-  schematic.
+  an ETA for a departure now. This tab keeps a light Compose `Canvas` schematic; the **Map** tab
+  described above draws the real osmdroid map.
 * **Energy and charging** — the geometry is thinned to at most **120 points** sampled **1 s** apart
   (`RouteGeometry.thin`), and the same points go to `POST /v1/trips/estimate` (energy, fuel, SoC after,
   altitude gain) and `POST /v1/charging/plan` (station, km from the start, minutes and
