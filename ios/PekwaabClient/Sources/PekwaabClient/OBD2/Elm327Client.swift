@@ -72,6 +72,16 @@ public actor Elm327Client {
     return Double(try Elm327Response.byte(data, at: 0, command: "012F")) * 100.0 / 255.0
   }
 
+  /// High-voltage battery state of charge in percent (`015B`: `A * 100 / 255`).
+  ///
+  /// Mode `01` PID `5B` is the SAE J1979 "hybrid/EV battery pack remaining charge" slot, but not
+  /// every electric vehicle answers it: many need manufacturer-specific PIDs. `NO DATA`/`?`
+  /// therefore just mean "no state of charge available" to the caller.
+  public func batterySocPercent() async throws -> Double {
+    let data = try await payload(for: "015B", marker: [0x41, 0x5B])
+    return Double(try Elm327Response.byte(data, at: 0, command: "015B")) * 100.0 / 255.0
+  }
+
   /// Engine coolant temperature in °C (`0105`: `A - 40`).
   public func coolantC() async throws -> Double {
     let data = try await payload(for: "0105", marker: [0x41, 0x05])

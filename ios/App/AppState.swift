@@ -359,6 +359,17 @@ final class AppState: ObservableObject {
     vehicleCachedAt = nil
     vehicleError = nil
     await cache(saved, as: CacheFile.vehicle)
+    OBD2State.shared.vehicleProfileWasSaved()
+  }
+
+  /// Mirrors a profile returned by `POST /v1/obd2/telemetry` so the Vehicle tab and the offline
+  /// cache show the same state of charge the server just stored.
+  func telemetryDidUpdate(_ profile: VehicleProfile) async {
+    vehicle = profile
+    vehicleIsCached = false
+    vehicleCachedAt = nil
+    vehicleError = nil
+    await cache(profile, as: CacheFile.vehicle)
   }
 
   // MARK: - Hazards

@@ -123,6 +123,14 @@ final class Elm327ClientTests: XCTestCase {
     XCTAssertEqual(fuel, 128.0 * 100.0 / 255.0, accuracy: 0.0001)
   }
 
+  func testBatteryStateOfChargeUsesStandardPID() async throws {
+    let (client, _) = await makeClient([
+      ("015B", "41 5B 80\r\r>"),
+    ])
+    let soc = try await client.batterySocPercent()
+    XCTAssertEqual(soc, 128.0 * 100.0 / 255.0, accuracy: 0.0001)
+  }
+
   func testVoltageUsesControlModulePID() async throws {
     let (client, _) = await makeClient([
       ("0142", "41 42 2F A8\r\r>"),

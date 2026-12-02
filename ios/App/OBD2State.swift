@@ -30,7 +30,12 @@ final class OBD2State: ObservableObject {
   @Published private(set) var fuelPercent: Double?
   @Published private(set) var coolantC: Double?
   @Published private(set) var voltage: Double?
+  @Published private(set) var batterySocPercent: Double?
   @Published private(set) var updatedAt: Date?
+
+  // Telemetry sync
+  @Published private(set) var lastTelemetrySyncAt: Date?
+  @Published private(set) var serverProfileNotConfigured = false
 
   // Diagnostics
   @Published private(set) var dtcs: [String] = []
@@ -44,6 +49,8 @@ final class OBD2State: ObservableObject {
   private let client: Elm327Client
   private var scanTask: Task<Void, Never>?
   private var pollTask: Task<Void, Never>?
+  private var telemetryThrottle = TelemetryThrottle()
+  private var isSendingTelemetry = false
 
   private init() {
     let defaults = UserDefaults.standard
@@ -182,6 +189,7 @@ final class OBD2State: ObservableObject {
     fuelPercent = nil
     coolantC = nil
     voltage = nil
+    batterySocPercent = nil
     dtcs = []
     hasReadDTCs = false
     updatedAt = nil
@@ -219,6 +227,8 @@ final class OBD2State: ObservableObject {
       coolantC = coolant
       let fuel = await read { try await client.fuelPercent() }
       fuelPercent = fuel
+      let soc = await read { try await client.batterySocPercent() }
+      batterySocPercent = soc
     }
     if tick == 0 || tick % 10 == 0 {
       let volts = await read { try await client.voltage() }
@@ -228,6 +238,51 @@ final class OBD2State: ObservableObject {
     if isConnected {
       updatedAt = Date()
     }
+    sendTelemetryIfDue()
+  }
+
+  /// Fire-and-forget telemetry sync. The HTTP request runs in its own task so a slow or unreachable
+  /// backend can never delay the gauge poll. Failures are ignored; a `404` means the server has no
+  /// vehicle profile, so sending stops until the app restarts or a profile is saved.
+  private func sendTelemetryIfDue() {
+    guard isConnected, !serverProfileNotConfigured, !isSendingTelemetry else { return }
+    guard let batterySocPercent else { return }
+
+    let sample = OBD2Telemetry(
+      socPercent: batterySocPercent,
+      speedKmh: speedKmh,
+      rpm: rpm,
+      voltage: voltage
+    )
+    guard telemetryThrottle.shouldSend(socPercent: batterySocPercent, at: Date()) else { return }
+
+    isSendingTelemetry = true
+    Task { @MainActor [weak self] in
+      guard let self else { return }
+      defer { self.isSendingTelemetry = false }
+      guard let client = AppState.shared.settings.client else { return }
+
+      do {
+        if let profile = try await client.applyTelemetry(sample) {
+          self.serverProfileNotConfigured = false
+          self.lastTelemetrySyncAt = Date()
+          await AppState.shared.telemetryDidUpdate(profile)
+        } else {
+          self.serverProfileNotConfigured = true
+          self.lastTelemetrySyncAt = nil
+        }
+      } catch {
+        // Fire-and-forget: the next throttled tick tries again without surfacing a gauge error.
+      }
+    }
+  }
+
+  /// A profile was saved, so a previous `404` is no longer authoritative. Resetting the throttle
+  /// lets the next state-of-charge sample sync immediately instead of waiting for the interval.
+  func vehicleProfileWasSaved() {
+    serverProfileNotConfigured = false
+    lastTelemetrySyncAt = nil
+    telemetryThrottle = TelemetryThrottle()
   }
 
   /// Reads one gauge. `NO DATA`/`?` mean the vehicle does not expose that PID, which is not an

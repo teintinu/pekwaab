@@ -29,7 +29,7 @@ ios/
 ├─ PekwaabClient/               Swift Package: models, API client, offline store, retry queue, OBD-II
 │  ├─ Package.swift
 │  ├─ Sources/PekwaabClient/
-│  │  └─ OBD2/                  transport seam, ELM327 parser/client, CoreBluetooth link
+│  │  └─ OBD2/                  transport seam, ELM327 parser/client, CoreBluetooth link, telemetry throttle
 │  └─ Tests/PekwaabClientTests/
 ├─ App/                         SwiftUI app + CarPlay
 │  ├─ PekwaabApp.swift
@@ -63,9 +63,10 @@ swift test
 
 `swift test` covers hazard/model decoding, `Idempotency-Key` request headers, bounding-box query
 formatting, route/place/traffic/charging decoding, route thinning, route-snapshot persistence, the
-offline JSON store, retry backoff, the five-attempt upload limit and the OBD-II parser/client (echo,
+offline JSON store, retry backoff, the five-attempt upload limit, the OBD-II parser/client (echo,
 `SEARCHING...`, `NO DATA`, `?`, multi-line frames, PIDs, DTCs, command deadlines and serialized
-commands) — 80 tests.
+commands), the `TelemetryThrottle` send policy and `POST /v1/obd2/telemetry` request encoding and
+404 handling — 95 tests.
 
 If SwiftPM is run inside a restricted sandbox that blocks its own nested sandbox or module cache,
 prefix the command with `--disable-sandbox` and point caches inside the checkout:
@@ -131,6 +132,7 @@ API usage:
 | Traffic annotations | `GET /v1/traffic?bbox=minLon,minLat,maxLon,maxLat` |
 | Energy, SoC after | `POST /v1/trips/estimate` with the thinned route |
 | Charging stops | `POST /v1/charging/plan` with the thinned route |
+| OBD-II telemetry | `POST /v1/obd2/telemetry` with `soc_percent` (+ speed/RPM/voltage) |
 
 The energy formula is not reimplemented in Swift. The app displays only the API answer; when the API is
 unreachable the last persisted estimate is shown with a **Cached** badge and its timestamp.
@@ -227,9 +229,10 @@ The **OBD-II** tab talks to an ELM327-class Bluetooth LE adapter and shows live 
 - **Command layer.** `Elm327Client` is an actor: `connect()` opens the link and sends `ATZ`, `ATE0`,
   `ATL0`, `ATSP0`. Every command has a 2-second deadline and commands are serialized, so the 1-second
   gauge poll and a DTC read can never overlap on the UART.
-- **Live values.** Speed (`010D`), RPM (`010C`), fuel level (`012F`), coolant (`0105`) and voltage
-  (standard `0142`, or the adapter's `ATRV` when the vehicle answers `NO DATA`). A dash means the
-  vehicle does not expose that PID.
+- **Live values.** Speed (`010D`), RPM (`010C`), fuel level (`012F`), coolant (`0105`), voltage
+  (standard `0142`, or the adapter's `ATRV` when the vehicle answers `NO DATA`) and high-voltage
+  battery state of charge (`015B`, `A * 100 / 255`). A dash means the vehicle does not expose that
+  PID; state of charge is best-effort because many EVs need manufacturer-specific PIDs.
 - **Diagnostics.** **Read stored trouble codes** sends mode `03` and lists codes such as `P0133`.
   The parser also normalizes echo, `SEARCHING...`, `NO DATA`, `?`, lowercase/compact hex, a stray
   `>` prompt and numbered multi-frame lines.
@@ -237,7 +240,30 @@ The **OBD-II** tab talks to an ELM327-class Bluetooth LE adapter and shows live 
   background Bluetooth mode: telemetry runs only while the app is open.
 - **Tests.** The transport seam (`OBD2Transport`) is implemented by an in-memory fake in
   `Tests/PekwaabClientTests/OBD2Tests.swift`, so the parser and serialization are verified without
-  Bluetooth hardware (`swift test`).
+  Bluetooth hardware (`swift test`). The throttle and the telemetry request/response are covered in
+  `Tests/PekwaabClientTests/TelemetryTests.swift` with a mocked `URLSession`.
+
+### Server-side profile sync
+
+When a state of charge is available, `OBD2State` sends `POST /v1/obd2/telemetry` with `soc_percent`
+and, when read, `speed_kmh`, `rpm` and `voltage`. The call is fire-and-forget: it runs in its own task,
+never blocks the 1-second gauge poll, and a failure is ignored so a slow or unreachable backend cannot
+disturb the gauges. A successful response is the updated profile, which is also written to the
+Vehicle tab and the offline `vehicle.json` cache.
+
+`TelemetryThrottle` is a pure value type with the clock passed to `shouldSend(socPercent:at:)`:
+
+- a sample without a state of charge is **never** sent;
+- the first state of charge is sent immediately;
+- afterwards a sample is sent at most once every 30 seconds, unless the state of charge moved by at
+  least one percentage point since the last send, which is sent immediately;
+- the decision is recorded before the request, so a failed upload stays throttled instead of retrying
+  on every poll.
+
+The telemetry card shows **SoC synced 12:34** after a successful update. A `404` means the server has
+no vehicle profile: it shows **server profile not configured** and stops telemetry requests until the
+app restarts or the Vehicle tab saves a profile, at which point the next sample is allowed again.
+Nothing is queued while offline.
 
 ### iOS caveat: BLE only, classic SPP needs MFi
 
@@ -292,7 +318,8 @@ queued count and "Offline — cached".
 5. **CarPlay:** start/stop, report pothole, live trip status, planned route summary and cached route
    when offline.
 6. **OBD-II:** Bluetooth LE adapter scan/connect, saved-adapter reconnect, live speed/RPM/fuel/
-   coolant/voltage and stored DTCs, with an explicit BLE-only caveat.
+   coolant/voltage/SoC and stored DTCs, with throttled server-side profile sync and an explicit
+   BLE-only caveat.
 7. **Settings:** backend URL, connection test, queue retry/discard, offline cache and CarPlay notes.
 
 ## Known limitations / not verified here
@@ -301,7 +328,8 @@ queued count and "Offline — cached".
 - **Backend integration** could not be exercised in this environment because no service was listening
   on `127.0.0.1:8080`; the client was verified with unit tests and mocked `URLSession` responses.
   The API contract used is `docs/API.md` plus the current axum service's idempotency handling and its
-  `soc_after_percent` estimate field.
+  `soc_after_percent` estimate field. The OBD-II telemetry request/404 path is covered with mocked
+  responses only; no live adapter or server was available.
 - **Simulator runtime** was not installed in this environment, so the app was built for
   `generic/platform=iOS Simulator`, not launched. No UI screenshot or live location test is
   available; the MapKit view, place search and traffic annotations are compile-verified only.
@@ -333,12 +361,17 @@ queued count and "Offline — cached".
   reports do work offline).
 - **No app icon or launch artwork** is included. SF Symbols are used throughout; add an AppIcon
   asset (unpaid/original artwork) before distribution.
-- **OBD-II hardware was not available here.** The package parser/client is covered by the fake
-  transport, and the app builds for the Simulator, but no real adapter or vehicle was exercised.
-  The Simulator has no Bluetooth radio.
-- **OBD-II protocol coverage** is the standard emissions set above. Manufacturer-specific PIDs
-  (including EV state of charge) are not implemented, and mode `03` layout is disambiguated by the
-  response length; unusual adapters that pad or reshape DTC frames may need a client tweak.
+- **OBD-II hardware was not available here.** The package parser/client and telemetry policy are
+  covered by the fake transport and mocked HTTP responses, and the app builds for the Simulator, but
+  no real adapter, vehicle or backend was exercised. The Simulator has no Bluetooth radio.
+- **OBD-II protocol coverage** is the standard emissions set above. State of charge is attempted with
+  the standard mode `01` PID `5B`, which many EVs do not answer; manufacturer-specific PIDs (mode
+  `22`, CAN frames) are not implemented, and mode `03` layout is disambiguated by the response
+  length; unusual adapters that pad or reshape DTC frames may need a client tweak.
+- **OBD-II telemetry is not queued offline.** Samples are fire-and-forget and only sent while the
+  adapter is connected and the app is open. A failed upload is ignored and the next throttled sample
+  tries again. The "profile not configured" stop from a `404` is in memory only, so restarting the
+  app makes one more attempt, as documented above.
 - **No background BLE mode** is enabled. Connecting, polling and reconnecting stop when the app is
   suspended; background CoreBluetooth would need `UIBackgroundModes` (`bluetooth-central`) and a
   state-restoration identifier.

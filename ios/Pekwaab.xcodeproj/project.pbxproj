@@ -36,6 +36,7 @@
 		E9F07AFE09B114D69AFD01CE /* Elm327Client.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE4682628811749AD436DC6A /* Elm327Client.swift */; };
 		ED6E91CAA9B4D935598C3054 /* PekwaabClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83089F5050148C34C766A4FB /* PekwaabClient.swift */; };
 		EF4263253338A22A0AFA0C40 /* Presentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DB3C43D9E0EABEE2B6E147D /* Presentation.swift */; };
+		F188E03A449A2A69B0DB80FC /* Telemetry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FAAF991EF2ED8340D86317D /* Telemetry.swift */; };
 		F3054222A021A0A6B65EFA41 /* PekwaabClient.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = EBB5164413BADD03E9F3C839 /* PekwaabClient.framework */; };
 /* End PBXBuildFile section */
 
@@ -74,6 +75,7 @@
 		469E27674C9DE1993D1B924B /* NetworkMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkMonitor.swift; sourceTree = "<group>"; };
 		4F975EC9100FBBDAE10E651D /* PekwaabApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PekwaabApp.swift; sourceTree = "<group>"; };
 		5E062CD2835A7F57A9A6D8D1 /* PekwaabModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PekwaabModels.swift; sourceTree = "<group>"; };
+		5FAAF991EF2ED8340D86317D /* Telemetry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Telemetry.swift; sourceTree = "<group>"; };
 		670EC8DA7B4AC91B44F1FC35 /* RouteModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteModels.swift; sourceTree = "<group>"; };
 		707B054778B053A3392BC0C5 /* OBD2View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OBD2View.swift; sourceTree = "<group>"; };
 		7CB1B074D5D8613E167D14BC /* RouteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteView.swift; sourceTree = "<group>"; };
@@ -172,6 +174,7 @@
 				CE4682628811749AD436DC6A /* Elm327Client.swift */,
 				F6E2060A00F1A732C0879785 /* Elm327Response.swift */,
 				92BF51249ED3B75E5E6027C2 /* OBD2Transport.swift */,
+				5FAAF991EF2ED8340D86317D /* Telemetry.swift */,
 			);
 			path = OBD2;
 			sourceTree = "<group>";
@@ -322,6 +325,7 @@
 				01EAFCBA9A314102821CC780 /* PekwaabModels.swift in Sources */,
 				16309D31795B9B415B6EBDF9 /* RouteCache.swift in Sources */,
 				A22414083F6A75253B11E5F2 /* RouteModels.swift in Sources */,
+				F188E03A449A2A69B0DB80FC /* Telemetry.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

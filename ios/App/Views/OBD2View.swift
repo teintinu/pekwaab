@@ -196,6 +196,16 @@ struct OBD2View: View {
         }
       }
 
+      if obd2.serverProfileNotConfigured {
+        Label("server profile not configured", systemImage: "exclamationmark.icloud")
+          .font(.caption2)
+          .foregroundStyle(.secondary)
+      } else if let synced = obd2.lastTelemetrySyncAt {
+        Label("SoC synced \(PekwaabFormat.time(synced))", systemImage: "checkmark.icloud")
+          .font(.caption2)
+          .foregroundStyle(.secondary)
+      }
+
       LazyVGrid(
         columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)],
         spacing: 12
@@ -224,6 +234,11 @@ struct OBD2View: View {
           icon: "bolt.car.fill",
           title: "Battery",
           value: format(obd2.voltage, "%.1f V")
+        )
+        MetricCard(
+          icon: "battery.75",
+          title: "Battery SoC",
+          value: format(obd2.batterySocPercent, "%.0f %%")
         )
         MetricCard(
           icon: "car.fill",

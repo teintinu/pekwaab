@@ -115,6 +115,20 @@ public struct PekwaabClient: Sendable {
     return try decode(VehicleProfile.self, from: data)
   }
 
+  /// Applies an OBD-II sample to the stored vehicle profile with `POST /v1/obd2/telemetry`.
+  ///
+  /// The service applies the state of charge and returns the updated profile. It answers `404`
+  /// when no profile is configured yet, which is reported as `nil`: callers must stop trying until
+  /// a profile is saved (an app restart clears their in-memory stop).
+  public func applyTelemetry(_ telemetry: OBD2Telemetry) async throws -> VehicleProfile? {
+    let body = try encode(telemetry)
+    let request = try makeRequest(path: "/v1/obd2/telemetry", method: "POST", body: body)
+    guard let data = try await data(for: request, allowNotFound: true) else {
+      return nil
+    }
+    return try decode(VehicleProfile.self, from: data)
+  }
+
   public func estimate(points: [TripPoint]) async throws -> TripEstimate {
     let body = try encode(TripEstimateRequest(points: points))
     let request = try makeRequest(path: "/v1/trips/estimate", method: "POST", body: body)
