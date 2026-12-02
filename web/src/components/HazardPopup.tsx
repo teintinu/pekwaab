@@ -1,16 +1,20 @@
 import type { Hazard, HazardVote } from '../api';
-import { formatPercent, formatRelativeTime } from '../format';
+import type { Formatters } from '../format';
 import { HAZARD_META } from '../hazards';
+import type { Translate } from '../i18n/en';
 import { Button } from './ui';
 
 interface HazardPopupProps {
   hazard: Hazard;
   onVote: (id: string, vote: HazardVote) => void;
+  t: Translate;
+  format: Formatters;
 }
 
-export function HazardPopup({ hazard, onVote }: HazardPopupProps) {
+export function HazardPopup({ hazard, onVote, t, format }: HazardPopupProps) {
   const meta = HAZARD_META[hazard.kind];
   const Icon = meta.Icon;
+  const kindLabel = t(meta.labelKey);
 
   return (
     <div className="w-[218px] space-y-2.5">
@@ -23,17 +27,22 @@ export function HazardPopup({ hazard, onVote }: HazardPopupProps) {
         </span>
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-50">
-            {meta.label}
+            {kindLabel}
           </p>
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            {formatRelativeTime(hazard.reported_at_ms)} ·{' '}
-            {formatPercent(hazard.confidence)} confidence
+            {t('hazardPopup.meta', {
+              time: format.relativeTime(hazard.reported_at_ms),
+              confidence: format.percent(hazard.confidence),
+            })}
           </p>
         </div>
       </div>
 
       <p className="text-xs text-slate-600 dark:text-slate-300">
-        {hazard.confirmations} still there · {hazard.denials} not there
+        {t('hazardPopup.votes', {
+          still: hazard.confirmations,
+          denied: hazard.denials,
+        })}
       </p>
 
       <div className="flex gap-1.5">
@@ -42,18 +51,18 @@ export function HazardPopup({ hazard, onVote }: HazardPopupProps) {
           variant="primary"
           className="flex-1"
           onClick={() => onVote(hazard.id, 'confirm')}
-          aria-label={`Confirm this ${meta.label.toLowerCase()} is still there`}
+          aria-label={t('hazardPopup.confirmAria', { kind: kindLabel })}
         >
-          Still there
+          {t('hazardPopup.stillThere')}
         </Button>
         <Button
           size="sm"
           variant="secondary"
           className="flex-1"
           onClick={() => onVote(hazard.id, 'deny')}
-          aria-label={`Report this ${meta.label.toLowerCase()} is not there`}
+          aria-label={t('hazardPopup.denyAria', { kind: kindLabel })}
         >
-          Not there
+          {t('hazardPopup.notThere')}
         </Button>
       </div>
     </div>

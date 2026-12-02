@@ -1,4 +1,5 @@
 import { CircleAlert, CircleCheck, X } from 'lucide-react';
+import { useI18n } from '../i18n/useI18n';
 
 export type ToastTone = 'success' | 'error';
 
@@ -16,6 +17,7 @@ const TONE_CLASSES: Record<ToastTone, string> = {
 };
 
 export function Toast({ message, tone, onDismiss }: ToastProps) {
+  const { t } = useI18n();
   const Icon = tone === 'error' ? CircleAlert : CircleCheck;
 
   return (
@@ -28,7 +30,7 @@ export function Toast({ message, tone, onDismiss }: ToastProps) {
       <button
         type="button"
         onClick={onDismiss}
-        aria-label="Dismiss notification"
+        aria-label={t('toast.dismiss')}
         className="rounded-md p-0.5 transition hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current dark:hover:bg-white/10"
       >
         <X className="size-4" aria-hidden="true" />

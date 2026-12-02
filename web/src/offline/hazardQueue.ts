@@ -1,5 +1,6 @@
 import type { HazardKind } from '../api';
 import { isHazardKind } from '../hazards';
+import { UiError } from '../i18n/errors';
 
 export interface PendingHazardReport {
   idempotencyKey: string;
@@ -28,7 +29,7 @@ function openDatabase(): Promise<IDBDatabase> {
   databasePromise = new Promise<IDBDatabase>((resolve, reject) => {
     if (!('indexedDB' in window)) {
       databasePromise = null;
-      reject(new Error('IndexedDB is not available in this browser.'));
+      reject(new UiError('offlineQueue.unavailable'));
       return;
     }
     const request = window.indexedDB.open(DB_NAME, DB_VERSION);
@@ -41,11 +42,11 @@ function openDatabase(): Promise<IDBDatabase> {
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => {
       databasePromise = null;
-      reject(request.error ?? new Error('Could not open the offline report database.'));
+      reject(request.error ?? new UiError('offlineQueue.openFailed'));
     };
     request.onblocked = () => {
       databasePromise = null;
-      reject(new Error('The offline report database is blocked by another tab.'));
+      reject(new UiError('offlineQueue.blocked'));
     };
   });
   return databasePromise;
@@ -55,7 +56,7 @@ function requestToPromise<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
     request.onerror = () =>
-      reject(request.error ?? new Error('An offline database request failed.'));
+      reject(request.error ?? new UiError('offlineQueue.requestFailed'));
   });
 }
 
@@ -63,9 +64,9 @@ function transactionToPromise(transaction: IDBTransaction): Promise<void> {
   return new Promise((resolve, reject) => {
     transaction.oncomplete = () => resolve();
     transaction.onerror = () =>
-      reject(transaction.error ?? new Error('An offline database transaction failed.'));
+      reject(transaction.error ?? new UiError('offlineQueue.transactionFailed'));
     transaction.onabort = () =>
-      reject(transaction.error ?? new Error('An offline database transaction was aborted.'));
+      reject(transaction.error ?? new UiError('offlineQueue.transactionAborted'));
   });
 }
 

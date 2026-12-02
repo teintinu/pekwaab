@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { errorMessage, listHazards, type Hazard } from '../api';
 import { formatBbox, type Bbox } from '../geo';
+import { useI18n } from '../i18n/useI18n';
 import { cacheHazards, readCachedHazards } from '../offline/hazardCache';
+import { useLatest } from './useLatest';
 
 export type HazardsStatus = 'idle' | 'loading' | 'ready' | 'error';
 export type HazardDataSource = 'live' | 'cached';
@@ -16,6 +18,8 @@ export interface HazardsState {
 }
 
 export function useHazards(bbox: Bbox | null, online: boolean): HazardsState {
+  const { t } = useI18n();
+  const tRef = useLatest(t);
   const [hazards, setHazards] = useState<Hazard[]>([]);
   const [status, setStatus] = useState<HazardsStatus>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -45,7 +49,7 @@ export function useHazards(bbox: Bbox | null, online: boolean): HazardsState {
         setSource(null);
         setUpdatedAt(null);
         setStatus('error');
-        setError('You are offline and no hazards have been cached for this area yet.');
+        setError(tRef.current('hazards.offlineNoCache'));
       }
       return () => {
         active = false;
@@ -80,14 +84,14 @@ export function useHazards(bbox: Bbox | null, online: boolean): HazardsState {
           setSource(null);
           setUpdatedAt(null);
         }
-        setError(errorMessage(requestError));
+        setError(errorMessage(requestError, tRef.current));
       });
 
     return () => {
       active = false;
       controller.abort();
     };
-  }, [bboxKey, revision, online]);
+  }, [bboxKey, revision, online, tRef]);
 
   const reload = useCallback(() => setRevision((current) => current + 1), []);
 

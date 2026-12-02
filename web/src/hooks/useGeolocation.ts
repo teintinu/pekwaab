@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { distanceMeters, type LatLon } from '../geo';
+import type { SimpleKey } from '../i18n/en';
+import { useI18n } from '../i18n/useI18n';
+import { useLatest } from './useLatest';
 
 export interface TrackPoint extends LatLon {
   altitudeM: number | null;
@@ -18,10 +21,10 @@ export interface GeolocationTracker {
   stop: () => void;
 }
 
-const GEOLOCATION_ERRORS: Record<number, string> = {
-  1: 'Location permission was denied. Allow location access and try again.',
-  2: 'Your position is currently unavailable. Move to an open area and try again.',
-  3: 'Timed out while waiting for a GPS fix. Still trying…',
+const GEOLOCATION_ERRORS: Record<number, SimpleKey> = {
+  1: 'geo.denied',
+  2: 'geo.unavailable',
+  3: 'geo.timeout',
 };
 
 function resolveSpeedKmh(
@@ -47,6 +50,8 @@ function resolveSpeedKmh(
 }
 
 export function useGeolocation(): GeolocationTracker {
+  const { t } = useI18n();
+  const tRef = useLatest(t);
   const [tracking, setTracking] = useState(false);
   const [points, setPoints] = useState<TrackPoint[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -82,17 +87,20 @@ export function useGeolocation(): GeolocationTracker {
 
   const handleError = useCallback(
     (positionError: GeolocationPositionError) => {
+      const key = GEOLOCATION_ERRORS[positionError.code];
       setError(
-        GEOLOCATION_ERRORS[positionError.code] ??
-          positionError.message ??
-          'Could not read your position.',
+        key !== undefined
+          ? tRef.current(key)
+          : positionError.message !== ''
+            ? positionError.message
+            : tRef.current('geo.readFailed'),
       );
       if (positionError.code === positionError.PERMISSION_DENIED) {
         clearWatch();
         setTracking(false);
       }
     },
-    [clearWatch],
+    [clearWatch, tRef],
   );
 
   const stop = useCallback(() => {
@@ -102,7 +110,7 @@ export function useGeolocation(): GeolocationTracker {
 
   const start = useCallback(() => {
     if (!('geolocation' in navigator)) {
-      setError('Geolocation is not supported by this browser.');
+      setError(tRef.current('geo.unsupported'));
       return;
     }
     if (watchIdRef.current !== null) {
@@ -120,9 +128,9 @@ export function useGeolocation(): GeolocationTracker {
       });
     } catch {
       setTracking(false);
-      setError('Could not start GPS tracking in this browser.');
+      setError(tRef.current('geo.startFailed'));
     }
-  }, [handleError, handlePosition]);
+  }, [handleError, handlePosition, tRef]);
 
   useEffect(() => clearWatch, [clearWatch]);
 

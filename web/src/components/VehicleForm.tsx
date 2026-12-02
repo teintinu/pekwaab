@@ -8,17 +8,19 @@ import {
   type VehicleKind,
   type VehicleProfile,
 } from '../api';
-import { formatClockTime } from '../format';
+import { useI18n } from '../i18n/useI18n';
 import {
   loadCachedVehicleProfile,
   saveCachedVehicleProfile,
 } from '../offline/vehicleCache';
+import type { SimpleKey } from '../i18n/en';
+import { useLatest } from '../hooks/useLatest';
 import { Button, FIELD_CLASS, Panel } from './ui';
 
-const VEHICLE_KINDS: readonly { value: VehicleKind; label: string }[] = [
-  { value: 'electric', label: 'Electric' },
-  { value: 'combustion', label: 'Combustion' },
-  { value: 'hybrid', label: 'Hybrid' },
+const VEHICLE_KINDS: readonly { value: VehicleKind; labelKey: SimpleKey }[] = [
+  { value: 'electric', labelKey: 'vehicle.kind.electric' },
+  { value: 'combustion', labelKey: 'vehicle.kind.combustion' },
+  { value: 'hybrid', labelKey: 'vehicle.kind.hybrid' },
 ];
 
 type NumericField =
@@ -32,29 +34,33 @@ type NumericField =
 
 interface NumberFieldDefinition {
   name: NumericField;
-  label: string;
-  unit: string;
+  labelKey: SimpleKey;
+  unitKey: SimpleKey;
   max?: number;
-  maxError?: string;
+  maxErrorKey?: SimpleKey;
 }
 
 const NUMBER_FIELD_DEFINITIONS: readonly NumberFieldDefinition[] = [
-  { name: 'battery_kwh_usable', label: 'Usable battery', unit: 'kWh' },
+  { name: 'battery_kwh_usable', labelKey: 'vehicle.field.battery', unitKey: 'unit.kwh' },
   {
     name: 'reference_consumption_wh_per_km',
-    label: 'Reference consumption',
-    unit: 'Wh/km',
+    labelKey: 'vehicle.field.referenceConsumption',
+    unitKey: 'unit.whPerKm',
   },
-  { name: 'fuel_l_per_100km', label: 'Fuel consumption', unit: 'L/100 km' },
-  { name: 'tank_liters', label: 'Tank capacity', unit: 'L' },
-  { name: 'mass_kg', label: 'Mass', unit: 'kg' },
-  { name: 'drag_area', label: 'Drag area', unit: 'm²' },
+  {
+    name: 'fuel_l_per_100km',
+    labelKey: 'vehicle.field.fuelConsumption',
+    unitKey: 'unit.litersPer100Km',
+  },
+  { name: 'tank_liters', labelKey: 'vehicle.field.tank', unitKey: 'unit.liters' },
+  { name: 'mass_kg', labelKey: 'vehicle.field.mass', unitKey: 'unit.kg' },
+  { name: 'drag_area', labelKey: 'vehicle.field.dragArea', unitKey: 'unit.squareMeters' },
   {
     name: 'battery_soc_percent',
-    label: 'State of charge',
-    unit: '%',
+    labelKey: 'vehicle.field.soc',
+    unitKey: 'unit.percent',
     max: 100,
-    maxError: 'State of charge must be between 0 and 100.',
+    maxErrorKey: 'vehicle.error.socRange',
   },
 ];
 
@@ -125,7 +131,10 @@ function toProfile(values: FormValues): VehicleProfile {
   };
 }
 
-function validateNumbers(numbers: NumericValues): FormErrors {
+function validateNumbers(
+  numbers: NumericValues,
+  t: (key: SimpleKey, params?: Record<string, string | number>) => string,
+): FormErrors {
   const errors: FormErrors = {};
   for (const field of NUMBER_FIELD_DEFINITIONS) {
     const raw = numbers[field.name].trim();
@@ -134,11 +143,14 @@ function validateNumbers(numbers: NumericValues): FormErrors {
     }
     const value = Number(raw);
     if (!Number.isFinite(value)) {
-      errors[field.name] = 'Enter a valid number.';
+      errors[field.name] = t('vehicle.error.number');
     } else if (value < 0) {
-      errors[field.name] = 'Value cannot be negative.';
+      errors[field.name] = t('vehicle.error.negative');
     } else if (field.max !== undefined && value > field.max) {
-      errors[field.name] = field.maxError ?? `Value must be at most ${field.max}.`;
+      errors[field.name] =
+        field.maxErrorKey !== undefined
+          ? t(field.maxErrorKey)
+          : t('vehicle.error.max', { max: field.max });
     }
   }
   return errors;
@@ -153,6 +165,9 @@ interface VehicleFormProps {
 }
 
 export function VehicleForm({ online }: VehicleFormProps) {
+  const { t, format } = useI18n();
+  const tRef = useLatest(t);
+  const formatRef = useLatest(format);
   const [form, setForm] = useState<FormValues>(emptyForm);
   const [touched, setTouched] = useState<Partial<Record<NumericField, boolean>>>({});
   const [loading, setLoading] = useState(true);
@@ -160,75 +175,84 @@ export function VehicleForm({ online }: VehicleFormProps) {
   const [profileExists, setProfileExists] = useState(false);
   const [message, setMessage] = useState<FormMessage | null>(null);
 
-  const errors = validateNumbers(form.numbers);
+  const errors = validateNumbers(form.numbers, t);
 
-  const load = useCallback(async (signal?: AbortSignal) => {
-    setLoading(true);
-    setMessage(null);
-    setTouched({});
-    if (!online) {
-      const cached = loadCachedVehicleProfile();
-      if (cached !== null) {
-        setForm(profileToForm(cached.profile));
-        setProfileExists(true);
-        setMessage({
-          tone: 'warning',
-          text: `Offline — using the profile saved on this device at ${formatClockTime(cached.savedAt)}.`,
-        });
-      } else {
-        setForm(emptyForm());
-        setProfileExists(false);
-        setMessage({
-          tone: 'warning',
-          text: 'Offline — no vehicle profile is saved on this device yet.',
-        });
-      }
-      setLoading(false);
-      return;
-    }
-    try {
-      const profile = await getVehicle(signal);
-      if (signal?.aborted) {
-        return;
-      }
-      if (profile !== null) {
-        setForm(profileToForm(profile));
-        setProfileExists(true);
-        saveCachedVehicleProfile(profile);
-      } else {
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      setLoading(true);
+      setMessage(null);
+      setTouched({});
+      if (!online) {
         const cached = loadCachedVehicleProfile();
         if (cached !== null) {
           setForm(profileToForm(cached.profile));
           setProfileExists(true);
           setMessage({
             tone: 'warning',
-            text: `The API has no saved profile. Showing the profile stored on this device at ${formatClockTime(cached.savedAt)}. Save to upload it.`,
+            text: tRef.current('vehicle.offlineCached', {
+              time: formatRef.current.clockTime(cached.savedAt),
+            }),
           });
         } else {
           setForm(emptyForm());
           setProfileExists(false);
-        }
-      }
-    } catch (requestError) {
-      if (!signal?.aborted) {
-        const cached = loadCachedVehicleProfile();
-        if (isRetryableApiError(requestError) && cached !== null) {
-          setForm(profileToForm(cached.profile));
-          setProfileExists(true);
           setMessage({
             tone: 'warning',
-            text: `API unreachable — using the profile saved on this device at ${formatClockTime(cached.savedAt)}.`,
+            text: tRef.current('vehicle.offlineNoProfile'),
           });
+        }
+        setLoading(false);
+        return;
+      }
+      try {
+        const profile = await getVehicle(signal);
+        if (signal?.aborted) {
+          return;
+        }
+        if (profile !== null) {
+          setForm(profileToForm(profile));
+          setProfileExists(true);
+          saveCachedVehicleProfile(profile);
         } else {
-          setMessage({ tone: 'error', text: errorMessage(requestError) });
+          const cached = loadCachedVehicleProfile();
+          if (cached !== null) {
+            setForm(profileToForm(cached.profile));
+            setProfileExists(true);
+            setMessage({
+              tone: 'warning',
+              text: tRef.current('vehicle.apiEmptyCached', {
+                time: formatRef.current.clockTime(cached.savedAt),
+              }),
+            });
+          } else {
+            setForm(emptyForm());
+            setProfileExists(false);
+          }
+        }
+      } catch (requestError) {
+        if (!signal?.aborted) {
+          const cached = loadCachedVehicleProfile();
+          if (isRetryableApiError(requestError) && cached !== null) {
+            setForm(profileToForm(cached.profile));
+            setProfileExists(true);
+            setMessage({
+              tone: 'warning',
+              text: tRef.current('vehicle.apiUnreachableCached', {
+                time: formatRef.current.clockTime(cached.savedAt),
+              }),
+            });
+          } else {
+            setMessage({ tone: 'error', text: errorMessage(requestError, tRef.current) });
+          }
+        }
+      } finally {
+        if (!signal?.aborted) {
+          setLoading(false);
         }
       }
-    } finally {
-      if (!signal?.aborted) {
-        setLoading(false);
-      }
-    }
-  }, [online]);
+    },
+    [online, formatRef, tRef],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -267,7 +291,7 @@ export function VehicleForm({ online }: VehicleFormProps) {
       setTouched({});
       setMessage({
         tone: 'warning',
-        text: 'Saved on this device. Reconnect and save again to upload it to the API.',
+        text: t('vehicle.savedOnDevice'),
       });
       return;
     }
@@ -282,7 +306,7 @@ export function VehicleForm({ online }: VehicleFormProps) {
       }
       setProfileExists(true);
       setTouched({});
-      setMessage({ tone: 'success', text: 'Vehicle profile saved.' });
+      setMessage({ tone: 'success', text: t('vehicle.saved') });
     } catch (requestError) {
       if (isRetryableApiError(requestError)) {
         saveCachedVehicleProfile(profile);
@@ -290,10 +314,10 @@ export function VehicleForm({ online }: VehicleFormProps) {
         setTouched({});
         setMessage({
           tone: 'warning',
-          text: 'The API is unreachable. Saved on this device only; save again when online to upload it.',
+          text: t('vehicle.savedOfflineAfterError'),
         });
       } else {
-        setMessage({ tone: 'error', text: errorMessage(requestError) });
+        setMessage({ tone: 'error', text: errorMessage(requestError, t) });
       }
     } finally {
       setSaving(false);
@@ -303,14 +327,14 @@ export function VehicleForm({ online }: VehicleFormProps) {
   const disabled = loading || saving;
 
   return (
-    <Panel title="Vehicle profile" icon={Car}>
+    <Panel title={t('vehicle.panel')} icon={Car}>
       <form onSubmit={handleSubmit} noValidate className="space-y-3">
         <div className="space-y-1">
           <label
             htmlFor="vehicle-kind"
             className="text-xs font-medium text-slate-600 dark:text-slate-300"
           >
-            Vehicle kind
+            {t('vehicle.kindLabel')}
           </label>
           <select
             id="vehicle-kind"
@@ -321,7 +345,7 @@ export function VehicleForm({ online }: VehicleFormProps) {
           >
             {VEHICLE_KINDS.map((kind) => (
               <option key={kind.value} value={kind.value}>
-                {kind.label}
+                {t(kind.labelKey)}
               </option>
             ))}
           </select>
@@ -337,9 +361,9 @@ export function VehicleForm({ online }: VehicleFormProps) {
                   htmlFor={inputId}
                   className="flex items-baseline justify-between gap-1 text-[11px] font-medium text-slate-600 dark:text-slate-300"
                 >
-                  <span>{field.label}</span>
+                  <span>{t(field.labelKey)}</span>
                   <span className="shrink-0 text-[10px] font-normal text-slate-400 dark:text-slate-500">
-                    {field.unit}
+                    {t(field.unitKey)}
                   </span>
                 </label>
                 <input
@@ -375,12 +399,12 @@ export function VehicleForm({ online }: VehicleFormProps) {
 
         <p className="text-[11px] leading-snug text-slate-500 dark:text-slate-400">
           {loading
-            ? 'Loading the saved profile…'
+            ? t('vehicle.loadingHint')
             : !online
-              ? 'Offline — changes are stored on this device only.'
+              ? t('vehicle.offlineHint')
               : profileExists
-                ? 'Leave fields empty when they do not apply to this vehicle.'
-                : 'No vehicle profile saved yet. Fill in the fields and save.'}
+                ? t('vehicle.filledHint')
+                : t('vehicle.emptyHint')}
         </p>
 
         {message !== null && (
@@ -403,14 +427,14 @@ export function VehicleForm({ online }: VehicleFormProps) {
             className="flex-1"
             onClick={() => void load()}
             disabled={disabled}
-            aria-label="Reload vehicle profile from the API"
+            aria-label={t('vehicle.reloadAria')}
           >
             {loading ? (
               <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
             ) : (
               <RefreshCw className="size-4" aria-hidden="true" />
             )}
-            Reload
+            {t('vehicle.reload')}
           </Button>
           <Button type="submit" variant="primary" className="flex-1" disabled={disabled}>
             {saving ? (
@@ -418,7 +442,7 @@ export function VehicleForm({ online }: VehicleFormProps) {
             ) : (
               <Save className="size-4" aria-hidden="true" />
             )}
-            {saving ? 'Saving…' : 'Save profile'}
+            {saving ? t('vehicle.saving') : t('vehicle.save')}
           </Button>
         </div>
       </form>

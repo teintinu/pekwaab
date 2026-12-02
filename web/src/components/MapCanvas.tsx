@@ -2,10 +2,20 @@ import L from 'leaflet';
 import { Crosshair } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import type { Hazard, HazardKind, HazardVote, Route, TrafficIncident } from '../api';
+import type {
+  Hazard,
+  HazardKind,
+  HazardVote,
+  Route,
+  TrafficIncident,
+  TrafficKind,
+} from '../api';
 import { boundsToBbox, type Bbox, type LatLon } from '../geo';
 import { HAZARD_META } from '../hazards';
 import type { TrackPoint } from '../hooks/useGeolocation';
+import { useLatest } from '../hooks/useLatest';
+import type { SimpleKey } from '../i18n/en';
+import { useI18n } from '../i18n/useI18n';
 import { HazardPopup } from './HazardPopup';
 
 const TILE_URL =
@@ -15,6 +25,16 @@ const DEFAULT_CENTER: L.LatLngTuple = [-23.5505, -46.6333];
 const DEFAULT_ZOOM = 13;
 const FIRST_FIX_ZOOM = 16;
 const RECENTER_ZOOM = 16;
+const ATTRIBUTION_PREFIX =
+  '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
+const TRAFFIC_KIND_KEYS: Record<TrafficKind, SimpleKey> = {
+  jam: 'traffic.kind.jam',
+  accident: 'hazard.kind.accident',
+  construction: 'hazard.kind.construction',
+  road_closure: 'hazard.kind.road_closure',
+  hazard: 'hazard.kind.hazard',
+  weather: 'traffic.kind.weather',
+};
 
 function hazardIcon(kind: HazardKind): L.DivIcon {
   return L.divIcon({
@@ -62,10 +82,13 @@ export function MapCanvas({
   onMapClick,
   onVote,
 }: MapCanvasProps) {
+  const { t, format } = useI18n();
+  const tRef = useLatest(t);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const handlersRef = useRef({ onBoundsChange, onMapClick });
   const voteRef = useRef(onVote);
+  const attributionRef = useRef('');
 
   useEffect(() => {
     handlersRef.current = { onBoundsChange, onMapClick };
@@ -87,16 +110,25 @@ export function MapCanvas({
       worldCopyJump: true,
     });
     mapRef.current = map;
-    map
-      .getContainer()
-      .setAttribute('aria-label', 'Map of your trip and reported road hazards');
+    map.getContainer().setAttribute('aria-label', tRef.current('map.ariaLabel'));
 
-    L.tileLayer(TILE_URL, {
-      maxZoom: 19,
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors',
+    const attribution = `${ATTRIBUTION_PREFIX} ${tRef.current('map.attribution')}`;
+    attributionRef.current = attribution;
+    L.tileLayer(TILE_URL, { maxZoom: 19, attribution }).addTo(map);
+    L.control.zoom({
+      position: 'topright',
+      zoomInTitle: tRef.current('map.zoomIn'),
+      zoomOutTitle: tRef.current('map.zoomOut'),
     }).addTo(map);
-    L.control.zoom({ position: 'topright' }).addTo(map);
+
+    map.on('popupopen', (event: L.PopupEvent) => {
+      const button = event.popup
+        .getElement()
+        ?.querySelector<HTMLElement>('.leaflet-popup-close-button');
+      const label = tRef.current('map.closePopup');
+      button?.setAttribute('aria-label', label);
+      button?.setAttribute('title', label);
+    });
 
     const emitBounds = () => {
       handlersRef.current.onBoundsChange(boundsToBbox(map.getBounds()));
@@ -118,7 +150,42 @@ export function MapCanvas({
       map.remove();
       mapRef.current = null;
     };
-  }, []);
+  }, [tRef]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (map === null) {
+      return;
+    }
+    const container = map.getContainer();
+    container.setAttribute('aria-label', t('map.ariaLabel'));
+
+    const zoomIn = container.querySelector<HTMLAnchorElement>('.leaflet-control-zoom-in');
+    const zoomOut = container.querySelector<HTMLAnchorElement>('.leaflet-control-zoom-out');
+    if (zoomIn !== null) {
+      zoomIn.title = t('map.zoomIn');
+      zoomIn.setAttribute('aria-label', t('map.zoomIn'));
+    }
+    if (zoomOut !== null) {
+      zoomOut.title = t('map.zoomOut');
+      zoomOut.setAttribute('aria-label', t('map.zoomOut'));
+    }
+
+    const closeButton = container.querySelector<HTMLElement>(
+      '.leaflet-popup-close-button',
+    );
+    if (closeButton !== null) {
+      closeButton.setAttribute('aria-label', t('map.closePopup'));
+      closeButton.setAttribute('title', t('map.closePopup'));
+    }
+
+    const attribution = `${ATTRIBUTION_PREFIX} ${t('map.attribution')}`;
+    if (attributionRef.current !== attribution) {
+      map.attributionControl.removeAttribution(attributionRef.current);
+      map.attributionControl.addAttribution(attribution);
+      attributionRef.current = attribution;
+    }
+  }, [t]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -130,11 +197,12 @@ export function MapCanvas({
 
     for (const hazard of hazards) {
       const meta = HAZARD_META[hazard.kind];
+      const markerLabel = t('map.hazardMarker', { kind: t(meta.labelKey) });
       const marker = L.marker([hazard.lat, hazard.lon], {
         icon: hazardIcon(hazard.kind),
         keyboard: true,
-        title: `${meta.label} hazard`,
-        alt: `${meta.label} hazard`,
+        title: markerLabel,
+        alt: markerLabel,
         bubblingMouseEvents: false,
       });
       const content = document.createElement('div');
@@ -153,6 +221,8 @@ export function MapCanvas({
           <HazardPopup
             hazard={hazard}
             onVote={(id, vote) => voteRef.current(id, vote)}
+            t={t}
+            format={format}
           />,
         );
       });
@@ -173,7 +243,7 @@ export function MapCanvas({
       roots.clear();
       layer.remove();
     };
-  }, [hazards]);
+  }, [hazards, t, format]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -184,9 +254,11 @@ export function MapCanvas({
     for (const incident of traffic) {
       const color =
         incident.severity >= 3 ? '#dc2626' : incident.severity === 2 ? '#f97316' : '#eab308';
-      const label = incident.kind.replace('_', ' ');
+      const label = t(TRAFFIC_KIND_KEYS[incident.kind]);
       const delay =
-        incident.delay_s === null ? '' : `<br/>+${Math.round(incident.delay_s / 60)} min`;
+        incident.delay_s === null
+          ? ''
+          : `<br/>+${format.minutes(incident.delay_s / 60)}`;
       L.circleMarker([incident.lat, incident.lon], {
         radius: 8,
         color,
@@ -200,7 +272,7 @@ export function MapCanvas({
     return () => {
       layer.remove();
     };
-  }, [traffic]);
+  }, [traffic, t, format]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -359,8 +431,8 @@ export function MapCanvas({
         type="button"
         onClick={handleRecenter}
         disabled={latest === null}
-        aria-label="Recenter map on my position"
-        title="Recenter on my position"
+        aria-label={t('map.recenterAria')}
+        title={t('map.recenter')}
         className="absolute bottom-6 left-3 z-[900] grid size-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-md transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
       >
         <Crosshair className="size-5" aria-hidden="true" />

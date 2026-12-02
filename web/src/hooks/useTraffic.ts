@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { errorMessage, listTraffic, type TrafficIncident } from '../api';
 import { formatBbox, type Bbox } from '../geo';
+import { useI18n } from '../i18n/useI18n';
 import { cacheTraffic, readCachedTraffic } from '../offline/trafficCache';
+import { useLatest } from './useLatest';
 
 export type TrafficStatus = 'idle' | 'loading' | 'ready' | 'error';
 export type TrafficSource = 'live' | 'cached';
@@ -16,6 +18,8 @@ export interface TrafficState {
 
 /** Traffic for the visible area, falling back to the last cached snapshot offline. */
 export function useTraffic(bbox: Bbox | null, online: boolean): TrafficState {
+  const { t } = useI18n();
+  const tRef = useLatest(t);
   const [incidents, setIncidents] = useState<TrafficIncident[]>([]);
   const [status, setStatus] = useState<TrafficStatus>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -42,7 +46,7 @@ export function useTraffic(bbox: Bbox | null, online: boolean): TrafficState {
         setSource(null);
         setUpdatedAt(null);
         setStatus('error');
-        setError('Offline and no traffic cached for this area.');
+        setError(tRef.current('traffic.offlineNoCache'));
       }
       return () => {
         active = false;
@@ -76,14 +80,14 @@ export function useTraffic(bbox: Bbox | null, online: boolean): TrafficState {
         } else {
           setStatus('error');
         }
-        setError(errorMessage(requestError));
+        setError(errorMessage(requestError, tRef.current));
       });
 
     return () => {
       active = false;
       controller.abort();
     };
-  }, [bboxKey, online]);
+  }, [bboxKey, online, tRef]);
 
   return { incidents, status, error, source, updatedAt };
 }

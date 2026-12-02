@@ -14,6 +14,7 @@ import { useEffect, useState, type ComponentType } from 'react';
 import { errorMessage, listPlaces, type Place, type PlaceKind } from '../api';
 import type { Bbox } from '../geo';
 import { formatBbox } from '../geo';
+import { useI18n } from '../i18n/useI18n';
 import { Button, Panel } from './ui';
 
 const KIND_ICON: Record<PlaceKind, ComponentType<{ className?: string }>> = {
@@ -34,6 +35,7 @@ interface SearchPanelProps {
 
 /** Debounced place search over the backend; selecting a result centres the map. */
 export function SearchPanel({ bbox, onSelect }: SearchPanelProps) {
+  const { t } = useI18n();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Place[]>([]);
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
@@ -61,24 +63,24 @@ export function SearchPanel({ bbox, onSelect }: SearchPanelProps) {
             return;
           }
           setStatus('error');
-          setError(errorMessage(requestError));
+          setError(errorMessage(requestError, t));
         });
     }, 400);
     return () => {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [query, bbox]);
+  }, [query, bbox, t]);
 
   return (
-    <Panel title="Search places" icon={Search}>
+    <Panel title={t('search.panel')} icon={Search}>
       <label className="block">
-        <span className="sr-only">Search for a place</span>
+        <span className="sr-only">{t('search.label')}</span>
         <input
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Fuel, charging, food…"
+          placeholder={t('search.placeholder')}
           className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
         />
       </label>
@@ -86,7 +88,7 @@ export function SearchPanel({ bbox, onSelect }: SearchPanelProps) {
       {status === 'loading' ? (
         <p className="mt-2 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
           <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
-          Searching…
+          {t('search.searching')}
         </p>
       ) : null}
       {error !== null ? (
@@ -123,12 +125,14 @@ export function SearchPanel({ bbox, onSelect }: SearchPanelProps) {
           })}
         </ul>
       ) : query.trim().length >= 2 && status === 'idle' ? (
-        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">No places found.</p>
+        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+          {t('search.empty')}
+        </p>
       ) : null}
 
       {results.length > 0 ? (
         <Button variant="ghost" onClick={() => setResults([])}>
-          Clear results
+          {t('search.clear')}
         </Button>
       ) : null}
     </Panel>

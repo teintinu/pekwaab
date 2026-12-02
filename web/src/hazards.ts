@@ -11,9 +11,10 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { HazardKind } from './api';
+import type { SimpleKey } from './i18n/en';
 
 export interface HazardMeta {
-  label: string;
+  labelKey: SimpleKey;
   color: string;
   Icon: LucideIcon;
 }
@@ -31,15 +32,15 @@ export const HAZARD_KINDS: readonly HazardKind[] = [
 ];
 
 export const HAZARD_META: Record<HazardKind, HazardMeta> = {
-  accident: { label: 'Accident', color: '#dc2626', Icon: CarFront },
-  hazard: { label: 'Hazard', color: '#d97706', Icon: TriangleAlert },
-  pothole: { label: 'Pothole', color: '#7c3aed', Icon: CircleDot },
-  road_closure: { label: 'Road closure', color: '#b91c1c', Icon: Ban },
-  construction: { label: 'Construction', color: '#ea580c', Icon: Construction },
-  stopped_vehicle: { label: 'Stopped vehicle', color: '#0891b2', Icon: Car },
-  flooding: { label: 'Flooding', color: '#2563eb', Icon: Waves },
-  debris: { label: 'Debris', color: '#65a30d', Icon: Trash2 },
-  animal: { label: 'Animal', color: '#c026d3', Icon: PawPrint },
+  accident: { labelKey: 'hazard.kind.accident', color: '#dc2626', Icon: CarFront },
+  hazard: { labelKey: 'hazard.kind.hazard', color: '#d97706', Icon: TriangleAlert },
+  pothole: { labelKey: 'hazard.kind.pothole', color: '#7c3aed', Icon: CircleDot },
+  road_closure: { labelKey: 'hazard.kind.road_closure', color: '#b91c1c', Icon: Ban },
+  construction: { labelKey: 'hazard.kind.construction', color: '#ea580c', Icon: Construction },
+  stopped_vehicle: { labelKey: 'hazard.kind.stopped_vehicle', color: '#0891b2', Icon: Car },
+  flooding: { labelKey: 'hazard.kind.flooding', color: '#2563eb', Icon: Waves },
+  debris: { labelKey: 'hazard.kind.debris', color: '#65a30d', Icon: Trash2 },
+  animal: { labelKey: 'hazard.kind.animal', color: '#c026d3', Icon: PawPrint },
 };
 
 export function isHazardKind(value: string): value is HazardKind {

@@ -1,12 +1,25 @@
+import type { SimpleKey, TranslationParams, Translate } from './i18n/en';
+import { UiError } from './i18n/errors';
+
 const API_URL = (import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8080').replace(/\/+$/, '');
 
 export class ApiError extends Error {
   readonly status: number;
+  /** Set for messages produced by the client; server bodies keep their own text. */
+  readonly key?: SimpleKey;
+  readonly params?: TranslationParams;
 
-  constructor(message: string, status: number) {
+  constructor(
+    message: string,
+    status: number,
+    key?: SimpleKey,
+    params?: TranslationParams,
+  ) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.key = key;
+    this.params = params;
   }
 }
 
@@ -17,20 +30,23 @@ export function isRetryableApiError(error: unknown): boolean {
   );
 }
 
-export function errorMessage(error: unknown): string {
+export function errorMessage(error: unknown, t: Translate): string {
+  if (error instanceof UiError) {
+    return t(error.key, error.params);
+  }
   if (error instanceof ApiError) {
-    return error.message;
+    return error.key === undefined ? error.message : t(error.key, error.params);
   }
   if (error instanceof DOMException && error.name === 'AbortError') {
-    return 'The request was cancelled.';
+    return t('error.cancelled');
   }
   if (error instanceof TypeError) {
-    return 'Cannot reach the Pekwaab API. Check that the server is running.';
+    return t('error.network');
   }
   if (error instanceof Error && error.message !== '') {
     return error.message;
   }
-  return 'Something went wrong. Please try again.';
+  return t('error.generic');
 }
 
 function isErrorBody(value: unknown): value is { error: string } {
@@ -60,20 +76,28 @@ async function requestJson<T>(
     if (error instanceof DOMException && error.name === 'AbortError') {
       throw error;
     }
-    throw new ApiError('Cannot reach the Pekwaab API. Check that the server is running.', 0);
+    throw new ApiError(
+      'Cannot reach the Pekwaab API. Check that the server is running.',
+      0,
+      'error.network',
+    );
   }
 
   if (!response.ok) {
     let message = `Request failed with status ${response.status}.`;
+    let key: SimpleKey | undefined = 'error.requestFailed';
+    let params: TranslationParams | undefined = { status: response.status };
     try {
       const body: unknown = await response.json();
       if (isErrorBody(body)) {
         message = body.error;
+        key = undefined;
+        params = undefined;
       }
     } catch {
       // The API did not send a JSON error body; keep the status message.
     }
-    throw new ApiError(message, response.status);
+    throw new ApiError(message, response.status, key, params);
   }
 
   const text = await response.text();
@@ -83,7 +107,11 @@ async function requestJson<T>(
   try {
     return JSON.parse(text) as T;
   } catch {
-    throw new ApiError('The API returned an invalid response.', response.status);
+    throw new ApiError(
+      'The API returned an invalid response.',
+      response.status,
+      'error.invalidResponse',
+    );
   }
 }
 

@@ -1,8 +1,8 @@
 import { LoaderCircle, Send, X } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { errorMessage, type HazardKind } from '../api';
-import { formatCoordinates } from '../format';
 import { HAZARD_KINDS, HAZARD_META, isHazardKind } from '../hazards';
+import { useI18n } from '../i18n/useI18n';
 import type { LatLon } from '../geo';
 import { Button, FIELD_CLASS } from './ui';
 
@@ -13,6 +13,7 @@ interface HazardReportPanelProps {
 }
 
 export function HazardReportPanel({ point, onClose, onSubmit }: HazardReportPanelProps) {
+  const { t, format } = useI18n();
   const headingId = useId();
   const [kind, setKind] = useState<HazardKind>('hazard');
   const [submitting, setSubmitting] = useState(false);
@@ -31,7 +32,7 @@ export function HazardReportPanel({ point, onClose, onSubmit }: HazardReportPane
     try {
       await onSubmit(kind);
     } catch (requestError) {
-      setError(errorMessage(requestError));
+      setError(errorMessage(requestError, t));
       setSubmitting(false);
     }
   };
@@ -46,16 +47,16 @@ export function HazardReportPanel({ point, onClose, onSubmit }: HazardReportPane
       <div className="flex items-start justify-between gap-2">
         <div>
           <h2 id={headingId} className="text-sm font-semibold text-slate-900 dark:text-slate-50">
-            Report a hazard
+            {t('hazardReport.title')}
           </h2>
           <p className="mt-0.5 text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
-            {formatCoordinates(point)}
+            {format.coordinates(point)}
           </p>
         </div>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close hazard report panel"
+          aria-label={t('hazardReport.closeAria')}
           className="rounded-lg p-1 text-slate-500 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:text-slate-400 dark:hover:bg-slate-800"
         >
           <X className="size-4" aria-hidden="true" />
@@ -68,7 +69,7 @@ export function HazardReportPanel({ point, onClose, onSubmit }: HazardReportPane
             htmlFor="hazard-kind"
             className="text-xs font-medium text-slate-600 dark:text-slate-300"
           >
-            Hazard kind
+            {t('hazardReport.kind')}
           </label>
           <select
             id="hazard-kind"
@@ -79,7 +80,7 @@ export function HazardReportPanel({ point, onClose, onSubmit }: HazardReportPane
           >
             {HAZARD_KINDS.map((hazardKind) => (
               <option key={hazardKind} value={hazardKind}>
-                {HAZARD_META[hazardKind].label}
+                {t(HAZARD_META[hazardKind].labelKey)}
               </option>
             ))}
           </select>
@@ -98,10 +99,10 @@ export function HazardReportPanel({ point, onClose, onSubmit }: HazardReportPane
             ) : (
               <Send className="size-4" aria-hidden="true" />
             )}
-            {submitting ? 'Sending…' : 'Send report'}
+            {submitting ? t('hazardReport.sending') : t('hazardReport.send')}
           </Button>
           <Button variant="secondary" onClick={onClose} disabled={submitting}>
-            Cancel
+            {t('common.cancel')}
           </Button>
         </div>
       </form>

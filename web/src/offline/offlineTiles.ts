@@ -1,5 +1,6 @@
 import type { TripPoint } from '../api';
 import type { Bbox } from '../geo';
+import { UiError } from '../i18n/errors';
 import { coverageForRoute } from '../wasm';
 
 /** Must match `runtimeCaching` for tile.openstreetmap.org in vite.config.ts. */
@@ -74,12 +75,12 @@ export async function downloadAreaTiles(
   signal?: AbortSignal,
 ): Promise<TileProgress> {
   if (typeof caches === 'undefined') {
-    throw new Error('This browser does not expose the Cache API.');
+    throw new UiError('offline.cacheUnsupported');
   }
   const cache = await caches.open(TILE_CACHE_NAME);
   const keys = collectKeys(bbox);
   if (keys.length === 0) {
-    throw new Error('This area is too large to cache.');
+    throw new UiError('offline.areaTooLarge');
   }
 
   let done = 0;
@@ -119,7 +120,7 @@ export async function downloadAreaTiles(
   await Promise.all(Array.from({ length: CONCURRENCY }, () => worker()));
   onProgress({ done, total, bytes });
   if (signal?.aborted) {
-    throw new DOMException('Download cancelled', 'AbortError');
+    throw new UiError('offline.downloadCancelled');
   }
   if (failure !== null && done === 0) {
     throw failure;
@@ -134,7 +135,7 @@ export async function downloadRouteTiles(
   signal?: AbortSignal,
 ): Promise<TileProgress> {
   if (geometry.length < 2) {
-    throw new Error('Plan a route before downloading its map.');
+    throw new UiError('offline.routeTooShort');
   }
   const coverage = await coverageForRoute(geometry);
   return downloadAreaTiles(

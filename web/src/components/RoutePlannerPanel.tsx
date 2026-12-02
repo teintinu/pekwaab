@@ -23,12 +23,9 @@ import {
   type TripPoint,
   type VehicleProfile,
 } from '../api';
-import {
-  formatClockTime,
-  formatDateTime,
-  formatDecimal,
-  formatInteger,
-} from '../format';
+import type { Formatters } from '../format';
+import type { Translate } from '../i18n/en';
+import { useI18n } from '../i18n/useI18n';
 import type { TrackPoint } from '../hooks/useGeolocation';
 import {
   clearCachedRoute,
@@ -63,17 +60,18 @@ function coordinateError(
   label: string,
   min: number,
   max: number,
+  t: Translate,
 ): string | undefined {
   const trimmed = raw.trim();
   if (trimmed === '') {
-    return `Enter the ${label}.`;
+    return t('route.error.required', { field: label });
   }
   const value = Number(trimmed);
   if (!Number.isFinite(value)) {
-    return `Enter a valid number for the ${label}.`;
+    return t('route.error.number', { field: label });
   }
   if (value < min || value > max) {
-    return `The ${label} must be between ${min} and ${max}.`;
+    return t('route.error.range', { field: label, min, max });
   }
   return undefined;
 }
@@ -82,35 +80,41 @@ function parseCoordinate(raw: string): number {
   return Number(raw.trim());
 }
 
-function energyLabel(estimate: TripEstimate): { primary: string; fuelNote: string | null } {
+function energyLabel(
+  estimate: TripEstimate,
+  t: Translate,
+  format: Formatters,
+): { primary: string; fuelNote: string | null } {
   if (estimate.energy_wh > 0) {
     return {
-      primary: `${formatInteger(estimate.energy_wh)} Wh`,
+      primary: format.energyWh(estimate.energy_wh),
       fuelNote:
-        estimate.fuel_liters === null ? null : `Fuel ${estimate.fuel_liters.toFixed(2)} L`,
+        estimate.fuel_liters === null
+          ? null
+          : t('tracker.fuelNote', { value: format.fuelLiters(estimate.fuel_liters) }),
     };
   }
   if (estimate.fuel_liters !== null) {
-    return { primary: `${estimate.fuel_liters.toFixed(2)} L`, fuelNote: null };
+    return { primary: format.fuelLiters(estimate.fuel_liters), fuelNote: null };
   }
-  return { primary: '0 Wh', fuelNote: null };
+  return { primary: format.energyWh(0), fuelNote: null };
 }
 
-function chargingErrorMessage(error: unknown): string {
-  const message = errorMessage(error);
+function chargingErrorMessage(error: unknown, t: Translate): string {
+  const message = errorMessage(error, t);
   if (/electric vehicle/i.test(message)) {
-    return 'Charging planning is only available for electric vehicles.';
+    return t('route.chargingElectricOnly');
   }
   if (/vehicle not configured/i.test(message)) {
-    return 'Save a vehicle profile to plan charging stops.';
+    return t('route.chargingProfile');
   }
   return message;
 }
 
-function estimateErrorMessage(error: unknown): string {
-  const message = errorMessage(error);
+function estimateErrorMessage(error: unknown, t: Translate): string {
+  const message = errorMessage(error, t);
   if (/vehicle not configured/i.test(message)) {
-    return 'Save a vehicle profile to estimate energy for this route.';
+    return t('route.estimateProfile');
   }
   return message;
 }
@@ -139,12 +143,12 @@ function FreshnessBadge({
   timestamp: number;
   compact?: boolean;
 }) {
+  const { t, format } = useI18n();
   const cached = source === 'cached';
   const Icon = cached ? CloudOff : Wifi;
-  const savedLabel = formatDateTime(timestamp);
   const label = cached
-    ? `Cached result saved ${savedLabel}`
-    : `Live result fetched ${formatClockTime(timestamp)}`;
+    ? t('route.cachedSaved', { time: format.dateTime(timestamp) })
+    : t('route.liveFetched', { time: format.clockTime(timestamp) });
   return (
     <span
       title={label}
@@ -156,7 +160,7 @@ function FreshnessBadge({
       }`}
     >
       <Icon className="size-3" aria-hidden="true" />
-      {compact ? (cached ? 'Cached' : 'Live') : label}
+      {compact ? (cached ? t('common.cached') : t('common.live')) : label}
     </span>
   );
 }
@@ -245,6 +249,7 @@ export function RoutePlannerPanel({
   cacheEpoch,
   onRouteChange,
 }: RoutePlannerPanelProps) {
+  const { t, format } = useI18n();
   const [origin, setOrigin] = useState<PointInput>({ lat: '', lon: '' });
   const [destination, setDestination] = useState<PointInput>({ lat: '', lon: '' });
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -332,19 +337,21 @@ export function RoutePlannerPanel({
 
   const validate = (): { from: TripPoint; to: TripPoint } | null => {
     const next: FieldErrors = {
-      originLat: coordinateError(origin.lat, 'origin latitude', -90, 90),
-      originLon: coordinateError(origin.lon, 'origin longitude', -180, 180),
+      originLat: coordinateError(origin.lat, t('route.field.originLat'), -90, 90, t),
+      originLon: coordinateError(origin.lon, t('route.field.originLon'), -180, 180, t),
       destinationLat: coordinateError(
         destination.lat,
-        'destination latitude',
+        t('route.field.destinationLat'),
         -90,
         90,
+        t,
       ),
       destinationLon: coordinateError(
         destination.lon,
-        'destination longitude',
+        t('route.field.destinationLon'),
         -180,
         180,
+        t,
       ),
     };
     setErrors(next);
@@ -399,7 +406,7 @@ export function RoutePlannerPanel({
       let estimate: TripEstimate | null = null;
       let estimateError: string | null = null;
       if (routePoints.length < 2) {
-        estimateError = 'The route is too short to estimate energy.';
+        estimateError = t('route.tooShort');
       } else {
         try {
           estimate = await estimateTrip(routePoints, controller.signal);
@@ -407,7 +414,7 @@ export function RoutePlannerPanel({
           if (controller.signal.aborted) {
             return;
           }
-          estimateError = estimateErrorMessage(error);
+          estimateError = estimateErrorMessage(error, t);
         }
       }
       if (controller.signal.aborted) {
@@ -438,7 +445,7 @@ export function RoutePlannerPanel({
           if (controller.signal.aborted) {
             return;
           }
-          chargingError = chargingErrorMessage(error);
+          chargingError = chargingErrorMessage(error, t);
         }
       }
       if (controller.signal.aborted) {
@@ -475,8 +482,10 @@ export function RoutePlannerPanel({
       const cached = readCachedRoute();
       setRouteError(
         cached === null
-          ? errorMessage(error)
-          : `${errorMessage(error)} Showing the cached route saved ${formatDateTime(cached.savedAt)}.`,
+          ? errorMessage(error, t)
+          : `${errorMessage(error, t)} ${t('route.showingCachedSuffix', {
+              time: format.dateTime(cached.savedAt),
+            })}`,
       );
       if (cached !== null) {
         setResult(cached);
@@ -515,12 +524,15 @@ export function RoutePlannerPanel({
   const hasAltitude =
     result !== null &&
     result.route.geometry.some((point) => typeof point.altitude_m === 'number');
-  const energy = result?.estimate === null || result === null ? null : energyLabel(result.estimate);
+  const energy =
+    result?.estimate === null || result === null
+      ? null
+      : energyLabel(result.estimate, t, format);
   const charging = result?.charging ?? null;
 
   return (
     <Panel
-      title="Route"
+      title={t('route.panel')}
       icon={RouteIcon}
       action={
         result !== null && source !== null ? (
@@ -535,23 +547,23 @@ export function RoutePlannerPanel({
               id="route-origin-label"
               className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400"
             >
-              Origin
+              {t('route.origin')}
             </p>
             <Button
               size="sm"
               variant="ghost"
               onClick={useCurrentLocation}
               disabled={latest === null || tracking}
-              aria-label="Use the latest GPS fix as the route origin"
+              aria-label={t('route.useCurrentLocationAria')}
             >
               <Crosshair className="size-3.5" aria-hidden="true" />
-              Use current location
+              {t('route.useCurrentLocation')}
             </Button>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <CoordinateInput
               id="route-origin-lat"
-              label="Latitude"
+              label={t('route.latitude')}
               value={origin.lat}
               placeholder="-23.5505"
               min={-90}
@@ -565,7 +577,7 @@ export function RoutePlannerPanel({
             />
             <CoordinateInput
               id="route-origin-lon"
-              label="Longitude"
+              label={t('route.longitude')}
               value={origin.lon}
               placeholder="-46.6333"
               min={-180}
@@ -581,11 +593,13 @@ export function RoutePlannerPanel({
           <p className="text-[11px] leading-snug text-slate-500 dark:text-slate-400">
             {tracking
               ? latest === null
-                ? 'Waiting for the first GPS fix to set the origin…'
-                : `Using the latest GPS fix from ${formatClockTime(latest.timestampMs)}.`
+                ? t('route.waitingOrigin')
+                : t('route.usingFix', { time: format.clockTime(latest.timestampMs) })
               : latest === null
-                ? 'Type an origin, or start tracking to get a GPS fix.'
-                : `Type an origin, or use the last GPS fix from ${formatClockTime(latest.timestampMs)}.`}
+                ? t('route.typeOrigin')
+                : t('route.typeOriginOrFix', {
+                    time: format.clockTime(latest.timestampMs),
+                  })}
           </p>
         </div>
 
@@ -594,12 +608,12 @@ export function RoutePlannerPanel({
             id="route-destination-label"
             className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400"
           >
-            Destination
+            {t('route.destination')}
           </p>
           <div className="grid grid-cols-2 gap-2">
             <CoordinateInput
               id="route-destination-lat"
-              label="Latitude"
+              label={t('route.latitude')}
               value={destination.lat}
               placeholder="-23.4000"
               min={-90}
@@ -612,7 +626,7 @@ export function RoutePlannerPanel({
             />
             <CoordinateInput
               id="route-destination-lon"
-              label="Longitude"
+              label={t('route.longitude')}
               value={destination.lon}
               placeholder="-46.5000"
               min={-180}
@@ -631,7 +645,7 @@ export function RoutePlannerPanel({
             role="status"
             className="text-[11px] leading-snug text-amber-700 dark:text-amber-400"
           >
-            Offline — reconnect to plan a new route. The last cached plan stays visible below.
+            {t('route.offline')}
           </p>
         )}
 
@@ -640,14 +654,14 @@ export function RoutePlannerPanel({
           variant="primary"
           className="w-full"
           disabled={planDisabled}
-          aria-label={loading ? 'Planning route' : 'Plan route'}
+          aria-label={loading ? t('route.planning') : t('route.plan')}
         >
           {loading ? (
             <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
           ) : (
             <Navigation className="size-4" aria-hidden="true" />
           )}
-          {loading ? 'Planning route…' : 'Plan route'}
+          {loading ? t('route.planning') : t('route.plan')}
         </Button>
 
         {loading && (
@@ -656,7 +670,7 @@ export function RoutePlannerPanel({
             className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400"
           >
             <LoaderCircle className="size-3 animate-spin" aria-hidden="true" />
-            Planning the route, then estimating energy and charging stops…
+            {t('route.planningDetail')}
           </p>
         )}
       </form>
@@ -681,9 +695,7 @@ export function RoutePlannerPanel({
               role="status"
               className="rounded-lg bg-amber-50 px-2.5 py-2 text-[11px] leading-snug text-amber-900 dark:bg-amber-500/10 dark:text-amber-200"
             >
-              Offline — showing the plan cached on this device at{' '}
-              {formatDateTime(result.savedAt)}. Energy and charging are not recalculated
-              offline.
+              {t('route.offlineCached', { time: format.dateTime(result.savedAt) })}
             </p>
           )}
 
@@ -693,17 +705,17 @@ export function RoutePlannerPanel({
                 className="size-3.5 text-indigo-600 dark:text-indigo-400"
                 aria-hidden="true"
               />
-              Planned route
+              {t('route.planned')}
             </h3>
             <Button
               size="sm"
               variant="ghost"
               className="whitespace-nowrap"
               onClick={handleClear}
-              aria-label="Clear the planned route"
+              aria-label={t('route.clearAria')}
             >
               <X className="size-3.5" aria-hidden="true" />
-              Clear route
+              {t('route.clear')}
             </Button>
           </div>
 
@@ -711,20 +723,20 @@ export function RoutePlannerPanel({
 
           <dl className="grid grid-cols-3 gap-2">
             <RouteStat
-              label="Distance"
-              value={`${formatDecimal(result.route.distance_m / 1000)} km`}
+              label={t('common.distance')}
+              value={format.distance(result.route.distance_m)}
             />
             <RouteStat
-              label="Duration"
+              label={t('common.duration')}
               value={
                 result.route.duration_s / 60 < 1
-                  ? '< 1 min'
-                  : `${formatInteger(result.route.duration_s / 60)} min`
+                  ? t('route.lessThanMinute')
+                  : format.minutes(result.route.duration_s / 60)
               }
             />
             <RouteStat
-              label="Avg speed"
-              value={averageSpeed === null ? '—' : `${formatDecimal(averageSpeed)} km/h`}
+              label={t('route.avgSpeed')}
+              value={averageSpeed === null ? '—' : format.speed(averageSpeed)}
             />
           </dl>
 
@@ -735,14 +747,14 @@ export function RoutePlannerPanel({
                   className="size-3.5 text-emerald-700 dark:text-emerald-400"
                   aria-hidden="true"
                 />
-                Route energy
+                {t('route.energy')}
               </p>
               <FreshnessBadge source={source} timestamp={result.savedAt} compact />
             </div>
 
             {result.estimate === null || energy === null ? (
               <p className="mt-1.5 text-xs leading-snug text-slate-500 dark:text-slate-400">
-                {result.estimateError ?? 'The energy estimate is unavailable for this route.'}
+                {result.estimateError ?? t('route.estimateUnavailable')}
               </p>
             ) : (
               <>
@@ -756,30 +768,32 @@ export function RoutePlannerPanel({
                 )}
                 <dl className="mt-2 grid grid-cols-2 gap-2 text-xs">
                   <div>
-                    <dt className="text-slate-500 dark:text-slate-400">Elevation gain</dt>
+                    <dt className="text-slate-500 dark:text-slate-400">
+                      {t('common.elevationGain')}
+                    </dt>
                     <dd className="font-semibold tabular-nums text-slate-800 dark:text-slate-100">
-                      {formatInteger(result.estimate.altitude_gain_m)} m
+                      {format.altitude(result.estimate.altitude_gain_m)}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-slate-500 dark:text-slate-400">SoC after</dt>
+                    <dt className="text-slate-500 dark:text-slate-400">
+                      {t('route.socAfter')}
+                    </dt>
                     <dd className="font-semibold tabular-nums text-slate-800 dark:text-slate-100">
                       {result.socAfterPercent === null
                         ? '—'
-                        : `${formatInteger(result.socAfterPercent)}%`}
+                        : format.percentValue(result.socAfterPercent)}
                     </dd>
                   </div>
                 </dl>
                 {!hasAltitude && (
                   <p className="mt-1.5 text-[10px] leading-snug text-slate-500 dark:text-slate-400">
-                    The router returned no altitude, so the energy estimate assumes a flat
-                    road.
+                    {t('route.noAltitude')}
                   </p>
                 )}
                 {result.socAfterPercent === null && (
                   <p className="mt-1 text-[10px] leading-snug text-slate-500 dark:text-slate-400">
-                    SoC after is available for electric vehicles with a saved battery
-                    capacity and state of charge.
+                    {t('route.socHint')}
                   </p>
                 )}
               </>
@@ -793,7 +807,7 @@ export function RoutePlannerPanel({
                   className="size-3.5 text-indigo-600 dark:text-indigo-400"
                   aria-hidden="true"
                 />
-                Charging plan
+                {t('route.chargingPlan')}
               </p>
               {result.estimate !== null && (
                 <FreshnessBadge source={source} timestamp={result.savedAt} compact />
@@ -802,7 +816,7 @@ export function RoutePlannerPanel({
 
             {result.estimate === null ? (
               <p className="mt-1.5 text-xs leading-snug text-slate-500 dark:text-slate-400">
-                Charging stops need a route energy estimate.
+                {t('route.chargingNeedsEstimate')}
               </p>
             ) : result.chargingError !== null ? (
               <p className="mt-1.5 text-xs leading-snug text-slate-500 dark:text-slate-400">
@@ -810,18 +824,17 @@ export function RoutePlannerPanel({
               </p>
             ) : charging === null ? (
               <p className="mt-1.5 text-xs leading-snug text-slate-500 dark:text-slate-400">
-                No charging plan is available for this route.
+                {t('route.chargingUnavailable')}
               </p>
             ) : charging.feasible && charging.stops.length === 0 ? (
               <p className="mt-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                No charging needed — the route is within the current range.
+                {t('route.chargingNotNeeded')}
               </p>
             ) : (
               <>
                 {!charging.feasible && (
                   <p className="mt-1.5 text-xs font-medium text-amber-700 dark:text-amber-400">
-                    Not feasible with the current state of charge, reserve and stations
-                    along this route.
+                    {t('route.chargingInfeasible')}
                   </p>
                 )}
                 {charging.stops.length > 0 && (
@@ -836,13 +849,15 @@ export function RoutePlannerPanel({
                             {stop.station.name}
                           </p>
                           <span className="shrink-0 text-[10px] font-medium tabular-nums text-slate-500 dark:text-slate-400">
-                            {formatDecimal(stop.at_distance_m / 1000)} km
+                            {format.distance(stop.at_distance_m)}
                           </span>
                         </div>
                         <p className="mt-0.5 text-[11px] tabular-nums text-slate-600 dark:text-slate-300">
-                          Charge {formatInteger(stop.charge_minutes)} min ·{' '}
-                          {formatInteger(stop.arrival_soc_percent)}% →{' '}
-                          {formatInteger(stop.departure_soc_percent)}% SoC
+                          {t('route.chargeStop', {
+                            duration: format.minutes(stop.charge_minutes),
+                            arrival: format.percentValue(stop.arrival_soc_percent),
+                            departure: format.percentValue(stop.departure_soc_percent),
+                          })}
                         </p>
                       </li>
                     ))}
@@ -850,7 +865,9 @@ export function RoutePlannerPanel({
                 )}
                 {charging.stops.length > 0 && (
                   <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-                    Total charge time {formatInteger(charging.total_charge_minutes)} min.
+                    {t('route.totalChargeTime', {
+                      duration: format.minutes(charging.total_charge_minutes),
+                    })}
                   </p>
                 )}
               </>
@@ -860,8 +877,7 @@ export function RoutePlannerPanel({
       )}
 
       <p className="mt-3 text-[10px] leading-snug text-slate-400 dark:text-slate-500">
-        Route, energy and charging are computed by the Pekwaab API. Offline mode shows the
-        last cached plan with its timestamp.
+        {t('route.footer')}
       </p>
     </Panel>
   );

@@ -17,6 +17,7 @@ import {
 } from './api';
 import { ConnectionBadge } from './components/ConnectionBadge';
 import { HazardReportPanel } from './components/HazardReportPanel';
+import { LanguageSelector } from './components/LanguageSelector';
 import { MapCanvas } from './components/MapCanvas';
 import { OfflinePanel } from './components/OfflinePanel';
 import { RoutePlannerPanel } from './components/RoutePlannerPanel';
@@ -24,7 +25,6 @@ import { SearchPanel } from './components/SearchPanel';
 import { Toast, type ToastTone } from './components/Toast';
 import { TrackerPanel } from './components/TrackerPanel';
 import { VehicleForm } from './components/VehicleForm';
-import { formatClockTime } from './format';
 import {
   pathDistanceMeters,
   pointsBbox,
@@ -32,6 +32,7 @@ import {
   type LatLon,
 } from './geo';
 import { useGeolocation } from './hooks/useGeolocation';
+import { useI18n } from './i18n/useI18n';
 import { useHazardQueue } from './hooks/useHazardQueue';
 import { useFeatureFlags } from './hooks/useFeatureFlags';
 import { useHazards } from './hooks/useHazards';
@@ -42,6 +43,7 @@ import { createIdempotencyKey } from './offline/idempotency';
 import { preloadRoute } from './offline/preload';
 
 const ROUTE_PRELOAD_BUCKET = 20;
+const APP_VERSION = '0.0.1';
 
 interface ToastState {
   message: string;
@@ -49,6 +51,7 @@ interface ToastState {
 }
 
 export default function App() {
+  const { t, tn, format } = useI18n();
   const online = useOnlineStatus();
   const tracker = useGeolocation();
   const distanceM = useMemo(() => pathDistanceMeters(tracker.points), [tracker.points]);
@@ -103,11 +106,9 @@ export default function App() {
   const handleQueueSynced = useCallback(
     (count: number) => {
       reloadHazards();
-      showToast(
-        `Synced ${count} queued hazard report${count === 1 ? '' : 's'}.`,
-      );
+      showToast(tn('app.synced', count));
     },
-    [reloadHazards, showToast],
+    [reloadHazards, showToast, tn],
   );
 
   const {
@@ -132,15 +133,13 @@ export default function App() {
         await voteHazard(id, vote);
         reloadHazards();
         showToast(
-          vote === 'confirm'
-            ? 'Thanks — hazard confirmed.'
-            : 'Thanks — hazard marked as not there.',
+          vote === 'confirm' ? t('app.hazardConfirmed') : t('app.hazardDenied'),
         );
       } catch (requestError) {
-        showToast(errorMessage(requestError), 'error');
+        showToast(errorMessage(requestError, t), 'error');
       }
     },
-    [reloadHazards, showToast],
+    [reloadHazards, showToast, t],
   );
 
   const handleReportSubmit = useCallback(
@@ -152,7 +151,7 @@ export default function App() {
       if (!online) {
         await enqueue(kind, reportPoint.lat, reportPoint.lon, idempotencyKey);
         setReportPoint(null);
-        showToast('Offline — hazard saved on this device and queued for sync.');
+        showToast(t('app.hazardQueuedOffline'));
         return;
       }
       try {
@@ -162,18 +161,18 @@ export default function App() {
         );
         setReportPoint(null);
         reloadHazards();
-        showToast('Hazard reported. Thanks for helping other drivers.');
+        showToast(t('app.hazardReported'));
       } catch (requestError) {
         if (isRetryableApiError(requestError)) {
           await enqueue(kind, reportPoint.lat, reportPoint.lon, idempotencyKey);
           setReportPoint(null);
-          showToast('The API is unreachable — hazard queued for sync.');
+          showToast(t('app.hazardQueuedApi'));
           return;
         }
         throw requestError;
       }
     },
-    [enqueue, online, reloadHazards, reportPoint, showToast],
+    [enqueue, online, reloadHazards, reportPoint, showToast, t],
   );
 
   const handleClearCachedData = useCallback(() => {
@@ -181,10 +180,10 @@ export default function App() {
       .then(() => {
         reloadHazards();
         setCacheEpoch((current) => current + 1);
-        showToast('Cached data cleared. Pending hazard reports were kept.');
+        showToast(t('app.cacheCleared'));
       })
-      .catch(() => showToast('Could not clear all cached data.', 'error'));
-  }, [reloadHazards, showToast]);
+      .catch(() => showToast(t('app.cacheClearFailed'), 'error'));
+  }, [reloadHazards, showToast, t]);
 
   const routeBbox = useMemo(() => pointsBbox(tracker.points), [tracker.points]);
   const routeBucket = Math.floor(tracker.points.length / ROUTE_PRELOAD_BUCKET);
@@ -217,25 +216,27 @@ export default function App() {
 
   const hazardsBusy = hazardsStatus === 'idle' || hazardsStatus === 'loading';
   const hazardsLabel = hazardsBusy
-    ? 'Loading hazards…'
+    ? t('hazards.loading')
     : hazardsStatus === 'error' || hazardsSource === null
-      ? 'Hazards unavailable'
+      ? t('hazards.unavailable')
       : hazards.length === 0
-        ? 'No hazards in view'
-        : `${hazards.length} hazard${hazards.length === 1 ? '' : 's'} in view`;
+        ? t('hazards.none')
+        : tn('hazards.count', hazards.length);
   const hazardsFreshness =
     hazardsUpdatedAt === null
       ? null
-      : `${hazardsSource === 'cached' ? 'Cached' : 'Updated'} ${formatClockTime(hazardsUpdatedAt)}`;
+      : hazardsSource === 'cached'
+        ? t('hazards.cachedAt', { time: format.clockTime(hazardsUpdatedAt) })
+        : t('hazards.updatedAt', { time: format.clockTime(hazardsUpdatedAt) });
 
   return (
     <div className="flex min-h-dvh flex-col bg-slate-100 text-slate-900 md:h-dvh md:flex-row md:overflow-hidden dark:bg-slate-950 dark:text-slate-100">
       <aside className="order-2 w-full shrink-0 border-t border-slate-200 bg-slate-50 px-4 py-5 md:order-1 md:h-full md:w-[360px] md:overflow-y-auto md:border-t-0 md:border-r lg:w-[400px] dark:border-slate-800 dark:bg-slate-900/70">
-        <header className="mb-5 flex items-center gap-3">
+        <header className="mb-5 flex items-start gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-emerald-700 text-white shadow-sm dark:bg-emerald-500 dark:text-emerald-950">
             <RouteIcon className="size-5" aria-hidden="true" />
           </span>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <h1 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-50">
                 Pekwaab
@@ -243,18 +244,19 @@ export default function App() {
               <ConnectionBadge online={online} />
               {pendingCount > 0 && (
                 <span
-                  aria-label={`${pendingCount} hazard reports waiting to sync`}
+                  aria-label={t('app.pendingAria', { count: pendingCount })}
                   className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900 dark:bg-amber-500/15 dark:text-amber-300"
                 >
                   <CloudUpload className="size-3" aria-hidden="true" />
-                  {pendingCount} pending
+                  {t('app.pendingBadge', { count: pendingCount })}
                 </span>
               )}
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Energy-aware driving companion
+              {t('app.tagline')}
             </p>
           </div>
+          <LanguageSelector />
         </header>
 
         <div className="space-y-4">
@@ -294,8 +296,8 @@ export default function App() {
         </div>
 
         <footer className="mt-5 space-y-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
-          <p>Map data © OpenStreetMap contributors.</p>
-          <p>Pekwaab v0.0.1 · Offline mode shows cached data with timestamps.</p>
+          <p>{t('app.mapCredit')}</p>
+          <p>{t('app.footerVersion', { version: APP_VERSION })}</p>
         </footer>
       </aside>
 
@@ -349,8 +351,8 @@ export default function App() {
               <button
                 type="button"
                 onClick={reloadHazards}
-                aria-label="Retry loading hazards"
-                title={hazardsError ?? 'Retry loading hazards'}
+                aria-label={t('hazards.retryAria')}
+                title={hazardsError ?? t('hazards.retryAria')}
                 className="rounded-full p-0.5 text-slate-500 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:text-slate-400 dark:hover:bg-slate-800"
               >
                 <RefreshCw className="size-3.5" aria-hidden="true" />

@@ -5,9 +5,11 @@ import {
   type TripEstimate,
   type TripPoint,
 } from '../api';
+import { useI18n } from '../i18n/useI18n';
 import { loadCachedVehicleProfile } from '../offline/vehicleCache';
 import { estimateEnergyLocal } from '../wasm';
 import type { TrackPoint } from './useGeolocation';
+import { useLatest } from './useLatest';
 
 const ESTIMATE_INTERVAL_MS = 10_000;
 const ESTIMATE_NEW_POINT_THRESHOLD = 5;
@@ -44,6 +46,8 @@ export function useTripEstimate(
   tracking: boolean,
   sessionId: number,
 ): TripEstimateState {
+  const { t } = useI18n();
+  const tRef = useLatest(t);
   const [estimate, setEstimate] = useState<TripEstimate | null>(null);
   const [status, setStatus] = useState<EstimateStatus>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -105,10 +109,10 @@ export function useTripEstimate(
           // Fall through to the API error; the UI will show it.
         }
       }
-      setError(errorMessage(requestError));
+      setError(errorMessage(requestError, tRef.current));
       setStatus('error');
     }
-  }, []);
+  }, [tRef]);
 
   useEffect(() => {
     if (activeSessionRef.current === sessionId) {

@@ -1,11 +1,17 @@
 import { CloudUpload, Download, LoaderCircle, RefreshCw, Settings, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { downloadAreaTiles, downloadRouteTiles, tileCountForBbox, type TileProgress } from '../offline/offlineTiles';
-import { readCachedRoute } from '../offline/routeCache';
+import { errorMessage } from '../api';
 import type { Bbox } from '../geo';
-import { formatClockTime } from '../format';
 import type { HazardDataSource } from '../hooks/useHazards';
+import { useI18n } from '../i18n/useI18n';
 import { MAX_UPLOAD_ATTEMPTS } from '../offline/hazardQueue';
+import {
+  downloadAreaTiles,
+  downloadRouteTiles,
+  tileCountForBbox,
+  type TileProgress,
+} from '../offline/offlineTiles';
+import { readCachedRoute } from '../offline/routeCache';
 import { Button, Panel } from './ui';
 
 interface OfflinePanelProps {
@@ -35,6 +41,7 @@ export function OfflinePanel({
   onSyncNow,
   onClearCachedData,
 }: OfflinePanelProps) {
+  const { t, tn, format } = useI18n();
   const [tiles, setTiles] = useState<TileProgress | null>(null);
   const [tilesStatus, setTilesStatus] = useState<'idle' | 'downloading' | 'done' | 'error'>('idle');
   const [tilesError, setTilesError] = useState<string | null>(null);
@@ -66,7 +73,7 @@ export function OfflinePanel({
   const downloadCurrentArea = async () => {
     if (bbox === null) {
       setAreaStatus('error');
-      setAreaError('Move the map to the area you want to keep.');
+      setAreaError(t('offline.noArea'));
       return;
     }
     setAreaStatus('downloading');
@@ -78,7 +85,7 @@ export function OfflinePanel({
       setAreaStatus('done');
     } catch (error) {
       setAreaStatus('error');
-      setAreaError(error instanceof Error ? error.message : 'Download failed.');
+      setAreaError(errorMessage(error, t));
     }
   };
 
@@ -86,7 +93,7 @@ export function OfflinePanel({
     const plan = readCachedRoute();
     if (plan === null) {
       setTilesStatus('error');
-      setTilesError('Plan and save a route first.');
+      setTilesError(t('offline.planRouteFirst'));
       return;
     }
     setTilesStatus('downloading');
@@ -98,18 +105,18 @@ export function OfflinePanel({
       setTilesStatus('done');
     } catch (error) {
       setTilesStatus('error');
-      setTilesError(error instanceof Error ? error.message : 'Download failed.');
+      setTilesError(errorMessage(error, t));
     }
   };
   const hazardsState =
     hazardsSource === 'live'
-      ? 'Live'
+      ? t('common.live')
       : hazardsSource === 'cached'
-        ? 'Cached'
-        : 'Not loaded';
+        ? t('common.cached')
+        : t('offline.stateNotLoaded');
 
   return (
-    <Panel title="Offline and sync" icon={Settings}>
+    <Panel title={t('offline.panel')} icon={Settings}>
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -119,17 +126,17 @@ export function OfflinePanel({
             />
             <div>
               <p className="text-xs font-medium text-slate-700 dark:text-slate-200">
-                Hazard reports
+                {t('offline.hazardReports')}
               </p>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 {pendingCount === 0
-                  ? 'Nothing waiting to sync'
-                  : `${pendingCount} waiting to sync`}
+                  ? t('offline.nothingWaiting')
+                  : t('offline.waiting', { count: pendingCount })}
               </p>
             </div>
           </div>
           <span
-            aria-label={`${pendingCount} pending hazard reports`}
+            aria-label={t('app.pendingAria', { count: pendingCount })}
             className={`grid min-w-6 place-items-center rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
               pendingCount > 0
                 ? 'bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300'
@@ -144,12 +151,14 @@ export function OfflinePanel({
         <div className="space-y-1.5 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
           <div className="flex items-center gap-2">
             <Download className="size-4 text-slate-500 dark:text-slate-400" aria-hidden="true" />
-            <p className="text-xs font-medium text-slate-700 dark:text-slate-200">Offline map</p>
+            <p className="text-xs font-medium text-slate-700 dark:text-slate-200">
+              {t('offline.offlineMap')}
+            </p>
           </div>
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
             {areaEstimate === 0
-              ? 'Move the map to choose an area.'
-              : `Current area: up to ${areaEstimate} tiles (zooms 11–15, max 2,000).`}
+              ? t('offline.moveMap')
+              : t('offline.areaEstimate', { count: areaEstimate, max: 2_000 })}
           </p>
           <Button
             variant="secondary"
@@ -159,22 +168,27 @@ export function OfflinePanel({
             {areaStatus === 'downloading' ? (
               <>
                 <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
-                Downloading area…
+                {t('offline.downloadingArea')}
               </>
             ) : (
-              'Download the visible area'
+              t('offline.downloadArea')
             )}
           </Button>
           {areaTiles !== null ? (
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              {areaTiles.done}/{areaTiles.total} tiles ·{' '}
-              {(areaTiles.bytes / (1024 * 1024)).toFixed(1)} MB
+              {t('offline.tilesProgress', {
+                done: areaTiles.done,
+                total: areaTiles.total,
+                size: format.megabytes(areaTiles.bytes),
+              })}
             </p>
           ) : null}
           {storage !== null && storage.quota > 0 ? (
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Storage used: {(storage.usage / (1024 * 1024)).toFixed(1)} MB of{' '}
-              {(storage.quota / (1024 * 1024 * 1024)).toFixed(1)} GB
+              {t('offline.storageUsed', {
+                used: format.megabytes(storage.usage),
+                quota: format.gigabytes(storage.quota),
+              })}
             </p>
           ) : null}
           {areaStatus === 'error' && areaError !== null ? (
@@ -188,10 +202,12 @@ export function OfflinePanel({
         <div className="space-y-1.5 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
           <div className="flex items-center gap-2">
             <Download className="size-4 text-slate-500 dark:text-slate-400" aria-hidden="true" />
-            <p className="text-xs font-medium text-slate-700 dark:text-slate-200">Route map</p>
+            <p className="text-xs font-medium text-slate-700 dark:text-slate-200">
+              {t('offline.routeMap')}
+            </p>
           </div>
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            Downloads tiles for the saved route corridor (zooms 11–15, up to 1,500 tiles).
+            {t('offline.routeMapDescription', { max: 1_500 })}
           </p>
           <Button
             variant="secondary"
@@ -201,15 +217,19 @@ export function OfflinePanel({
             {tilesStatus === 'downloading' ? (
               <>
                 <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
-                Downloading…
+                {t('offline.downloading')}
               </>
             ) : (
-              'Download map for saved route'
+              t('offline.downloadRoute')
             )}
           </Button>
           {tiles !== null ? (
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              {tiles.done}/{tiles.total} tiles · {(tiles.bytes / (1024 * 1024)).toFixed(1)} MB
+              {t('offline.tilesProgress', {
+                done: tiles.done,
+                total: tiles.total,
+                size: format.megabytes(tiles.bytes),
+              })}
             </p>
           ) : null}
           {tilesStatus === 'error' && tilesError !== null ? (
@@ -223,13 +243,13 @@ export function OfflinePanel({
         <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-100 px-3 py-2 dark:bg-slate-950/60">
           <div className="space-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
             <p>
-              Hazards: <span className="font-medium">{hazardsState}</span>
-              {hazardsUpdatedAt !== null ? ` · ${formatClockTime(hazardsUpdatedAt)}` : ''}
+              {t('offline.hazardsState', { state: hazardsState })}
+              {hazardsUpdatedAt !== null ? ` · ${format.clockTime(hazardsUpdatedAt)}` : ''}
             </p>
             <p>
               {lastSyncedAt === null
-                ? 'No reports synced yet'
-                : `Last sync ${formatClockTime(lastSyncedAt)}`}
+                ? t('offline.noSyncYet')
+                : t('offline.lastSync', { time: format.clockTime(lastSyncedAt) })}
             </p>
           </div>
           <Button
@@ -237,41 +257,40 @@ export function OfflinePanel({
             variant="secondary"
             onClick={onSyncNow}
             disabled={!online || pendingCount === 0 || syncing}
-            aria-label="Sync pending hazard reports now"
+            aria-label={t('offline.syncAria')}
           >
             {syncing ? (
               <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
             ) : (
               <RefreshCw className="size-3.5" aria-hidden="true" />
             )}
-            {syncing ? 'Syncing…' : 'Sync now'}
+            {syncing ? t('offline.syncing') : t('offline.syncNow')}
           </Button>
         </div>
 
         {failedCount > 0 && (
           <p className="text-[11px] font-medium text-amber-700 dark:text-amber-400">
-            {failedCount} report{failedCount === 1 ? '' : 's'} stopped after{' '}
-            {MAX_UPLOAD_ATTEMPTS} attempts. Use Sync now to retry manually.
+            {tn('offline.failedReports', failedCount, { attempts: MAX_UPLOAD_ATTEMPTS })}
           </p>
         )}
 
         <div className="border-t border-slate-200 pt-2 dark:border-slate-800">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Cached map, hazards, route and vehicle profile.
+              {t('offline.cachedDescription')}
             </p>
             <Button
               size="sm"
               variant="ghost"
               onClick={onClearCachedData}
-              aria-label="Clear cached data"
+              aria-label={t('offline.clearCacheAria')}
             >
               <Trash2 className="size-3.5" aria-hidden="true" />
-              Clear cache
+              {t('offline.clearCache')}
             </Button>
           </div>
           <p className="mt-1 text-[10px] leading-snug text-slate-400 dark:text-slate-500">
-            Pending hazard reports are kept.
+            {t('offline.pendingKept')}
           </p>
         </div>
       </div>
