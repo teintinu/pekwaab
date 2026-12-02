@@ -1,0 +1,9 @@
+[package]
+name = "pekwaab-postgis"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+pekwaab-domain.workspace = true
+postgres = "0.19"

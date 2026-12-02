@@ -1,0 +1,110 @@
+//! PostGIS amenity adapter.
+//!
+//! The import job writes an `amenities` table (osm_id, name, category, geom in EPSG:4326). This
+//! adapter reads it by bounding box; the domain still filters by corridor and distance.
+
+use std::sync::Mutex;
+
+use pekwaab_domain::entities::{PlaceCandidate, PlaceCategory};
+use pekwaab_domain::ports::AmenityProvider;
+use pekwaab_domain::DomainError;
+use postgres::{Client, NoTls};
+
+pub struct PostgisAmenities {
+    client: Mutex<Client>,
+}
+
+impl PostgisAmenities {
+    pub fn new(database_url: &str) -> Result<Self, DomainError> {
+        let client = Client::connect(database_url, NoTls)
+            .map_err(|error| DomainError::Upstream(error.to_string()))?;
+        Ok(Self {
+            client: Mutex::new(client),
+        })
+    }
+}
+
+pub fn category_of(value: &str) -> Option<PlaceCategory> {
+    match value {
+        "fuel" => Some(PlaceCategory::Fuel),
+        "charging" => Some(PlaceCategory::Charging),
+        "lodging" => Some(PlaceCategory::Lodging),
+        "food" => Some(PlaceCategory::Food),
+        "restroom" => Some(PlaceCategory::Restroom),
+        _ => None,
+    }
+}
+
+impl AmenityProvider for PostgisAmenities {
+    fn candidates(
+        &self,
+        min_lat: f64,
+        min_lon: f64,
+        max_lat: f64,
+        max_lon: f64,
+    ) -> Result<Vec<PlaceCandidate>, DomainError> {
+        let mut client = self
+            .client
+            .lock()
+            .map_err(|_| DomainError::Upstream("postgis connection lock poisoned".into()))?;
+        let rows = client
+            .query(
+                "SELECT osm_id, name, category, ST_Y(geom), ST_X(geom)
+         FROM amenities
+         WHERE geom && ST_MakeEnvelope($1, $2, $3, $4, 4326)
+         LIMIT 2000",
+                &[&min_lon, &min_lat, &max_lon, &max_lat],
+            )
+            .map_err(|error| DomainError::Upstream(format!("amenities query failed: {error}")))?;
+        let mut places = Vec::with_capacity(rows.len());
+        for row in rows {
+            let osm_id: i64 = row.get(0);
+            let name: Option<String> = row.get(1);
+            let category: String = row.get(2);
+            let lat: f64 = row.get(3);
+            let lon: f64 = row.get(4);
+            let Some(category) = category_of(&category) else {
+                continue;
+            };
+            let name = name
+                .filter(|value| !value.trim().is_empty())
+                .unwrap_or_else(|| default_name(category).to_string());
+            places.push(PlaceCandidate {
+                id: format!("osm/{osm_id}"),
+                name,
+                category,
+                lat,
+                lon,
+            });
+        }
+        Ok(places)
+    }
+}
+
+fn default_name(category: PlaceCategory) -> &'static str {
+    match category {
+        PlaceCategory::Fuel => "Fuel station",
+        PlaceCategory::Charging => "Charging station",
+        PlaceCategory::Lodging => "Lodging",
+        PlaceCategory::Food => "Food",
+        PlaceCategory::Restroom => "Restroom",
+        PlaceCategory::PlannedStop => "Planned stop",
+        PlaceCategory::Other => "Place",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::category_of;
+    use pekwaab_domain::entities::PlaceCategory;
+
+    #[test]
+    fn maps_imported_categories() {
+        assert_eq!(category_of("fuel"), Some(PlaceCategory::Fuel));
+        assert_eq!(category_of("charging"), Some(PlaceCategory::Charging));
+        assert_eq!(category_of("lodging"), Some(PlaceCategory::Lodging));
+        assert_eq!(category_of("food"), Some(PlaceCategory::Food));
+        assert_eq!(category_of("restroom"), Some(PlaceCategory::Restroom));
+        assert_eq!(category_of("bank"), None);
+    }
+}

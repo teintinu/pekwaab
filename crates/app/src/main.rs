@@ -373,6 +373,16 @@ fn search_state() -> pekwaab_search::State {
 }
 
 fn amenities_provider() -> Arc<dyn AmenityProvider> {
+    if let Ok(url) = std::env::var("POSTGIS_URL") {
+        if !url.trim().is_empty() {
+            match pekwaab_postgis::PostgisAmenities::new(&url) {
+                Ok(provider) => return Arc::new(provider),
+                Err(error) => {
+                    eprintln!("POSTGIS_URL is set but unavailable ({error}); using demo amenities")
+                }
+            }
+        }
+    }
     match std::env::var("OVERPASS_URL") {
         Ok(url) if !url.trim().is_empty() => match pekwaab_places::OverpassAmenities::new(url) {
             Ok(provider) => Arc::new(provider),

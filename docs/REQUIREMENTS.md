@@ -23,7 +23,7 @@ Status legend: **done** · **partial** · **planned** · **blocked**.
 | R12 | A/B deployment with individual user selection | done | flags allowlist/rollout, `deploy/k8s-app/README.md` |
 | R13 | Offline download manager: description, size, last use, dependencies, removal warning and total bytes | done on web; apps planned | `web/src/offline/library.ts`, `OfflineLibraryPanel.tsx` |
 | R14 | HTTPS for pekwaab.com/.org/.net/.info | done | BIND zones, cert-manager, `deploy/dns/README.md` |
-| R15 | Sygic-style next stops: fuel/charging by vehicle, sleep, food, restroom, planned stop, max 4 ordered by distance, tap adds next stop without clearing the route | done on backend + web; apps planned | `/v1/route/upcoming`, `/v1/route/insert-stop` |
+| R15 | Sygic-style next stops: fuel/charging by vehicle, sleep, food, restroom, planned stop, max 4 ordered by distance, tap adds next stop without clearing the route | backend + web; real data via PostGIS import (in progress) | `/v1/route/upcoming`, `/v1/route/insert-stop` |
 | R16 | Proximity hazard alerts with spoken warnings | done web/Android/iOS | `/v1/alerts`, `EvaluateHazardAlerts` |
 | R17 | Personal key-value store with quotas | done | `crates/services/kv` |
 | R18 | Durable SQLite persistence for vehicle, hazards, flags, kv | done | `crates/adapters/sqlite` |
@@ -59,7 +59,7 @@ Remaining work for R19:
 | Q1 | Should P2P be opt-in (default off) or opt-out? | Privacy, battery and mobile data; opt-in is safer for v1. |
 | Q2 | Is a paid TURN relay acceptable for users behind symmetric NAT? | Without it some mobile networks cannot connect P2P; cost per GB. |
 | Q3 | Should traffic/hazard messages be signed by a device key, and may we store that key locally? | Prevents forged reports; affects account recovery. |
-| Q4 | For next stops, is the demo amenity list acceptable until a self-hosted OSM extract exists? | Overpass is unreachable from the cluster; real data needs a local import. |
+| Q4 | For next stops, is the demo amenity list acceptable until a self-hosted OSM extract exists? **Answered: no — self-host PostGIS in the cluster.** | Overpass is unreachable from the cluster; real data needs a local import. |
 | Q5 | Do you want the offline manager on Android/iOS before PMTiles? | Both are pending; apps currently cannot list/delete downloads. |
 | Q7 | Approve migrating the default discovery from the self-hosted signaling to Trystero `@trystero-p2p/torrent` (serverless, ~43 KB), keeping the Rust service as fallback? | This is the component research you asked for; it changes the P2P transport. |
 | Q6 | Should the alpha deploy run automatically on every push (requires a GitHub runner/SSH secret) or stay manual via `scripts/deploy-alpha.sh`? | Automatic needs cluster credentials in GitHub. |

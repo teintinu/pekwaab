@@ -8,6 +8,7 @@ members = [
   "crates/adapters/obd2",
   "crates/adapters/osrm",
   "crates/adapters/places",
+  "crates/adapters/postgis",
   "crates/services/http",
   "crates/services/trips",
   "crates/services/charging",
@@ -42,6 +43,7 @@ pekwaab-swarm = { path = "crates/services/swarm" }
 pekwaab-obd2 = { path = "crates/adapters/obd2" }
 pekwaab-osrm = { path = "crates/adapters/osrm" }
 pekwaab-places = { path = "crates/adapters/places" }
+pekwaab-postgis = { path = "crates/adapters/postgis" }
 pekwaab-http = { path = "crates/services/http" }
 pekwaab-trips = { path = "crates/services/trips" }
 pekwaab-charging = { path = "crates/services/charging" }

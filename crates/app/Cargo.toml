@@ -17,6 +17,7 @@ pekwaab-osrm.workspace = true
 pekwaab-routing.workspace = true
 pekwaab-search.workspace = true
 pekwaab-places.workspace = true
+pekwaab-postgis.workspace = true
 pekwaab-flags.workspace = true
 pekwaab-kv.workspace = true
 pekwaab-swarm.workspace = true

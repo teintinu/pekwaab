@@ -176,3 +176,32 @@ The same flag can be set in `pekwaab-alpha` to test a feature there before promo
 
 - Backend: rebuild/import the image, then `kubectl -n pekwaab rollout restart deploy/<service>`.
 - Web/site: re-extract the tarballs; nginx serves the new files without a restart.
+
+
+## PostGIS amenities (real next stops)
+
+The production routing service uses the demo amenities unless `POSTGIS_URL` is set. To enable real
+OpenStreetMap places:
+
+```bash
+kubectl -n pekwaab create secret generic postgis \
+  --from-literal=password="$(openssl rand -hex 16)" \
+  --from-literal=url="postgres://pekwaab:<same password>@postgis:5432/pekwaab"
+kubectl apply -f deploy/k8s-app/postgis.yaml
+kubectl -n pekwaab rollout status deploy/postgis
+kubectl apply -f deploy/k8s-app/osm-import-job.yaml     # one shot, downloads the Sudeste extract
+kubectl -n pekwaab logs -f job/osm-amenities-import
+kubectl -n pekwaab rollout restart deploy/routing
+```
+
+Then check a São Paulo route:
+
+```bash
+curl -s https://app.pekwaab.com/v1/route/upcoming -H 'content-type: application/json' \
+  -d '{"waypoints":[{"lat":-23.56,"lon":-46.64,"timestamp_ms":0},{"lat":-23.48,"lon":-46.55,"timestamp_ms":0}],"vehicle_kind":"combustion"}'
+```
+
+The import Job downloads the Geofabrik Sudeste extract (~865 MB) and writes only amenity nodes. Re-run
+it with `kubectl delete job osm-amenities-import` and apply again. The routing deployment receives
+`POSTGIS_URL` through the optional `postgis` secret, so alpha/beta without that secret keep using the
+demo list.

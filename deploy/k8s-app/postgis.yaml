@@ -1,0 +1,96 @@
+# PostGIS for the "next stops" amenity catalog.
+# Create the secret first:
+#   kubectl -n pekwaab create secret generic postgis \
+#     --from-literal=password='<random>' \
+#     --from-literal=url='postgres://pekwaab:<random>@postgis:5432/pekwaab'
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: postgis-data, namespace: pekwaab }
+spec:
+  storageClassName: local-path
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgis
+  namespace: pekwaab
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: { app: postgis }
+  template:
+    metadata:
+      labels: { app: postgis }
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: srv1550081.hstgr.cloud
+      containers:
+        - name: postgis
+          image: postgis/postgis:16-3.4
+          env:
+            - { name: POSTGRES_DB, value: pekwaab }
+            - { name: POSTGRES_USER, value: pekwaab }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: postgis, key: password }
+            - { name: PGDATA, value: /data/pgdata }
+          ports: [{ containerPort: 5432 }]
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "pekwaab", "-d", "pekwaab"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 1Gi }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: postgis-data }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: postgis, namespace: pekwaab }
+spec:
+  selector: { app: postgis }
+  ports: [{ port: 5432, targetPort: 5432 }]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: osm-amenities-style, namespace: pekwaab }
+data:
+  amenities.lua: |
+    local tables = {}
+    tables.amenities = osm2pgsql.define_node_table('amenities', {
+      { column = 'osm_id', type = 'int8', not_null = true },
+      { column = 'name', type = 'text' },
+      { column = 'category', type = 'text', not_null = true },
+      { column = 'geom', type = 'point', projection = 4326, not_null = true },
+    })
+    local function category(tags)
+      local amenity = tags.amenity
+      if amenity == 'fuel' then return 'fuel' end
+      if amenity == 'charging_station' then return 'charging' end
+      if amenity == 'hotel' or amenity == 'motel' or amenity == 'guest_house' or amenity == 'hostel' then return 'lodging' end
+      if amenity == 'restaurant' or amenity == 'cafe' or amenity == 'fast_food' then return 'food' end
+      if amenity == 'toilets' then return 'restroom' end
+      return nil
+    end
+
+    function osm2pgsql.process_node(object)
+      local value = category(object.tags)
+      if value == nil then return end
+      tables.amenities:insert({
+        osm_id = object.id,
+        name = object.tags.name,
+        category = value,
+        geom = object:as_point(),
+      })
+    end
