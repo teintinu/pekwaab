@@ -20,6 +20,7 @@ estimates, charging-stop planning and community road hazards.
 | `crates/services/hazards` | Community hazards and votes (`:8083`). |
 | `crates/services/traffic` | Traffic incidents (`:8084`). |
 | `crates/services/routing` | Route planning (`:8085`, OSRM or straight-line demo). |
+| `crates/services/kv` | Personal key-value storage with quotas (`:8088`, SQLite). |
 | `crates/services/search` | Place search (`:8086`, Nominatim or static demo). |
 | `crates/services/http` | Shared health, bbox and error-envelope plumbing. |
 | `crates/app` | Binary that runs one role or the whole stack. |
@@ -87,6 +88,7 @@ process, so `curl :8080/health` works out of the box.
 | hazards | 8083 | `GET/POST /v1/hazards`, `POST /v1/hazards/{id}/votes` |
 | traffic | 8084 | `GET /v1/traffic` |
 | routing | 8085 | `POST /v1/route` |
+| kv | 8088 | `/v1/kv/*` personal key-value store |
 | search | 8086 | `GET /v1/search` |
 
 The gateway forwards method, query, headers (including `Idempotency-Key`), body and status, and maps a
@@ -98,7 +100,7 @@ Environment:
 
 | Variable | Default | Used by |
 |---|---|---|
-| `PEKWAAB_ROLE` | `all` | every run (`all`, `gateway`, `trips`, `charging`, `hazards`, `traffic`, `routing`, `search`, `flags`) |
+| `PEKWAAB_ROLE` | `all` | every run (`all`, `gateway`, `trips`, `charging`, `hazards`, `traffic`, `routing`, `search`, `flags`, `kv`) |
 | `PORT` | role port | legacy override for the selected single role |
 | `GATEWAY_PORT` | `8080` | gateway |
 | `TRIPS_PORT` / `CHARGING_PORT` / `HAZARDS_PORT` / `TRAFFIC_PORT` | `8081` / `8082` / `8083` / `8084` | each service |
@@ -213,6 +215,7 @@ cargo test --workspace
 - [x] Offline: idempotent report queue, route coverage, sync rules in the domain.
 - [x] Eight languages (en, pt, es, fr, de, nl, ru, zh) on the site, the web app, Android and iOS,
       with in-app language pickers.
+- [x] Personal key-value store with quotas (SQLite, 64 KiB values, 1 MiB per owner).
 - [x] Feature flags service for A/B rollouts (deterministic per device, allowlist) and alpha namespace.
 - [x] OBD-II telemetry ingestion (`POST /v1/obd2/telemetry`) updates the vehicle SoC server-side.
 - [x] Android real map (osmdroid) with route/hazard/traffic overlays and bounded offline tile download.

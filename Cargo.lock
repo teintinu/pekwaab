@@ -612,6 +612,7 @@ dependencies = [
  "pekwaab-flags",
  "pekwaab-gateway",
  "pekwaab-hazards",
+ "pekwaab-kv",
  "pekwaab-ocm",
  "pekwaab-osrm",
  "pekwaab-places",
@@ -684,6 +685,7 @@ dependencies = [
  "pekwaab-flags",
  "pekwaab-hazards",
  "pekwaab-http",
+ "pekwaab-kv",
  "pekwaab-ocm",
  "pekwaab-osrm",
  "pekwaab-places",
@@ -725,6 +727,21 @@ dependencies = [
  "reqwest",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "pekwaab-kv"
+version = "0.0.1"
+dependencies = [
+ "axum",
+ "http-body-util",
+ "pekwaab-domain",
+ "pekwaab-http",
+ "pekwaab-storage",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tower",
 ]
 
 [[package]]

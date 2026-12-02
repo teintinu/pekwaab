@@ -43,6 +43,7 @@ each bounded context is an internal HTTP service with its own `State` and its ow
 | `crates/services/traffic` | 8084 | `GET /v1/traffic` | `TrafficProvider`, `Clock` | `TRAFFIC_PORT` |
 | `crates/services/routing` | 8085 | `POST /v1/route` | `RoutingProvider` | `ROUTING_PORT`, `OSRM_URL` |
 | `crates/services/search` | 8086 | `GET /v1/search` | `PlaceSearchProvider` | `SEARCH_PORT`, `NOMINATIM_URL` |
+| `crates/services/kv` | 8088 | `/v1/kv/*` | `KvStore`, `Clock` | `KV_PORT`, `KV_SQLITE_PATH` |
 | `crates/services/flags` | 8087 | `GET /v1/flags`, `GET/PUT /v1/admin/flags` | `FeatureFlagRepository` | `FLAGS_PORT`, `FLAGS_ADMIN_TOKEN` |
 
 Each service crate exposes `router(state) -> axum::Router` and its own `State` struct. The binary in
@@ -58,6 +59,7 @@ Each service crate exposes `router(state) -> axum::Router` and its own `State` s
 | `/v1/traffic` | `TRAFFIC_URL` |
 | `/v1/route` | `ROUTING_URL` |
 | `/v1/search` | `SEARCH_URL` |
+| `/v1/kv` | `KV_URL` |
 | `/v1/obd2/status` | answered locally (no adapter state in v0.0.1) |
 
 The proxy preserves the method, path, query string, end-to-end headers, body and response status. That
@@ -96,7 +98,7 @@ existing clients are unaffected.
 
 | `PEKWAAB_ROLE` | What runs |
 |---|---|
-| `all` (default) | every service plus the gateway in one process on 8080–8086 |
+| `all` (default) | every service plus the gateway in one process on 8080–8088 |
 | `gateway` | only the public edge on 8080 |
 | `trips` | trips on 8081 |
 | `charging` | charging on 8082 (still calls `TRIPS_URL`) |
@@ -104,6 +106,7 @@ existing clients are unaffected.
 | `traffic` | traffic on 8084 |
 | `routing` | routing on 8085 |
 | `search` | search on 8086 |
+| `kv` | personal key-value store on 8088 |
 
 `PORT` remains the legacy override for the single selected role (for `all` it overrides the gateway).
 In `all` mode each service keeps its own `State`; charging still fetches the profile over HTTP, so the

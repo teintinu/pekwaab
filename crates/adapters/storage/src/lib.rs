@@ -6,10 +6,11 @@
 use std::sync::RwLock;
 
 use pekwaab_domain::entities::{
-    FeatureFlag, GeoPoint, Hazard, HazardKind, PendingHazardReport, VehicleProfile,
+    FeatureFlag, GeoPoint, Hazard, HazardKind, KvEntry, KvMeta, KvUsage, PendingHazardReport,
+    VehicleProfile,
 };
 use pekwaab_domain::ports::{
-    Clock, FeatureFlagRepository, HazardRepository, PendingHazardQueue, VehicleRepository,
+    Clock, FeatureFlagRepository, HazardRepository, KvStore, PendingHazardQueue, VehicleRepository,
 };
 use pekwaab_domain::DomainError;
 
@@ -268,5 +269,115 @@ mod tests {
         };
         assert!(repo.save(&profile).is_err());
         assert!(repo.get().is_none());
+    }
+}
+
+/// In-memory key-value store for tests and local development.
+#[derive(Default)]
+pub struct InMemoryKvStore {
+    entries: RwLock<std::collections::BTreeMap<(String, String, String), KvEntry>>,
+}
+
+impl InMemoryKvStore {
+    pub fn new() -> Self {
+        Self::default()
+    }
+}
+
+impl KvStore for InMemoryKvStore {
+    fn get(&self, owner: &str, namespace: &str, key: &str) -> Result<Option<KvEntry>, DomainError> {
+        Ok(self
+            .entries
+            .read()
+            .expect("kv lock")
+            .get(&(owner.to_string(), namespace.to_string(), key.to_string()))
+            .cloned())
+    }
+
+    fn put(&self, entry: &KvEntry) -> Result<(), DomainError> {
+        self.entries.write().expect("kv lock").insert(
+            (
+                entry.owner.clone(),
+                entry.namespace.clone(),
+                entry.key.clone(),
+            ),
+            entry.clone(),
+        );
+        Ok(())
+    }
+
+    fn delete(&self, owner: &str, namespace: &str, key: &str) -> Result<bool, DomainError> {
+        Ok(self
+            .entries
+            .write()
+            .expect("kv lock")
+            .remove(&(owner.to_string(), namespace.to_string(), key.to_string()))
+            .is_some())
+    }
+
+    fn list(&self, owner: &str, namespace: &str) -> Result<Vec<KvMeta>, DomainError> {
+        Ok(self
+            .entries
+            .read()
+            .expect("kv lock")
+            .iter()
+            .filter(|((entry_owner, entry_namespace, _), _)| {
+                entry_owner == owner && entry_namespace == namespace
+            })
+            .map(|(_, entry)| KvMeta {
+                key: entry.key.clone(),
+                size_bytes: entry.value.len(),
+                updated_at_ms: entry.updated_at_ms,
+            })
+            .collect())
+    }
+
+    fn usage(&self, owner: &str) -> Result<KvUsage, DomainError> {
+        let entries = self.entries.read().expect("kv lock");
+        let owned: Vec<&KvEntry> = entries
+            .iter()
+            .filter(|((entry_owner, _, _), _)| entry_owner == owner)
+            .map(|(_, entry)| entry)
+            .collect();
+        Ok(KvUsage {
+            keys: owned.len(),
+            total_bytes: owned.iter().map(|entry| entry.value.len()).sum(),
+            max_keys: pekwaab_domain::entities::MAX_KEYS_PER_OWNER,
+            max_total_bytes: pekwaab_domain::entities::MAX_TOTAL_BYTES,
+            max_value_bytes: pekwaab_domain::entities::MAX_VALUE_BYTES,
+        })
+    }
+}
+
+#[cfg(test)]
+mod kv_tests {
+    use super::*;
+
+    #[test]
+    fn kv_roundtrip_and_usage() {
+        let store = InMemoryKvStore::new();
+        let entry = KvEntry {
+            owner: "device-0001".into(),
+            namespace: "settings".into(),
+            key: "theme".into(),
+            value: "dark".into(),
+            updated_at_ms: 1,
+        };
+        store.put(&entry).unwrap();
+        assert_eq!(
+            store
+                .get("device-0001", "settings", "theme")
+                .unwrap()
+                .unwrap()
+                .value,
+            "dark"
+        );
+        assert_eq!(store.list("device-0001", "settings").unwrap().len(), 1);
+        assert_eq!(store.usage("device-0001").unwrap().total_bytes, 4);
+        assert!(store.delete("device-0001", "settings", "theme").unwrap());
+        assert!(store
+            .get("device-0001", "settings", "theme")
+            .unwrap()
+            .is_none());
     }
 }

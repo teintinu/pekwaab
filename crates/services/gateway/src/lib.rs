@@ -33,6 +33,7 @@ pub struct State {
     pub routing_url: String,
     pub search_url: String,
     pub flags_url: String,
+    pub kv_url: String,
     pub aggregate_health: bool,
 }
 
@@ -48,6 +49,7 @@ impl State {
         routing_url: impl Into<String>,
         search_url: impl Into<String>,
         flags_url: impl Into<String>,
+        kv_url: impl Into<String>,
         aggregate_health: bool,
     ) -> Result<Self, reqwest::Error> {
         Ok(Self {
@@ -59,6 +61,7 @@ impl State {
             routing_url: trim_base(routing_url.into()),
             search_url: trim_base(search_url.into()),
             flags_url: trim_base(flags_url.into()),
+            kv_url: trim_base(kv_url.into()),
             aggregate_health,
         })
     }
@@ -83,6 +86,8 @@ pub fn router(state: State) -> Router {
         .route("/v1/route", any(routing_proxy))
         .route("/v1/search", any(search_proxy))
         .route("/v1/flags", any(flags_proxy))
+        .route("/v1/kv", any(kv_proxy))
+        .route("/v1/kv/{*rest}", any(kv_proxy))
         .fallback(not_found)
         .layer(CorsLayer::permissive())
         .with_state(state)
@@ -98,7 +103,7 @@ struct Health {
 
 async fn health(AxumState(state): AxumState<State>) -> Json<Health> {
     let services = if state.aggregate_health {
-        let (trips, charging, hazards, traffic, routing, search, flags) = tokio::join!(
+        let (trips, charging, hazards, traffic, routing, search, flags, kv) = tokio::join!(
             check_health(&state.client, &state.trips_url),
             check_health(&state.client, &state.charging_url),
             check_health(&state.client, &state.hazards_url),
@@ -106,6 +111,7 @@ async fn health(AxumState(state): AxumState<State>) -> Json<Health> {
             check_health(&state.client, &state.routing_url),
             check_health(&state.client, &state.search_url),
             check_health(&state.client, &state.flags_url),
+            check_health(&state.client, &state.kv_url),
         );
         Some(BTreeMap::from([
             ("charging".to_string(), charging),
@@ -113,6 +119,7 @@ async fn health(AxumState(state): AxumState<State>) -> Json<Health> {
             ("routing".to_string(), routing),
             ("search".to_string(), search),
             ("flags".to_string(), flags),
+            ("kv".to_string(), kv),
             ("traffic".to_string(), traffic),
             ("trips".to_string(), trips),
         ]))
@@ -176,6 +183,10 @@ async fn hazards_proxy(
 
 async fn routing_proxy(AxumState(state): AxumState<State>, uri: Uri, request: Request) -> Response {
     proxy(&state, &state.routing_url, uri, request).await
+}
+
+async fn kv_proxy(AxumState(state): AxumState<State>, uri: Uri, request: Request) -> Response {
+    proxy(&state, &state.kv_url, uri, request).await
 }
 
 async fn flags_proxy(AxumState(state): AxumState<State>, uri: Uri, request: Request) -> Response {

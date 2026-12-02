@@ -15,10 +15,12 @@
 
 mod feature_flag;
 mod hazard;
+mod kv;
 mod vehicle;
 
 pub use feature_flag::SqliteFeatureFlagRepository;
 pub use hazard::SqliteHazardRepository;
+pub use kv::SqliteKvStore;
 pub use vehicle::SqliteVehicleRepository;
 
 use std::fs;

@@ -2,9 +2,9 @@
 //!
 //! `PEKWAAB_ROLE` selects the topology:
 //!
-//! - `all` (default): every service plus the gateway in one process, ports 8081-8087 and 8080;
+//! - `all` (default): every service plus the gateway in one process, ports 8081-8088 and 8080;
 //! - `gateway`: only the public edge on 8080;
-//! - `trips`, `charging`, `hazards`, `traffic`, `routing`, `search`, `flags`: one service.
+//! - `trips`, `charging`, `hazards`, `traffic`, `routing`, `search`, `flags`, `kv`: one service.
 //!
 //! Ports and upstream URLs are environment-driven; see `docs/architecture.md`. When `SQLITE_DIR`
 //! (or a per-service `*_SQLITE_PATH`) is set the stateful services persist to SQLite; otherwise
@@ -15,10 +15,10 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use axum::Router;
-use pekwaab_domain::ports::{FeatureFlagRepository, HazardRepository, VehicleRepository};
+use pekwaab_domain::ports::{FeatureFlagRepository, HazardRepository, KvStore, VehicleRepository};
 use pekwaab_ocm::{StaticStations, StaticTraffic};
 use pekwaab_sqlite::{
-    SqliteFeatureFlagRepository, SqliteHazardRepository, SqliteVehicleRepository,
+    SqliteFeatureFlagRepository, SqliteHazardRepository, SqliteKvStore, SqliteVehicleRepository,
 };
 use pekwaab_storage::{InMemoryHazardRepository, InMemoryVehicleRepository, SystemClock};
 
@@ -33,6 +33,7 @@ enum Role {
     Routing,
     Search,
     Flags,
+    Kv,
 }
 
 impl Role {
@@ -47,6 +48,7 @@ impl Role {
             "routing" => Some(Self::Routing),
             "search" => Some(Self::Search),
             "flags" => Some(Self::Flags),
+            "kv" => Some(Self::Kv),
             _ => None,
         }
     }
@@ -76,7 +78,7 @@ async fn main() {
 async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let raw = std::env::var("PEKWAAB_ROLE").unwrap_or_else(|_| "all".into());
     let role = Role::parse(&raw).ok_or_else(|| {
-        format!("unknown PEKWAAB_ROLE {raw:?}; expected all|gateway|trips|charging|hazards|traffic|routing|search|flags")
+        format!("unknown PEKWAAB_ROLE {raw:?}; expected all|gateway|trips|charging|hazards|traffic|routing|search|flags|kv")
     })?;
     tracing::info!(?role, "starting pekwaab");
 
@@ -166,6 +168,16 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
             run_servers(vec![server]).await?;
             Ok(())
         }
+        Role::Kv => {
+            let server = bind_server(
+                "kv",
+                selected_port("KV_PORT", 8088),
+                pekwaab_kv::router(kv_state()?),
+            )
+            .await?;
+            run_servers(vec![server]).await?;
+            Ok(())
+        }
     }
 }
 
@@ -177,6 +189,7 @@ async fn run_all() -> Result<(), Box<dyn std::error::Error>> {
     let routing_port = env_port("ROUTING_PORT", 8085);
     let search_port = env_port("SEARCH_PORT", 8086);
     let flags_port = env_port("FLAGS_PORT", 8087);
+    let kv_port = env_port("KV_PORT", 8088);
     let gateway_port = selected_port("GATEWAY_PORT", 8080);
 
     let trips_url = env_url("TRIPS_URL", &format!("http://127.0.0.1:{trips_port}"));
@@ -186,6 +199,7 @@ async fn run_all() -> Result<(), Box<dyn std::error::Error>> {
     let routing_url = env_url("ROUTING_URL", &format!("http://127.0.0.1:{routing_port}"));
     let search_url = env_url("SEARCH_URL", &format!("http://127.0.0.1:{search_port}"));
     let flags_url = env_url("FLAGS_URL", &format!("http://127.0.0.1:{flags_port}"));
+    let kv_url = env_url("KV_URL", &format!("http://127.0.0.1:{kv_port}"));
 
     let charging =
         pekwaab_charging::State::new(Arc::new(StaticStations::new()), trips_url.clone())?;
@@ -197,6 +211,7 @@ async fn run_all() -> Result<(), Box<dyn std::error::Error>> {
         routing_url,
         search_url,
         flags_url,
+        kv_url,
         env_flag("GATEWAY_HEALTH_AGGREGATE", false),
     )?;
 
@@ -263,6 +278,17 @@ fn hazards_state() -> Result<pekwaab_hazards::State, Box<dyn std::error::Error>>
 }
 
 /// Flags state: SQLite when `SQLITE_DIR`/`FLAGS_SQLITE_PATH` is set, in memory otherwise.
+fn kv_state() -> Result<pekwaab_kv::State, Box<dyn std::error::Error>> {
+    let store: Arc<dyn KvStore> = match sqlite_path("KV", "kv.sqlite") {
+        Some(path) => Arc::new(
+            SqliteKvStore::open(&path)
+                .map_err(|error| format!("cannot open {}: {error}", path.display()))?,
+        ),
+        None => Arc::new(pekwaab_storage::InMemoryKvStore::new()),
+    };
+    Ok(pekwaab_kv::State::new(store, Arc::new(SystemClock)))
+}
+
 fn flags_state() -> Result<pekwaab_flags::State, Box<dyn std::error::Error>> {
     let admin_token = std::env::var("FLAGS_ADMIN_TOKEN")
         .ok()
@@ -347,6 +373,7 @@ fn gateway_state() -> Result<pekwaab_gateway::State, reqwest::Error> {
         env_url("ROUTING_URL", "http://127.0.0.1:8085"),
         env_url("SEARCH_URL", "http://127.0.0.1:8086"),
         env_url("FLAGS_URL", "http://127.0.0.1:8087"),
+        env_url("KV_URL", "http://127.0.0.1:8088"),
         env_flag("GATEWAY_HEALTH_AGGREGATE", false),
     )
 }

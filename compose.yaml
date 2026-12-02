@@ -69,6 +69,14 @@ services:
     ports:
       - "8087:8087"
 
+  kv:
+    <<: *backend
+    environment:
+      PEKWAAB_ROLE: kv
+      KV_PORT: "8088"
+    ports:
+      - "8088:8088"
+
   gateway:
     <<: *backend
     environment:
@@ -81,6 +89,7 @@ services:
       ROUTING_URL: http://routing:8085
       SEARCH_URL: http://search:8086
       FLAGS_URL: http://flags:8087
+      KV_URL: http://kv:8088
       GATEWAY_HEALTH_AGGREGATE: "true"
     depends_on:
       - trips
@@ -90,6 +99,7 @@ services:
       - routing
       - search
       - flags
+      - kv
     ports:
       - "8080:8080"
 

@@ -190,7 +190,7 @@ mod tests {
             ..context(None)
         };
         assert!(EvaluateHazardAlerts
-            .execute(bad_heading, now, &[hazard.clone()], 800.0)
+            .execute(bad_heading, now, std::slice::from_ref(&hazard), 800.0)
             .is_err());
         assert!(EvaluateHazardAlerts
             .execute(context(None), now, &[hazard], 0.0)

@@ -11,13 +11,15 @@ use pekwaab_charging::State as ChargingState;
 use pekwaab_flags::State as FlagsState;
 use pekwaab_gateway::State as GatewayState;
 use pekwaab_hazards::State as HazardsState;
+use pekwaab_kv::State as KvState;
 use pekwaab_ocm::{StaticStations, StaticTraffic};
 use pekwaab_osrm::StraightLineRouting;
 use pekwaab_places::StaticPlaces;
 use pekwaab_routing::State as RoutingState;
 use pekwaab_search::State as SearchState;
 use pekwaab_storage::{
-    FixedClock, InMemoryFeatureFlagRepository, InMemoryHazardRepository, InMemoryVehicleRepository,
+    FixedClock, InMemoryFeatureFlagRepository, InMemoryHazardRepository, InMemoryKvStore,
+    InMemoryVehicleRepository,
 };
 use pekwaab_traffic::State as TrafficState;
 use pekwaab_trips::State as TripsState;
@@ -66,6 +68,11 @@ async fn stack(aggregate_health: bool) -> String {
         StaticPlaces::new(),
     ))))
     .await;
+    let kv_url = spawn(pekwaab_kv::router(KvState::new(
+        Arc::new(InMemoryKvStore::new()),
+        Arc::new(FixedClock(NOW_MS)),
+    )))
+    .await;
     let flags_url = spawn(pekwaab_flags::router(FlagsState::new(
         Arc::new(InMemoryFeatureFlagRepository::new()),
         None,
@@ -83,6 +90,7 @@ async fn stack(aggregate_health: bool) -> String {
         routing_url,
         search_url,
         flags_url,
+        kv_url,
         aggregate_health,
     )
     .expect("gateway");
@@ -406,6 +414,7 @@ async fn upstream_outage_is_a_502() {
         down.clone(),
         down.clone(),
         down.clone(),
+        down.clone(),
         down,
         false,
     )
@@ -470,4 +479,28 @@ async fn flags_are_proxied() {
     let reply = get(&client, &format!("{base}/v1/flags?user_id=user-0001")).await;
     assert_eq!(reply.status, StatusCode::OK);
     assert!(reply.body.as_array().unwrap().len() >= 3);
+}
+
+#[tokio::test]
+async fn kv_is_proxied_with_the_owner_header() {
+    let base = stack(false).await;
+    let client = reqwest::Client::new();
+    let put = client
+        .put(format!("{base}/v1/kv/settings/theme"))
+        .header("x-owner-id", "device-0001")
+        .header("content-type", "application/json")
+        .body(r#"{"value":"dark"}"#)
+        .send()
+        .await
+        .expect("put");
+    assert_eq!(put.status(), StatusCode::OK);
+    let get = client
+        .get(format!("{base}/v1/kv/settings/theme"))
+        .header("x-owner-id", "device-0001")
+        .send()
+        .await
+        .expect("get");
+    assert_eq!(get.status(), StatusCode::OK);
+    let body: Value = get.json().await.expect("json");
+    assert_eq!(body["value"], "dark");
 }

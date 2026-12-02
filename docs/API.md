@@ -18,6 +18,11 @@ All bodies are JSON. Errors use `{"error":"message"}` with HTTP 4xx/5xx.
 | POST | `/v1/route` | route through waypoints |
 | POST | `/v1/obd2/telemetry` | apply an OBD-II sample to the vehicle profile |
 | GET | `/v1/flags?user_id=...` | evaluate feature flags for one device |
+| GET | `/v1/kv` | quota usage for the owner |
+| GET | `/v1/kv/{namespace}` | list keys and sizes |
+| GET | `/v1/kv/{namespace}/{key}` | read one value |
+| PUT | `/v1/kv/{namespace}/{key}` | write `{"value": "..."}` |
+| DELETE | `/v1/kv/{namespace}/{key}` | delete one value |
 | GET | `/v1/search?q=...&bbox=...&limit=...` | place search |
 | GET | `/v1/obd2/status` | Bluetooth OBD-II link status |
 
@@ -196,3 +201,21 @@ curl -H "x-admin-token: $FLAGS_ADMIN_TOKEN" \
 ```
 
 `FLAGS_ADMIN_TOKEN` enables the admin endpoints on the flags service; without it they return 404.
+
+
+## Personal key-value store
+
+All `/v1/kv` routes require the anonymous owner header `x-owner-id` (8–128 chars, the app's persisted
+device id). Limits: 64 KiB per value, 1,000 keys and 1 MiB per owner; `namespace` and `key` are
+1–64 chars of `[a-z0-9_.-]`.
+
+```bash
+curl -H 'x-owner-id: device-0001' -H 'content-type: application/json' \
+  -X PUT http://localhost:8080/v1/kv/settings/theme -d '{"value":"dark"}'
+curl -H 'x-owner-id: device-0001' http://localhost:8080/v1/kv
+# {"keys":1,"total_bytes":4,"max_keys":1000,"max_total_bytes":1048576,"max_value_bytes":65536}
+```
+
+`PUT` returns the stored entry, `GET` returns 404 when absent, `DELETE` returns `{"deleted":bool}` and
+`GET /v1/kv` returns quota usage. v0.0.1 has no authentication: the header is a device identifier, not
+a credential; a token-derived owner will replace it before multi-user use.
