@@ -11,6 +11,8 @@ use pekwaab_charging::State as ChargingState;
 use pekwaab_gateway::State as GatewayState;
 use pekwaab_hazards::State as HazardsState;
 use pekwaab_ocm::{StaticStations, StaticTraffic};
+use pekwaab_osrm::StraightLineRouting;
+use pekwaab_routing::State as RoutingState;
 use pekwaab_storage::{FixedClock, InMemoryHazardRepository, InMemoryVehicleRepository};
 use pekwaab_traffic::State as TrafficState;
 use pekwaab_trips::State as TripsState;
@@ -35,7 +37,7 @@ async fn spawn(app: Router) -> String {
     format!("http://{address}")
 }
 
-/// Starts all four services on ephemeral ports and returns the gateway URL.
+/// Starts all five services on ephemeral ports and returns the gateway URL.
 async fn stack(aggregate_health: bool) -> String {
     let trips_url = spawn(pekwaab_trips::router(TripsState::new(Arc::new(
         InMemoryVehicleRepository::new(),
@@ -51,6 +53,10 @@ async fn stack(aggregate_health: bool) -> String {
         Arc::new(FixedClock(NOW_MS)),
     )))
     .await;
+    let routing_url = spawn(pekwaab_routing::router(RoutingState::new(Arc::new(
+        StraightLineRouting::default(),
+    ))))
+    .await;
     let charging_url = spawn(pekwaab_charging::router(
         ChargingState::new(Arc::new(StaticStations::new()), trips_url.clone()).expect("charging"),
     ))
@@ -60,6 +66,7 @@ async fn stack(aggregate_health: bool) -> String {
         charging_url,
         hazards_url,
         traffic_url,
+        routing_url,
         aggregate_health,
     )
     .expect("gateway");
@@ -319,7 +326,7 @@ async fn health_aggregates_downstream_when_enabled() {
     let health = get(&client, &format!("{base}/health")).await;
     assert_eq!(health.status, StatusCode::OK);
     assert_eq!(health.body["status"], "ok");
-    for service in ["trips", "charging", "hazards", "traffic"] {
+    for service in ["trips", "charging", "hazards", "traffic", "routing"] {
         assert_eq!(health.body["services"][service], "ok", "{service}");
     }
 }
@@ -374,8 +381,15 @@ async fn cors_is_advertised_by_the_gateway() {
 async fn upstream_outage_is_a_502() {
     let client = reqwest::Client::new();
     let down = closed_url().await;
-    let gateway =
-        GatewayState::new(down.clone(), down.clone(), down.clone(), down, false).expect("gateway");
+    let gateway = GatewayState::new(
+        down.clone(),
+        down.clone(),
+        down.clone(),
+        down.clone(),
+        down,
+        false,
+    )
+    .expect("gateway");
     let base = spawn(pekwaab_gateway::router(gateway)).await;
 
     let reply = get(&client, &format!("{base}/v1/vehicle")).await;
@@ -384,4 +398,22 @@ async fn upstream_outage_is_a_502() {
         .as_str()
         .unwrap()
         .starts_with("upstream failure:"));
+}
+
+#[tokio::test]
+async fn routing_is_proxied() {
+    let base = stack(false).await;
+    let client = reqwest::Client::new();
+    let reply = post(
+        &client,
+        &format!("{base}/v1/route"),
+        &json!({"waypoints": [
+            {"lat": -23.5, "lon": -46.6, "timestamp_ms": 0},
+            {"lat": -23.4, "lon": -46.5, "timestamp_ms": 0}
+        ]}),
+    )
+    .await;
+    assert_eq!(reply.status, StatusCode::OK);
+    assert!(reply.body["distance_m"].as_f64().unwrap() > 0.0);
+    assert!(reply.body["geometry"].as_array().unwrap().len() >= 2);
 }

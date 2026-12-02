@@ -30,6 +30,7 @@ pub struct State {
     pub charging_url: String,
     pub hazards_url: String,
     pub traffic_url: String,
+    pub routing_url: String,
     pub aggregate_health: bool,
 }
 
@@ -40,6 +41,7 @@ impl State {
         charging_url: impl Into<String>,
         hazards_url: impl Into<String>,
         traffic_url: impl Into<String>,
+        routing_url: impl Into<String>,
         aggregate_health: bool,
     ) -> Result<Self, reqwest::Error> {
         Ok(Self {
@@ -48,6 +50,7 @@ impl State {
             charging_url: trim_base(charging_url.into()),
             hazards_url: trim_base(hazards_url.into()),
             traffic_url: trim_base(traffic_url.into()),
+            routing_url: trim_base(routing_url.into()),
             aggregate_health,
         })
     }
@@ -68,6 +71,7 @@ pub fn router(state: State) -> Router {
         .route("/v1/hazards", any(hazards_proxy))
         .route("/v1/hazards/{*rest}", any(hazards_proxy))
         .route("/v1/traffic", any(traffic_proxy))
+        .route("/v1/route", any(routing_proxy))
         .fallback(not_found)
         .layer(CorsLayer::permissive())
         .with_state(state)
@@ -83,15 +87,17 @@ struct Health {
 
 async fn health(AxumState(state): AxumState<State>) -> Json<Health> {
     let services = if state.aggregate_health {
-        let (trips, charging, hazards, traffic) = tokio::join!(
+        let (trips, charging, hazards, traffic, routing) = tokio::join!(
             check_health(&state.client, &state.trips_url),
             check_health(&state.client, &state.charging_url),
             check_health(&state.client, &state.hazards_url),
             check_health(&state.client, &state.traffic_url),
+            check_health(&state.client, &state.routing_url),
         );
         Some(BTreeMap::from([
             ("charging".to_string(), charging),
             ("hazards".to_string(), hazards),
+            ("routing".to_string(), routing),
             ("traffic".to_string(), traffic),
             ("trips".to_string(), trips),
         ]))
@@ -151,6 +157,10 @@ async fn hazards_proxy(
     request: Request,
 ) -> Response {
     proxy(&state, &state.hazards_url, uri, request).await
+}
+
+async fn routing_proxy(AxumState(state): AxumState<State>, uri: Uri, request: Request) -> Response {
+    proxy(&state, &state.routing_url, uri, request).await
 }
 
 async fn traffic_proxy(

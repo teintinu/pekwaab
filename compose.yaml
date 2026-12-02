@@ -44,6 +44,14 @@ services:
     ports:
       - "8084:8084"
 
+  routing:
+    <<: *backend
+    environment:
+      PEKWAAB_ROLE: routing
+      ROUTING_PORT: "8085"
+    ports:
+      - "8085:8085"
+
   gateway:
     <<: *backend
     environment:
@@ -53,11 +61,13 @@ services:
       CHARGING_URL: http://charging:8082
       HAZARDS_URL: http://hazards:8083
       TRAFFIC_URL: http://traffic:8084
+      ROUTING_URL: http://routing:8085
       GATEWAY_HEALTH_AGGREGATE: "true"
     depends_on:
       - trips
       - charging
       - hazards
       - traffic
+      - routing
     ports:
       - "8080:8080"

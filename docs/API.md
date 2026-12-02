@@ -15,6 +15,7 @@ All bodies are JSON. Errors use `{"error":"message"}` with HTTP 4xx/5xx.
 | POST | `/v1/hazards/{id}/votes` | `{"vote":"confirm"|"deny"}` |
 | GET | `/v1/charging/stations?bbox=...` | charging stations in the box |
 | GET | `/v1/traffic?bbox=...` | traffic incidents in the box |
+| POST | `/v1/route` | route through waypoints |
 | GET | `/v1/obd2/status` | Bluetooth OBD-II link status |
 
 ## Vehicle profile
@@ -107,3 +108,31 @@ failed upload can be retried safely. The domain rules live in
 Kinds: `jam`, `accident`, `construction`, `road_closure`, `hazard`, `weather`. Severity is 1–3;
 expired incidents are never returned. `source` is part of the payload so clients can respect each
 provider's licence and attribution.
+
+
+## Route
+
+Request:
+
+```json
+{
+  "waypoints": [
+    {"lat": -23.55, "lon": -46.63, "timestamp_ms": 0},
+    {"lat": -23.40, "lon": -46.50, "timestamp_ms": 0}
+  ]
+}
+```
+
+Response:
+
+```json
+{
+  "geometry": [{"lat": -23.55, "lon": -46.63, "altitude_m": null, "timestamp_ms": 0}, ...],
+  "distance_m": 23500.0,
+  "duration_s": 1500.0
+}
+```
+
+The gateway proxies this to the routing service. Without `OSRM_URL` the service uses the
+straight-line demo provider (70 km/h); production sets `OSRM_URL` to an OSRM server. Clients must not
+assume road-network quality when the demo provider is active.

@@ -40,6 +40,7 @@ internal HTTP services with their own `State` and their own in-memory adapters.
 | `crates/services/charging` | 8082 | `GET /v1/charging/stations`, `POST /v1/charging/plan` | `ChargingStationProvider` | `CHARGING_PORT`, `TRIPS_URL` |
 | `crates/services/hazards` | 8083 | `GET/POST /v1/hazards`, `POST /v1/hazards/{id}/votes` | `HazardRepository`, `Clock` | `HAZARDS_PORT` |
 | `crates/services/traffic` | 8084 | `GET /v1/traffic` | `TrafficProvider`, `Clock` | `TRAFFIC_PORT` |
+| `crates/services/routing` | 8085 | `POST /v1/route` | `RoutingProvider` | `ROUTING_PORT`, `OSRM_URL` |
 
 Each service crate exposes `router(state) -> axum::Router` and its own `State` struct. The binary in
 `crates/app` is the only place that wires concrete adapters.
@@ -52,6 +53,7 @@ Each service crate exposes `router(state) -> axum::Router` and its own `State` s
 | `/v1/charging/*` | `CHARGING_URL` |
 | `/v1/hazards`, `/v1/hazards/*` | `HAZARDS_URL` |
 | `/v1/traffic` | `TRAFFIC_URL` |
+| `/v1/route` | `ROUTING_URL` |
 | `/v1/obd2/status` | answered locally (no adapter state in v0.0.1) |
 
 The proxy preserves the method, path, query string, end-to-end headers, body and response status. That
@@ -90,12 +92,13 @@ existing clients are unaffected.
 
 | `PEKWAAB_ROLE` | What runs |
 |---|---|
-| `all` (default) | every service plus the gateway in one process on 8080–8084 |
+| `all` (default) | every service plus the gateway in one process on 8080–8085 |
 | `gateway` | only the public edge on 8080 |
 | `trips` | trips on 8081 |
 | `charging` | charging on 8082 (still calls `TRIPS_URL`) |
 | `hazards` | hazards on 8083 |
 | `traffic` | traffic on 8084 |
+| `routing` | routing on 8085 |
 
 `PORT` remains the legacy override for the single selected role (for `all` it overrides the gateway).
 In `all` mode each service keeps its own `State`; charging still fetches the profile over HTTP, so the

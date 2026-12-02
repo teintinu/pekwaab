@@ -5,11 +5,13 @@ members = [
   "crates/adapters/storage",
   "crates/adapters/ocm",
   "crates/adapters/obd2",
+  "crates/adapters/osrm",
   "crates/services/http",
   "crates/services/trips",
   "crates/services/charging",
   "crates/services/hazards",
   "crates/services/traffic",
+  "crates/services/routing",
   "crates/services/gateway",
   "crates/app",
   "crates/domain-wasm",
@@ -25,7 +27,9 @@ authors = ["Pekwaab contributors"]
 pekwaab-domain = { path = "crates/domain" }
 pekwaab-storage = { path = "crates/adapters/storage" }
 pekwaab-ocm = { path = "crates/adapters/ocm" }
+pekwaab-routing = { path = "crates/services/routing" }
 pekwaab-obd2 = { path = "crates/adapters/obd2" }
+pekwaab-osrm = { path = "crates/adapters/osrm" }
 pekwaab-http = { path = "crates/services/http" }
 pekwaab-trips = { path = "crates/services/trips" }
 pekwaab-charging = { path = "crates/services/charging" }
@@ -43,4 +47,4 @@ tower = { version = "0.5", features = ["util"] }
 tower-http = { version = "0.6", features = ["cors", "trace"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "blocking"] }

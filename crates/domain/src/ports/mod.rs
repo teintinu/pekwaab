@@ -6,6 +6,7 @@ mod charging;
 mod clock;
 mod hazard;
 mod offline;
+mod routing;
 mod traffic;
 mod vehicle;
 
@@ -13,5 +14,6 @@ pub use charging::*;
 pub use clock::*;
 pub use hazard::*;
 pub use offline::*;
+pub use routing::*;
 pub use traffic::*;
 pub use vehicle::*;

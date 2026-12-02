@@ -11,6 +11,8 @@ path = "src/main.rs"
 [dependencies]
 pekwaab-storage.workspace = true
 pekwaab-ocm.workspace = true
+pekwaab-osrm.workspace = true
+pekwaab-routing.workspace = true
 pekwaab-trips.workspace = true
 pekwaab-charging.workspace = true
 pekwaab-hazards.workspace = true
