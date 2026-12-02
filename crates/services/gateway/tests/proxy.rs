@@ -517,3 +517,24 @@ async fn hazard_alerts_are_proxied() {
     assert_eq!(reply.status, StatusCode::OK);
     assert_eq!(reply.body.as_array().unwrap().len(), 1);
 }
+
+#[tokio::test]
+async fn next_stops_are_proxied() {
+    let base = stack(false).await;
+    let client = reqwest::Client::new();
+    let reply = client
+        .post(format!("{base}/v1/route/upcoming"))
+        .json(&json!({
+            "waypoints": [
+                {"lat": -23.56, "lon": -46.64, "timestamp_ms": 0},
+                {"lat": -23.48, "lon": -46.55, "timestamp_ms": 0}
+            ],
+            "vehicle_kind": "electric"
+        }))
+        .send()
+        .await
+        .expect("upcoming");
+    assert_eq!(reply.status(), StatusCode::OK);
+    let body: Value = reply.json().await.expect("json");
+    assert!(body["places"].as_array().unwrap().len() <= 4);
+}
