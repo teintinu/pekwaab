@@ -22,7 +22,8 @@ more detail near the driver than far away.
    9–11. As the driver advances, prefetch the next segment and evict tiles behind the car.
 5. **Auxiliary data**: POIs (amenities) and hazards/traffic are cached as JSON per corridor segment
    with their own TTL; they are not baked into the map tiles. Hazard/traffic snapshots expire quickly
-   and are refreshed when online.
+   and are refreshed when online; offline reports are queued and synced peer-to-peer or with the
+   backend seed (ADR 0004).
 6. **Format**: MapLibre + PMTiles on web, Android and iOS reads the same tile pack/manifest; the PMTiles
    source stays remote and is queried by range requests, never embedded whole.
 
