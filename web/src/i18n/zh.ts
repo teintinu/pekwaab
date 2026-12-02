@@ -342,6 +342,8 @@ const zh = {
   'map.locationAria': '显示我的位置或说明为何无法获取',
   'map.tryAgain': '重试',
   'map.close': '关闭',
+  'p2p.peers': '附近有 {count} 位司机',
+  'p2p.aria': '车辆间网络',
 } satisfies LocaleMessages;
 
 export default zh;

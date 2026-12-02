@@ -367,6 +367,8 @@ const pt = {
   'map.locationAria': 'Mostrar minha localização ou explicar por que está indisponível',
   'map.tryAgain': 'Tentar novamente',
   'map.close': 'Fechar',
+  'p2p.peers': '{count} motoristas por perto',
+  'p2p.aria': 'Rede entre veículos',
 } satisfies LocaleMessages;
 
 export default pt;

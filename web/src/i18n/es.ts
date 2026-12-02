@@ -371,6 +371,8 @@ const es = {
   'map.locationAria': 'Mostrar mi ubicación o explicar por qué no está disponible',
   'map.tryAgain': 'Reintentar',
   'map.close': 'Cerrar',
+  'p2p.peers': '{count} conductores cerca',
+  'p2p.aria': 'Red entre vehículos',
 } satisfies LocaleMessages;
 
 export default es;

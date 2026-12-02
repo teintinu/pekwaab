@@ -140,6 +140,9 @@ export class PeerSwarm {
 
   private async onSignal(from: string, payload: SignalPayload): Promise<void> {
     const connection = this.ensurePeer(from);
+    if (connection === null) {
+      return;
+    }
     if (payload.description !== undefined) {
       await connection.setRemoteDescription(payload.description);
       if (payload.description.type === 'offer') {
@@ -152,13 +155,13 @@ export class PeerSwarm {
     }
   }
 
-  private ensurePeer(id: string): RTCPeerConnection {
+  private ensurePeer(id: string): RTCPeerConnection | null {
     const existing = this.peers.get(id);
     if (existing !== undefined) {
       return existing;
     }
     if (this.peers.size >= MAX_PEERS) {
-      return new RTCPeerConnection();
+      return null;
     }
     const connection = new RTCPeerConnection({ iceServers: ICE_SERVERS });
     this.peers.set(id, connection);

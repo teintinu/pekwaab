@@ -392,6 +392,8 @@ const de = {
   'map.locationAria': 'Meinen Standort anzeigen oder erklären, warum er nicht verfügbar ist',
   'map.tryAgain': 'Erneut versuchen',
   'map.close': 'Schließen',
+  'p2p.peers': '{count} Fahrer in der Nähe',
+  'p2p.aria': 'Fahrzeugnetzwerk',
 } satisfies LocaleMessages;
 
 export default de;

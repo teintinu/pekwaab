@@ -1,6 +1,7 @@
 import {
   CloudUpload,
   LoaderCircle,
+  Radio,
   RefreshCw,
   Route as RouteIcon,
   TriangleAlert,
@@ -35,10 +36,15 @@ import {
 } from './geo';
 import { useGeolocation } from './hooks/useGeolocation';
 import { useI18n } from './i18n/useI18n';
+import { deviceId } from './flags';
 import { useHazardQueue } from './hooks/useHazardQueue';
 import { useFeatureFlags } from './hooks/useFeatureFlags';
 import { useHazardAlerts } from './hooks/useHazardAlerts';
+import type { Hazard } from './api';
 import { useHazards } from './hooks/useHazards';
+import { usePeerSwarm } from './hooks/usePeerSwarm';
+import type { SwarmMessage } from './swarm/PeerSwarm';
+import { isHazardKind } from './hazards';
 import { useTraffic } from './hooks/useTraffic';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { clearCachedData } from './offline/clearCachedData';
@@ -71,7 +77,40 @@ export default function App() {
     reload: reloadHazards,
   } = useHazards(bbox, online);
   const traffic = useTraffic(bbox, online);
-  const hazardAlerts = useHazardAlerts(hazards, tracker.points, tracker.latest, tracker.tracking);
+  const [peerHazards, setPeerHazards] = useState<Hazard[]>([]);
+  const handlePeerMessage = useCallback((message: SwarmMessage) => {
+    if (message.kind !== 'hazard') {
+      return;
+    }
+    const candidate = message.payload as Partial<Hazard> | null;
+    if (
+      candidate === null ||
+      typeof candidate.id !== 'string' ||
+      typeof candidate.kind !== 'string' ||
+      !isHazardKind(candidate.kind) ||
+      typeof candidate.lat !== 'number' ||
+      typeof candidate.lon !== 'number'
+    ) {
+      return;
+    }
+    setPeerHazards((current) =>
+      current.some((hazard) => hazard.id === candidate.id)
+        ? current
+        : [...current, candidate as Hazard].slice(-50),
+    );
+  }, []);
+  const swarm = usePeerSwarm(
+    tracker.latest,
+    tracker.tracking,
+    online,
+    deviceId(),
+    handlePeerMessage,
+  );
+  const shownHazards = useMemo(() => {
+    const known = new Set(hazards.map((hazard) => hazard.id));
+    return [...hazards, ...peerHazards.filter((hazard) => !known.has(hazard.id))];
+  }, [hazards, peerHazards]);
+  const hazardAlerts = useHazardAlerts(shownHazards, tracker.points, tracker.latest, tracker.tracking);
 
   const [reportPoint, setReportPoint] = useState<LatLon | null>(null);
   const [plannedRoute, setPlannedRoute] = useState<Route | null>(null);
@@ -159,10 +198,18 @@ export default function App() {
         return;
       }
       try {
-        await reportHazard(
+        const created = await reportHazard(
           { kind, lat: reportPoint.lat, lon: reportPoint.lon },
           { idempotencyKey },
         );
+        if (created !== null) {
+          swarm.broadcast({
+            id: `hazard-${created.id}`,
+            kind: 'hazard',
+            payload: created,
+            ttlMs: 3_600_000,
+          });
+        }
         setReportPoint(null);
         reloadHazards();
         showToast(t('app.hazardReported'));
@@ -176,7 +223,7 @@ export default function App() {
         throw requestError;
       }
     },
-    [enqueue, online, reloadHazards, reportPoint, showToast, t],
+    [enqueue, online, reloadHazards, reportPoint, showToast, swarm, t],
   );
 
   const handleClearCachedData = useCallback(() => {
@@ -316,7 +363,7 @@ export default function App() {
 
       <main className="relative order-1 h-[60dvh] min-h-[360px] w-full md:order-2 md:h-full md:min-h-0 md:flex-1">
         <MapCanvas
-          hazards={hazards}
+          hazards={shownHazards}
           traffic={traffic.incidents}
           track={tracker.points}
           route={plannedRoute}
@@ -375,6 +422,15 @@ export default function App() {
               </button>
             )}
           </div>
+          {swarm.peers > 0 && (
+            <div
+              className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/90 px-2.5 py-1 text-[11px] font-medium text-emerald-800 shadow-sm backdrop-blur dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200"
+              title={swarm.cell ?? undefined}
+            >
+              <Radio className="size-3.5" aria-hidden="true" />
+              {t('p2p.peers', { count: swarm.peers })}
+            </div>
+          )}
         </div>
 
         {reportPoint !== null && (

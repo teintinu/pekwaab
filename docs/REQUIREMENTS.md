@@ -27,7 +27,7 @@ Status legend: **done** · **partial** · **planned** · **blocked**.
 | R16 | Proximity hazard alerts with spoken warnings | done web/Android/iOS | `/v1/alerts`, `EvaluateHazardAlerts` |
 | R17 | Personal key-value store with quotas | done | `crates/services/kv` |
 | R18 | Durable SQLite persistence for vehicle, hazards, flags, kv | done | `crates/adapters/sqlite` |
-| R19 | Peer-to-peer WebRTC swarm for hazards/traffic with torrent-like discovery and density-adaptive regions | partial: domain policy, signaling service, web client | `crates/services/swarm`, `docs/adr/0002-p2p-swarm.md` |
+| R19 | Peer-to-peer WebRTC swarm for hazards/traffic with torrent-like discovery and density-adaptive regions | partial: signaling, domain policy and web gossip wired; signing/TURN/native clients pending | `crates/services/swarm`, `docs/adr/0002-p2p-swarm.md` |
 | R20 | Location button must explain failures and help grant permission instead of being disabled | done | `MapCanvas.tsx` location dialog |
 
 ## Peer-to-peer swarm (R19)
@@ -42,11 +42,11 @@ Status legend: **done** · **partial** · **planned** · **blocked**.
 
 Remaining work for R19:
 
-1. Wire the web client into tracking and the hazard map (broadcast local reports, merge peer reports).
-2. Sign peer payloads with a device key and verify before display/re-gossip.
-3. Add a TURN pool for symmetric mobile NATs; measure with real devices.
-4. Split/merge metric based on opted-in peers, plus a minimum room lifetime.
-5. Android/iOS WebRTC clients (they need native WebRTC; not started).
+1. Sign peer payloads with a device key and verify before display/re-gossip.
+2. Add a TURN pool for symmetric mobile NATs; measure with real devices.
+3. Split/merge metric based on opted-in peers, plus a minimum room lifetime.
+4. Android/iOS WebRTC clients (they need native WebRTC; not started).
+5. A visible opt-in/opt-out toggle, depending on Q1.
 
 ## Open questions for the user
 

@@ -383,6 +383,8 @@ const fr = {
   'map.locationAria': 'Afficher ma position ou expliquer pourquoi elle est indisponible',
   'map.tryAgain': 'Réessayer',
   'map.close': 'Fermer',
+  'p2p.peers': '{count} conducteurs à proximité',
+  'p2p.aria': 'Réseau entre véhicules',
 } satisfies LocaleMessages;
 
 export default fr;

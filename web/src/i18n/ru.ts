@@ -392,6 +392,8 @@ const ru = {
   'map.locationAria': 'Показать моё местоположение или объяснить, почему оно недоступно',
   'map.tryAgain': 'Повторить',
   'map.close': 'Закрыть',
+  'p2p.peers': '{count} водителей рядом',
+  'p2p.aria': 'Сеть между автомобилями',
 } satisfies LocaleMessages;
 
 export default ru;

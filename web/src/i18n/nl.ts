@@ -383,6 +383,8 @@ const nl = {
   'map.locationAria': 'Mijn locatie tonen of uitleggen waarom die niet beschikbaar is',
   'map.tryAgain': 'Opnieuw proberen',
   'map.close': 'Sluiten',
+  'p2p.peers': '{count} bestuurders in de buurt',
+  'p2p.aria': 'Voertuignetwerk',
 } satisfies LocaleMessages;
 
 export default nl;

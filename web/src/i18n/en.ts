@@ -352,6 +352,8 @@ const simpleMessages = {
   'map.locationAria': 'Show my location or explain why it is unavailable',
   'map.tryAgain': 'Try again',
   'map.close': 'Close',
+  'p2p.peers': '{count} nearby drivers',
+  'p2p.aria': 'Peer-to-peer swarm',
 } as const;
 
 export const PLURAL_BASES = [
