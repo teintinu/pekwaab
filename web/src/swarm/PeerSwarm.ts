@@ -12,10 +12,19 @@ export type SwarmMessage = {
   ttlMs: number;
 };
 
+type Envelope = SwarmMessage & {
+  from: string;
+  publicKey: JsonWebKey;
+  signature: string;
+  sentAtMs: number;
+};
+
 type SignalPayload = { description?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit };
 
 const MAX_PEERS = 6;
 const ICE_SERVERS: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }];
+
+import { loadIdentity, signBytes, verifyBytes, type SwarmIdentity } from './identity';
 
 export interface PeerSwarmOptions {
   lat: number;
@@ -41,6 +50,7 @@ export class PeerSwarm {
   private readonly peers = new Map<string, RTCPeerConnection>();
   private readonly channels = new Map<string, RTCDataChannel>();
   private readonly seen = new Set<string>();
+  private identity: SwarmIdentity | null = null;
   private closed = false;
   private retry = 0;
   private retryTimer: number | null = null;
@@ -51,7 +61,14 @@ export class PeerSwarm {
 
   start(): void {
     this.closed = false;
-    this.connect();
+    void loadIdentity()
+      .then((identity) => {
+        this.identity = identity;
+        this.connect();
+      })
+      .catch(() => {
+        // Without an identity the swarm stays off; the map still works through the API.
+      });
   }
 
   stop(): void {
@@ -68,8 +85,30 @@ export class PeerSwarm {
     this.seen.clear();
   }
 
-  broadcast(message: SwarmMessage): void {
-    const text = JSON.stringify(message);
+  async broadcast(message: SwarmMessage): Promise<void> {
+    const identity = this.identity;
+    if (identity === null) {
+      return;
+    }
+    const sentAtMs = Date.now();
+    const base = {
+      id: message.id,
+      kind: message.kind,
+      payload: message.payload,
+      ttlMs: message.ttlMs,
+      from: identity.id,
+      sentAtMs,
+    };
+    const signature = await signBytes(
+      identity,
+      new TextEncoder().encode(JSON.stringify(base)),
+    );
+    const envelope: Envelope = {
+      ...base,
+      publicKey: identity.publicKeyJwk,
+      signature,
+    };
+    const text = JSON.stringify(envelope);
     for (const channel of this.channels.values()) {
       if (channel.readyState === 'open') {
         channel.send(text);
@@ -193,15 +232,51 @@ export class PeerSwarm {
   }
 
   private receive(text: string): void {
+    void this.verifyAndDeliver(text);
+  }
+
+  private async verifyAndDeliver(text: string): Promise<void> {
     try {
-      const message = JSON.parse(text) as SwarmMessage;
-      if (message.id === undefined || this.seen.has(message.id)) {
+      const envelope = JSON.parse(text) as Envelope;
+      if (
+        typeof envelope.id !== 'string' ||
+        this.seen.has(envelope.id) ||
+        typeof envelope.publicKey !== 'object' ||
+        typeof envelope.signature !== 'string' ||
+        typeof envelope.from !== 'string' ||
+        typeof envelope.sentAtMs !== 'number'
+      ) {
         return;
       }
-      this.seen.add(message.id);
-      this.options.onMessage?.(message);
+      const age = Date.now() - envelope.sentAtMs;
+      if (age < -60_000 || age > envelope.ttlMs) {
+        return;
+      }
+      const base = {
+        id: envelope.id,
+        kind: envelope.kind,
+        payload: envelope.payload,
+        ttlMs: envelope.ttlMs,
+        from: envelope.from,
+        sentAtMs: envelope.sentAtMs,
+      };
+      const valid = await verifyBytes(
+        envelope.publicKey,
+        new TextEncoder().encode(JSON.stringify(base)),
+        envelope.signature,
+      );
+      if (!valid || this.seen.has(envelope.id)) {
+        return;
+      }
+      this.seen.add(envelope.id);
+      this.options.onMessage?.({
+        id: envelope.id,
+        kind: envelope.kind,
+        payload: envelope.payload,
+        ttlMs: envelope.ttlMs,
+      });
     } catch {
-      // A malformed peer message is ignored; the backend remains authoritative.
+      // A malformed or forged peer message is ignored; the backend remains authoritative.
     }
   }
 

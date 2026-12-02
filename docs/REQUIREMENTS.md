@@ -42,7 +42,7 @@ Status legend: **done** · **partial** · **planned** · **blocked**.
 
 Remaining work for R19:
 
-1. Sign peer payloads with a device key and verify before display/re-gossip.
+1. ~~Sign peer payloads with a device key~~ — done: ECDSA P-256 device identity, signed envelopes and verification before display (web).
 2. Add a TURN pool for symmetric mobile NATs; measure with real devices.
 3. Split/merge metric based on opted-in peers, plus a minimum room lifetime.
 4. Android/iOS WebRTC clients (they need native WebRTC; not started).
