@@ -73,7 +73,7 @@ pub fn search_vehicle_models(
         })
         .cloned()
         .collect();
-    matches.sort_by(|a, b| a.label().cmp(&b.label()));
+    matches.sort_by_key(|model| model.label());
     matches.truncate(limit.clamp(1, 50));
     matches
 }

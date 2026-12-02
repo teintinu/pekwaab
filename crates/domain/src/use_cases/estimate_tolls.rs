@@ -1,6 +1,6 @@
 //! Estimates the toll plazas and total price along a route for a vehicle category.
 
-use crate::entities::{haversine_m, GeoPoint, Route, TollClass, TollPlaza, TollProfile};
+use crate::entities::{haversine_m, GeoPoint, Route, TollPlaza, TollProfile};
 use crate::DomainError;
 
 pub const DEFAULT_TOLL_CORRIDOR_M: f64 = 2_000.0;
@@ -147,8 +147,7 @@ fn project(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::entities::{GeoPoint, TollPrice};
-    use std::collections::BTreeMap;
+    use crate::entities::{GeoPoint, TollClass, TollPrice};
 
     fn route() -> Route {
         Route {

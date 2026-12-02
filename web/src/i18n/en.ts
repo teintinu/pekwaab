@@ -131,6 +131,16 @@ const simpleMessages = {
   'tracker.fuelNote': 'Fuel {value}',
 
   // Vehicle profile.
+  "hud.settings": "Indicators",
+  "hud.details": "Details",
+  "hud.hideDetails": "Hide details",
+  "hud.next": "Next",
+  "hud.noRoute": "Plan a route to see the next maneuver",
+  "hud.eta": "ETA",
+  "hud.time": "Time",
+  "hud.start": "Start",
+  "hud.stop": "Stop",
+  "hud.driving": "Driving",
   'vehicle.panel': 'Vehicle profile',
   "vehicle.searchLabel": "Search vehicle model",
   "vehicle.searchPlaceholder": "Type a make or model",

@@ -29,6 +29,7 @@ import { Toast, type ToastTone } from './components/Toast';
 import { TrackerPanel } from './components/TrackerPanel';
 import { VehicleForm } from './components/VehicleForm';
 import { VehicleSwitcher } from './components/VehicleSwitcher';
+import { DrivingHUD } from './components/DrivingHUD';
 import { activeVehicle, loadGarage, upsertVehicle, type Garage } from './garage';
 import {
   pathDistanceMeters,
@@ -450,6 +451,17 @@ export default function App() {
           onBoundsChange={handleBoundsChange}
           onMapClick={handleMapClick}
           onVote={handleVote}
+        />
+
+        <DrivingHUD
+          tracking={tracker.tracking}
+          speedKmh={tracker.latest?.speedKmh ?? null}
+          altitudeM={tracker.latest?.altitudeM ?? null}
+          accuracyM={tracker.latest?.accuracyM ?? null}
+          distanceM={distanceM}
+          route={plannedRoute}
+          onStart={tracker.start}
+          onStop={tracker.stop}
         />
 
         <div className="pointer-events-none absolute inset-x-0 top-0 z-[900] flex items-start justify-between gap-2 p-3">

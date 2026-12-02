@@ -41,7 +41,6 @@ struct KubeClient {
     base: String,
     token: String,
     ca_pem: Vec<u8>,
-    http: reqwest::Client,
 }
 
 impl KubeClient {
@@ -56,7 +55,6 @@ impl KubeClient {
             base: format!("https://{host}:{port}"),
             token,
             ca_pem,
-            http: reqwest::Client::new(),
         }
     }
 
