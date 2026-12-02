@@ -5,8 +5,12 @@
 
 use std::sync::RwLock;
 
-use pekwaab_domain::entities::{GeoPoint, Hazard, HazardKind, PendingHazardReport, VehicleProfile};
-use pekwaab_domain::ports::{Clock, HazardRepository, PendingHazardQueue, VehicleRepository};
+use pekwaab_domain::entities::{
+    FeatureFlag, GeoPoint, Hazard, HazardKind, PendingHazardReport, VehicleProfile,
+};
+use pekwaab_domain::ports::{
+    Clock, FeatureFlagRepository, HazardRepository, PendingHazardQueue, VehicleRepository,
+};
 use pekwaab_domain::DomainError;
 
 #[derive(Default)]
@@ -99,6 +103,65 @@ impl HazardRepository for InMemoryHazardRepository {
             .iter()
             .find(|hazard| hazard.is_duplicate(kind, point, now_ms))
             .cloned()
+    }
+}
+
+/// In-memory feature flags with the v0.0.1 defaults.
+#[derive(Debug)]
+pub struct InMemoryFeatureFlagRepository {
+    flags: RwLock<Vec<FeatureFlag>>,
+}
+
+impl Default for InMemoryFeatureFlagRepository {
+    fn default() -> Self {
+        let flag = |key: &str, description: &str, percent: u8| FeatureFlag {
+            key: key.into(),
+            description: description.into(),
+            enabled: true,
+            rollout_percent: percent,
+            allowlist: Vec::new(),
+        };
+        Self {
+            flags: RwLock::new(vec![
+                flag(
+                    "route_planner",
+                    "Route planning with energy and charging stops",
+                    100,
+                ),
+                flag(
+                    "offline_map_download",
+                    "Download map areas and route corridors",
+                    100,
+                ),
+                flag("beta_ui", "Experimental interface elements", 0),
+            ]),
+        }
+    }
+}
+
+impl InMemoryFeatureFlagRepository {
+    pub fn new() -> Self {
+        Self::default()
+    }
+}
+
+impl FeatureFlagRepository for InMemoryFeatureFlagRepository {
+    fn all(&self) -> Vec<FeatureFlag> {
+        self.flags.read().expect("flags lock").clone()
+    }
+
+    fn get(&self, key: &str) -> Option<FeatureFlag> {
+        self.all().into_iter().find(|flag| flag.key == key)
+    }
+
+    fn save(&self, flag: &FeatureFlag) -> Result<(), DomainError> {
+        flag.validate()?;
+        let mut flags = self.flags.write().expect("flags lock");
+        match flags.iter_mut().find(|existing| existing.key == flag.key) {
+            Some(existing) => *existing = flag.clone(),
+            None => flags.push(flag.clone()),
+        }
+        Ok(())
     }
 }
 

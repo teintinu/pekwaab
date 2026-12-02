@@ -72,6 +72,33 @@ curl -s https://app.pekwaab.com/health
 BASE=https://app.pekwaab.com scripts/smoke.sh
 ```
 
+## Alpha environment
+
+`alpha.yaml` mirrors the production app in namespace `pekwaab-alpha`, using the `pekwaab-backend:alpha`
+image (built from every push to `main` by the backend workflow) and the `alpha.*` hosts:
+
+- `alpha.pekwaab.com`, `alpha.pekwaab.org`, `alpha.pekwaab.net`, `alpha.pekwaab.info` → site
+- `alpha.app.pekwaab.com` → web app
+- static assets live in `/srv/pekwaab-alpha/{web,site}` on the control plane
+
+```bash
+kubectl apply -f deploy/k8s-app/alpha.yaml
+```
+
+Feature flags decide which users see experimental features. The flags service reads
+`FLAGS_ADMIN_TOKEN` from the `pekwaab-admin` secret (replace the placeholder before applying). To give
+one device access to a beta feature:
+
+```bash
+kubectl -n pekwaab exec deploy/flags -- true   # port-forward instead of exposing it:
+kubectl -n pekwaab port-forward svc/flags 8087:8087 &
+curl -H "x-admin-token: $TOKEN" -X PUT localhost:8087/v1/admin/flags/beta_ui \
+  -H 'content-type: application/json' \
+  -d '{"description":"Beta UI","enabled":true,"rollout_percent":0,"allowlist":["<device-id>"]}'
+```
+
+The same flag can be set in `pekwaab-alpha` to test a feature there before promoting it to production.
+
 ## Updating
 
 - Backend: rebuild/import the image, then `kubectl -n pekwaab rollout restart deploy/<service>`.

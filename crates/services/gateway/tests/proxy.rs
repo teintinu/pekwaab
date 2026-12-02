@@ -8,6 +8,7 @@ use std::sync::Arc;
 use axum::http::{HeaderMap, Method, StatusCode};
 use axum::Router;
 use pekwaab_charging::State as ChargingState;
+use pekwaab_flags::State as FlagsState;
 use pekwaab_gateway::State as GatewayState;
 use pekwaab_hazards::State as HazardsState;
 use pekwaab_ocm::{StaticStations, StaticTraffic};
@@ -15,7 +16,9 @@ use pekwaab_osrm::StraightLineRouting;
 use pekwaab_places::StaticPlaces;
 use pekwaab_routing::State as RoutingState;
 use pekwaab_search::State as SearchState;
-use pekwaab_storage::{FixedClock, InMemoryHazardRepository, InMemoryVehicleRepository};
+use pekwaab_storage::{
+    FixedClock, InMemoryFeatureFlagRepository, InMemoryHazardRepository, InMemoryVehicleRepository,
+};
 use pekwaab_traffic::State as TrafficState;
 use pekwaab_trips::State as TripsState;
 use serde_json::{json, Value};
@@ -63,6 +66,11 @@ async fn stack(aggregate_health: bool) -> String {
         StaticPlaces::new(),
     ))))
     .await;
+    let flags_url = spawn(pekwaab_flags::router(FlagsState::new(
+        Arc::new(InMemoryFeatureFlagRepository::new()),
+        None,
+    )))
+    .await;
     let charging_url = spawn(pekwaab_charging::router(
         ChargingState::new(Arc::new(StaticStations::new()), trips_url.clone()).expect("charging"),
     ))
@@ -74,6 +82,7 @@ async fn stack(aggregate_health: bool) -> String {
         traffic_url,
         routing_url,
         search_url,
+        flags_url,
         aggregate_health,
     )
     .expect("gateway");
@@ -396,6 +405,7 @@ async fn upstream_outage_is_a_502() {
         down.clone(),
         down.clone(),
         down.clone(),
+        down.clone(),
         down,
         false,
     )
@@ -451,4 +461,13 @@ async fn obd2_telemetry_is_proxied() {
     .await;
     assert_eq!(reply.status, StatusCode::OK);
     assert_eq!(reply.body["soc_percent"], 61.0);
+}
+
+#[tokio::test]
+async fn flags_are_proxied() {
+    let base = stack(false).await;
+    let client = reqwest::Client::new();
+    let reply = get(&client, &format!("{base}/v1/flags?user_id=user-0001")).await;
+    assert_eq!(reply.status, StatusCode::OK);
+    assert!(reply.body.as_array().unwrap().len() >= 3);
 }

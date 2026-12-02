@@ -2,9 +2,9 @@
 //!
 //! `PEKWAAB_ROLE` selects the topology:
 //!
-//! - `all` (default): every service plus the gateway in one process, ports 8081-8086 and 8080;
+//! - `all` (default): every service plus the gateway in one process, ports 8081-8087 and 8080;
 //! - `gateway`: only the public edge on 8080;
-//! - `trips`, `charging`, `hazards`, `traffic`, `routing`, `search`: one service on its own port.
+//! - `trips`, `charging`, `hazards`, `traffic`, `routing`, `search`, `flags`: one service.
 //!
 //! Ports and upstream URLs are environment-driven; see `docs/architecture.md`.
 
@@ -25,6 +25,7 @@ enum Role {
     Traffic,
     Routing,
     Search,
+    Flags,
 }
 
 impl Role {
@@ -38,6 +39,7 @@ impl Role {
             "traffic" => Some(Self::Traffic),
             "routing" => Some(Self::Routing),
             "search" => Some(Self::Search),
+            "flags" => Some(Self::Flags),
             _ => None,
         }
     }
@@ -67,7 +69,7 @@ async fn main() {
 async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let raw = std::env::var("PEKWAAB_ROLE").unwrap_or_else(|_| "all".into());
     let role = Role::parse(&raw).ok_or_else(|| {
-        format!("unknown PEKWAAB_ROLE {raw:?}; expected all|gateway|trips|charging|hazards|traffic|routing|search")
+        format!("unknown PEKWAAB_ROLE {raw:?}; expected all|gateway|trips|charging|hazards|traffic|routing|search|flags")
     })?;
     tracing::info!(?role, "starting pekwaab");
 
@@ -147,6 +149,16 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
             run_servers(vec![server]).await?;
             Ok(())
         }
+        Role::Flags => {
+            let server = bind_server(
+                "flags",
+                selected_port("FLAGS_PORT", 8087),
+                pekwaab_flags::router(flags_state()),
+            )
+            .await?;
+            run_servers(vec![server]).await?;
+            Ok(())
+        }
     }
 }
 
@@ -157,6 +169,7 @@ async fn run_all() -> Result<(), Box<dyn std::error::Error>> {
     let traffic_port = env_port("TRAFFIC_PORT", 8084);
     let routing_port = env_port("ROUTING_PORT", 8085);
     let search_port = env_port("SEARCH_PORT", 8086);
+    let flags_port = env_port("FLAGS_PORT", 8087);
     let gateway_port = selected_port("GATEWAY_PORT", 8080);
 
     let trips_url = env_url("TRIPS_URL", &format!("http://127.0.0.1:{trips_port}"));
@@ -165,6 +178,7 @@ async fn run_all() -> Result<(), Box<dyn std::error::Error>> {
     let traffic_url = env_url("TRAFFIC_URL", &format!("http://127.0.0.1:{traffic_port}"));
     let routing_url = env_url("ROUTING_URL", &format!("http://127.0.0.1:{routing_port}"));
     let search_url = env_url("SEARCH_URL", &format!("http://127.0.0.1:{search_port}"));
+    let flags_url = env_url("FLAGS_URL", &format!("http://127.0.0.1:{flags_port}"));
 
     let charging =
         pekwaab_charging::State::new(Arc::new(StaticStations::new()), trips_url.clone())?;
@@ -175,6 +189,7 @@ async fn run_all() -> Result<(), Box<dyn std::error::Error>> {
         traffic_url,
         routing_url,
         search_url,
+        flags_url,
         env_flag("GATEWAY_HEALTH_AGGREGATE", false),
     )?;
 
@@ -227,6 +242,16 @@ fn hazards_state() -> pekwaab_hazards::State {
     )
 }
 
+fn flags_state() -> pekwaab_flags::State {
+    let admin_token = std::env::var("FLAGS_ADMIN_TOKEN")
+        .ok()
+        .filter(|token| !token.is_empty());
+    pekwaab_flags::State::new(
+        Arc::new(pekwaab_storage::InMemoryFeatureFlagRepository::new()),
+        admin_token,
+    )
+}
+
 fn search_state() -> pekwaab_search::State {
     match std::env::var("NOMINATIM_URL") {
         Ok(url) if !url.trim().is_empty() => {
@@ -261,6 +286,7 @@ fn gateway_state() -> Result<pekwaab_gateway::State, reqwest::Error> {
         env_url("TRAFFIC_URL", "http://127.0.0.1:8084"),
         env_url("ROUTING_URL", "http://127.0.0.1:8085"),
         env_url("SEARCH_URL", "http://127.0.0.1:8086"),
+        env_url("FLAGS_URL", "http://127.0.0.1:8087"),
         env_flag("GATEWAY_HEALTH_AGGREGATE", false),
     )
 }

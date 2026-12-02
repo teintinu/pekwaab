@@ -23,6 +23,7 @@ pekwaab-routing.workspace = true
 pekwaab-osrm.workspace = true
 pekwaab-search.workspace = true
 pekwaab-places.workspace = true
+pekwaab-flags.workspace = true
 pekwaab-trips.workspace = true
 tower.workspace = true
 tokio.workspace = true

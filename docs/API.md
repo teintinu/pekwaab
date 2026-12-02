@@ -17,6 +17,7 @@ All bodies are JSON. Errors use `{"error":"message"}` with HTTP 4xx/5xx.
 | GET | `/v1/traffic?bbox=...` | traffic incidents in the box |
 | POST | `/v1/route` | route through waypoints |
 | POST | `/v1/obd2/telemetry` | apply an OBD-II sample to the vehicle profile |
+| GET | `/v1/flags?user_id=...` | evaluate feature flags for one device |
 | GET | `/v1/search?q=...&bbox=...&limit=...` | place search |
 | GET | `/v1/obd2/status` | Bluetooth OBD-II link status |
 
@@ -165,3 +166,26 @@ Nominatim adapter; otherwise the static demo list is used.
 The trips service applies the fields the profile can represent (currently state of charge for electric
 and hybrid vehicles) and returns the updated profile. 404 when no profile exists, 400 for an invalid
 SoC. The gateway proxies this path to the trips service.
+
+
+## Feature flags (A/B)
+
+`GET /v1/flags?user_id=<anonymous-device-id>` returns one state per flag:
+
+```json
+[{"key": "offline_map_download", "enabled": true, "assignment": "rollout"}]
+```
+
+Assignment is deterministic (`fnv1a64(user_id + ":" + key) % 100`), so a device stays on the same side
+of an experiment. Order: disabled → allowlisted → rollout percentage. `user_id` must be 8–128 characters
+and should be the app's persisted anonymous device id, never a personal identifier.
+
+Administration is internal (not proxied by the public gateway):
+
+```bash
+curl -H "x-admin-token: $FLAGS_ADMIN_TOKEN" \
+  -X PUT "$FLAGS_URL/v1/admin/flags/beta_ui" -H 'content-type: application/json' \
+  -d '{"description":"Beta UI","enabled":true,"rollout_percent":0,"allowlist":["<device-id>"]}'
+```
+
+`FLAGS_ADMIN_TOKEN` enables the admin endpoints on the flags service; without it they return 404.

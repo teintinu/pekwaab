@@ -33,6 +33,7 @@ import {
 } from './geo';
 import { useGeolocation } from './hooks/useGeolocation';
 import { useHazardQueue } from './hooks/useHazardQueue';
+import { useFeatureFlags } from './hooks/useFeatureFlags';
 import { useHazards } from './hooks/useHazards';
 import { useTraffic } from './hooks/useTraffic';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
@@ -54,6 +55,7 @@ export default function App() {
 
   const [bbox, setBbox] = useState<Bbox | null>(null);
   const [focus, setFocus] = useState<{ lat: number; lon: number; label: string } | null>(null);
+  const featureFlags = useFeatureFlags();
   const {
     hazards,
     status: hazardsStatus,
@@ -279,6 +281,7 @@ export default function App() {
           <OfflinePanel
             online={online}
             bbox={bbox}
+            showOfflineMap={featureFlags.flags.offline_map_download !== false}
             pendingCount={pendingCount}
             failedCount={failedCount}
             syncing={syncing}

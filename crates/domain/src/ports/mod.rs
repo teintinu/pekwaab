@@ -4,6 +4,7 @@
 
 mod charging;
 mod clock;
+mod feature_flag;
 mod hazard;
 mod offline;
 mod place_search;
@@ -13,6 +14,7 @@ mod vehicle;
 
 pub use charging::*;
 pub use clock::*;
+pub use feature_flag::*;
 pub use hazard::*;
 pub use offline::*;
 pub use place_search::*;

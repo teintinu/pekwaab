@@ -60,6 +60,15 @@ services:
     ports:
       - "8086:8086"
 
+  flags:
+    <<: *backend
+    environment:
+      PEKWAAB_ROLE: flags
+      FLAGS_PORT: "8087"
+      FLAGS_ADMIN_TOKEN: ${FLAGS_ADMIN_TOKEN:-}
+    ports:
+      - "8087:8087"
+
   gateway:
     <<: *backend
     environment:
@@ -71,6 +80,7 @@ services:
       TRAFFIC_URL: http://traffic:8084
       ROUTING_URL: http://routing:8085
       SEARCH_URL: http://search:8086
+      FLAGS_URL: http://flags:8087
       GATEWAY_HEALTH_AGGREGATE: "true"
     depends_on:
       - trips
@@ -79,6 +89,7 @@ services:
       - traffic
       - routing
       - search
+      - flags
     ports:
       - "8080:8080"
 

@@ -4,6 +4,7 @@
 
 mod apply_telemetry;
 mod estimate_energy;
+mod evaluate_flags;
 mod list_hazards;
 mod list_traffic;
 mod offline_coverage;
@@ -16,6 +17,7 @@ mod vote_hazard;
 
 pub use apply_telemetry::*;
 pub use estimate_energy::*;
+pub use evaluate_flags::*;
 pub use list_hazards::*;
 pub use list_traffic::*;
 pub use offline_coverage::*;

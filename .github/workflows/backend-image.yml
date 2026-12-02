@@ -20,11 +20,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build linux/amd64 image
-        run: docker build --platform linux/amd64 -t pekwaab-backend:ci .
+        run: docker build --platform linux/amd64 -t pekwaab-backend:alpha .
       - name: Package the image for containerd import
-        run: docker save pekwaab-backend:ci | gzip -9 > pekwaab-backend.tar.gz
+        run: docker save pekwaab-backend:alpha | gzip -9 > pekwaab-backend-alpha.tar.gz
       - uses: actions/upload-artifact@v4
         with:
-          name: pekwaab-backend
-          path: pekwaab-backend.tar.gz
+          name: pekwaab-backend-alpha
+          path: pekwaab-backend-alpha.tar.gz
           retention-days: 3

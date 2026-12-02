@@ -2,6 +2,7 @@
 
 mod charging;
 mod energy;
+mod feature_flag;
 mod geo;
 mod hazard;
 mod offline;
@@ -14,6 +15,7 @@ mod vehicle;
 
 pub use charging::*;
 pub use energy::*;
+pub use feature_flag::*;
 pub use geo::*;
 pub use hazard::*;
 pub use offline::*;

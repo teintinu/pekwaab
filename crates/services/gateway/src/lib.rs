@@ -32,11 +32,14 @@ pub struct State {
     pub traffic_url: String,
     pub routing_url: String,
     pub search_url: String,
+    pub flags_url: String,
     pub aggregate_health: bool,
 }
 
 impl State {
     /// Creates the gateway state. Base URLs may carry a trailing slash.
+    // One argument per upstream mirrors the service list; a config struct would only move the line.
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         trips_url: impl Into<String>,
         charging_url: impl Into<String>,
@@ -44,6 +47,7 @@ impl State {
         traffic_url: impl Into<String>,
         routing_url: impl Into<String>,
         search_url: impl Into<String>,
+        flags_url: impl Into<String>,
         aggregate_health: bool,
     ) -> Result<Self, reqwest::Error> {
         Ok(Self {
@@ -54,6 +58,7 @@ impl State {
             traffic_url: trim_base(traffic_url.into()),
             routing_url: trim_base(routing_url.into()),
             search_url: trim_base(search_url.into()),
+            flags_url: trim_base(flags_url.into()),
             aggregate_health,
         })
     }
@@ -77,6 +82,7 @@ pub fn router(state: State) -> Router {
         .route("/v1/traffic", any(traffic_proxy))
         .route("/v1/route", any(routing_proxy))
         .route("/v1/search", any(search_proxy))
+        .route("/v1/flags", any(flags_proxy))
         .fallback(not_found)
         .layer(CorsLayer::permissive())
         .with_state(state)
@@ -92,19 +98,21 @@ struct Health {
 
 async fn health(AxumState(state): AxumState<State>) -> Json<Health> {
     let services = if state.aggregate_health {
-        let (trips, charging, hazards, traffic, routing, search) = tokio::join!(
+        let (trips, charging, hazards, traffic, routing, search, flags) = tokio::join!(
             check_health(&state.client, &state.trips_url),
             check_health(&state.client, &state.charging_url),
             check_health(&state.client, &state.hazards_url),
             check_health(&state.client, &state.traffic_url),
             check_health(&state.client, &state.routing_url),
             check_health(&state.client, &state.search_url),
+            check_health(&state.client, &state.flags_url),
         );
         Some(BTreeMap::from([
             ("charging".to_string(), charging),
             ("hazards".to_string(), hazards),
             ("routing".to_string(), routing),
             ("search".to_string(), search),
+            ("flags".to_string(), flags),
             ("traffic".to_string(), traffic),
             ("trips".to_string(), trips),
         ]))
@@ -168,6 +176,10 @@ async fn hazards_proxy(
 
 async fn routing_proxy(AxumState(state): AxumState<State>, uri: Uri, request: Request) -> Response {
     proxy(&state, &state.routing_url, uri, request).await
+}
+
+async fn flags_proxy(AxumState(state): AxumState<State>, uri: Uri, request: Request) -> Response {
+    proxy(&state, &state.flags_url, uri, request).await
 }
 
 async fn search_proxy(AxumState(state): AxumState<State>, uri: Uri, request: Request) -> Response {

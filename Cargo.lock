@@ -585,6 +585,7 @@ version = "0.0.1"
 dependencies = [
  "axum",
  "pekwaab-charging",
+ "pekwaab-flags",
  "pekwaab-gateway",
  "pekwaab-hazards",
  "pekwaab-ocm",
@@ -635,11 +636,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "pekwaab-flags"
+version = "0.0.1"
+dependencies = [
+ "axum",
+ "http-body-util",
+ "pekwaab-domain",
+ "pekwaab-http",
+ "pekwaab-storage",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tower",
+]
+
+[[package]]
 name = "pekwaab-gateway"
 version = "0.0.1"
 dependencies = [
  "axum",
  "pekwaab-charging",
+ "pekwaab-flags",
  "pekwaab-hazards",
  "pekwaab-http",
  "pekwaab-ocm",

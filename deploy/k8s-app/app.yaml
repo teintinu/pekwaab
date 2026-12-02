@@ -250,6 +250,7 @@ spec:
             - { name: TRAFFIC_URL, value: "http://traffic:8084" }
             - { name: ROUTING_URL, value: "http://routing:8085" }
             - { name: SEARCH_URL, value: "http://search:8086" }
+            - { name: FLAGS_URL, value: "http://flags:8087" }
             - { name: GATEWAY_HEALTH_AGGREGATE, value: "true" }
           ports: [{ containerPort: 8080 }]
           readinessProbe:
@@ -265,6 +266,52 @@ metadata: { name: gateway, namespace: pekwaab }
 spec:
   selector: { app: gateway }
   ports: [{ port: 8080, targetPort: 8080 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flags
+  namespace: pekwaab
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: flags }
+  template:
+    metadata:
+      labels: { app: flags }
+    spec:
+      containers:
+        - name: flags
+          image: pekwaab-backend:v1
+          imagePullPolicy: IfNotPresent
+          env:
+            - { name: PEKWAAB_ROLE, value: flags }
+            - { name: FLAGS_PORT, value: "8087" }
+            - name: FLAGS_ADMIN_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: pekwaab-admin
+                  key: flags-admin-token
+          ports: [{ containerPort: 8087 }]
+          readinessProbe:
+            httpGet: { path: /health, port: 8087 }
+          resources:
+            requests: { cpu: 20m, memory: 32Mi }
+            limits: { memory: 128Mi }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: flags, namespace: pekwaab }
+spec:
+  selector: { app: flags }
+  ports: [{ port: 8087, targetPort: 8087 }]
+---
+apiVersion: v1
+kind: Secret
+metadata: { name: pekwaab-admin, namespace: pekwaab }
+type: Opaque
+stringData:
+  flags-admin-token: change-me-before-applying
 ---
 apiVersion: v1
 kind: ConfigMap
