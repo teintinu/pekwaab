@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use axum::{
     extract::{Path, Query, State},
-    http::StatusCode,
+    http::{HeaderMap, StatusCode},
     response::{IntoResponse, Response},
     routing::{get, post},
     Json, Router,
@@ -173,8 +173,13 @@ struct ReportRequest {
 
 async fn report_hazard(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(request): Json<ReportRequest>,
 ) -> Response {
+    let idempotency_key = headers
+        .get("idempotency-key")
+        .and_then(|value| value.to_str().ok())
+        .filter(|value| !value.is_empty());
     let point = GeoPoint {
         lat: request.lat,
         lon: request.lon,
@@ -185,7 +190,7 @@ async fn report_hazard(
         hazards: state.hazards.as_ref(),
         clock: state.clock.as_ref(),
     };
-    match use_case.execute(request.kind, point) {
+    match use_case.execute(request.kind, point, idempotency_key) {
         Ok(hazard) => (StatusCode::CREATED, Json(hazard)).into_response(),
         Err(error) => to_response(error),
     }

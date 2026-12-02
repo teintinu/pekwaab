@@ -5,13 +5,17 @@
 mod apply_telemetry;
 mod estimate_energy;
 mod list_hazards;
+mod offline_coverage;
 mod plan_charging;
 mod report_hazard;
+mod sync_offline;
 mod vote_hazard;
 
 pub use apply_telemetry::*;
 pub use estimate_energy::*;
 pub use list_hazards::*;
+pub use offline_coverage::*;
 pub use plan_charging::*;
 pub use report_hazard::*;
+pub use sync_offline::*;
 pub use vote_hazard::*;

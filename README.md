@@ -33,7 +33,8 @@ corepack enable
 cd web && pnpm install && pnpm dev   # http://127.0.0.1:5173
 ```
 
-The API contract is in [`docs/API.md`](docs/API.md). A typical session: `PUT /v1/vehicle`, then stream
+The API contract is in [`docs/API.md`](docs/API.md). The domain is browsable as documentation:
+`cargo doc -p pekwaab-domain --no-deps --open`. A typical session: `PUT /v1/vehicle`, then stream
 `POST /v1/trips/estimate` with GPS points while tracking.
 
 ## Energy model (altitude is mandatory input)
@@ -66,7 +67,9 @@ cargo test --workspace
 - [x] HTTP service with the full v0.0.1 contract, 5 contract tests.
 - [x] In-memory storage and static charging data (works offline).
 - [ ] Open Charge Map live adapter, SQLite persistence.
+- [x] WASM bindings of the domain for the browser (`crates/domain-wasm`).
 - [x] Web client, Android app, iOS app scaffolds (see each folder's README).
+- [x] Offline: idempotent report queue, route coverage, sync rules in the domain.
 - [ ] Auth, multi-user, push, offline maps.
 
 ## Open questions for the owner

@@ -11,7 +11,7 @@ All bodies are JSON. Errors use `{"error":"message"}` with HTTP 4xx/5xx.
 | PUT | `/v1/vehicle` | create/replace the profile |
 | POST | `/v1/trips/estimate` | energy for a sequence of points |
 | GET | `/v1/hazards?bbox=minLon,minLat,maxLon,maxLat` | hazards in the box |
-| POST | `/v1/hazards` | report a hazard |
+| POST | `/v1/hazards` | report a hazard; optional `Idempotency-Key` header |
 | POST | `/v1/hazards/{id}/votes` | `{"vote":"confirm"|"deny"}` |
 | GET | `/v1/charging/stations?bbox=...` | charging stations in the box |
 | GET | `/v1/obd2/status` | Bluetooth OBD-II link status |
@@ -73,3 +73,15 @@ Response:
 
 Kinds: `accident`, `hazard`, `pothole`, `road_closure`, `construction`,
 `stopped_vehicle`, `flooding`, `debris`, `animal`. There is no `police` kind.
+
+### Offline reports
+
+Clients must generate an `Idempotency-Key` (UUID) when the report is captured, before attempting the
+network. Replaying the same key returns the original hazard and **does not** add a confirmation, so a
+failed upload can be retried safely. The domain rules live in
+`crates/domain/src/use_cases/sync_offline.rs`:
+
+- upload oldest-first by `created_at_ms`;
+- successful uploads leave the local queue;
+- failures increment `attempts` and stay queued;
+- after 5 failed attempts the report is no longer retried automatically (manual retry/discard).

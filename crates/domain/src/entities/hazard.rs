@@ -54,11 +54,24 @@ pub struct Hazard {
     pub confidence: f64,
     pub confirmations: u32,
     pub denials: u32,
+    /// Client-provided key that makes offline replays idempotent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub idempotency_key: Option<String>,
 }
 
 impl Hazard {
     /// Creates a hazard from a validated position, applying the kind's TTL.
     pub fn new(kind: HazardKind, point: GeoPoint, now_ms: u64) -> Result<Self, DomainError> {
+        Self::new_with_key(kind, point, now_ms, None)
+    }
+
+    /// Creates a hazard carrying the client idempotency key used by offline sync.
+    pub fn new_with_key(
+        kind: HazardKind,
+        point: GeoPoint,
+        now_ms: u64,
+        idempotency_key: Option<String>,
+    ) -> Result<Self, DomainError> {
         point.validate()?;
         Ok(Self {
             id: Uuid::new_v4(),
@@ -70,6 +83,7 @@ impl Hazard {
             confidence: 0.6,
             confirmations: 0,
             denials: 0,
+            idempotency_key,
         })
     }
 

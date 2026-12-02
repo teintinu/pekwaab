@@ -44,6 +44,20 @@ pekwaab/
 Dependencies point **inwards only**: services/adapters → domain. The domain never depends on a crate in
 this workspace except itself.
 
+## Offline is a first-class mode
+
+The product must work without connectivity. The rules live in the domain and are not optional:
+
+- Every report captured offline gets an `Idempotency-Key` **at capture time**; replaying it must never
+  create a duplicate nor add a confirmation (`Hazard::new_with_key`, `ReportHazard`, `SyncOfflineHazards`).
+- Pending reports upload oldest-first, successes leave the queue, failures increment `attempts`, and
+  after `MAX_UPLOAD_ATTEMPTS` (5) they stop retrying automatically.
+- Before a route, clients must cache the map area returned by `PlanOfflineCoverage` (route bbox padded
+  by a 3 km corridor) plus hazards/traffic for it, and show cached data with a timestamp.
+- The browser uses the same rules through the WASM build of the domain (`crates/domain-wasm`); do not
+  reimplement energy, sync or coverage rules in TypeScript.
+- Offline screens must say they are showing cached data; never present stale data as live.
+
 ## Quality gates (run before every commit)
 
 ```bash
@@ -58,6 +72,8 @@ Domain tests must cover every use case, including the altitude/fuel edge cases.
 ## Build for newcomers
 
 - Rust: stable toolchain (`rustup default stable`), `cargo run -p pekwaab-app`.
+- WASM: `cargo install wasm-bindgen-cli --version 0.2.130` (or `make wasm-install`), then `make wasm`;
+  the package lands in `crates/domain-wasm/pkg` and is copied to `web/src/wasm`.
 - Web: Node 22+, `corepack enable`, `cd web && pnpm install && pnpm dev`.
 - Android: Android Studio or `./gradlew :app:assembleDebug` with `ANDROID_HOME` set.
 - iOS: Xcode 16+, open `ios/Pekwaab.xcodeproj` (or generate with XcodeGen from `project.yml`).

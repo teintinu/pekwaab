@@ -5,8 +5,8 @@
 
 use std::sync::RwLock;
 
-use pekwaab_domain::entities::{GeoPoint, Hazard, HazardKind, VehicleProfile};
-use pekwaab_domain::ports::{Clock, HazardRepository, VehicleRepository};
+use pekwaab_domain::entities::{GeoPoint, Hazard, HazardKind, PendingHazardReport, VehicleProfile};
+use pekwaab_domain::ports::{Clock, HazardRepository, PendingHazardQueue, VehicleRepository};
 use pekwaab_domain::DomainError;
 
 #[derive(Default)]
@@ -83,6 +83,15 @@ impl HazardRepository for InMemoryHazardRepository {
         Ok(())
     }
 
+    fn find_idempotent(&self, idempotency_key: &str) -> Option<Hazard> {
+        self.hazards
+            .read()
+            .expect("hazard lock")
+            .iter()
+            .find(|hazard| hazard.idempotency_key.as_deref() == Some(idempotency_key))
+            .cloned()
+    }
+
     fn find_duplicate(&self, kind: HazardKind, point: GeoPoint, now_ms: u64) -> Option<Hazard> {
         self.hazards
             .read()
@@ -90,6 +99,46 @@ impl HazardRepository for InMemoryHazardRepository {
             .iter()
             .find(|hazard| hazard.is_duplicate(kind, point, now_ms))
             .cloned()
+    }
+}
+
+/// In-memory offline queue; the device adapters replace it with IndexedDB/Room/Core Data.
+#[derive(Default)]
+pub struct InMemoryPendingQueue {
+    reports: RwLock<Vec<PendingHazardReport>>,
+}
+
+impl InMemoryPendingQueue {
+    pub fn new() -> Self {
+        Self::default()
+    }
+}
+
+impl PendingHazardQueue for InMemoryPendingQueue {
+    fn enqueue(&self, report: PendingHazardReport) -> Result<(), DomainError> {
+        self.reports.write().expect("queue lock").push(report);
+        Ok(())
+    }
+
+    fn pending(&self) -> Vec<PendingHazardReport> {
+        self.reports.read().expect("queue lock").clone()
+    }
+
+    fn remove(&self, idempotency_key: &str) -> Result<(), DomainError> {
+        self.reports
+            .write()
+            .expect("queue lock")
+            .retain(|report| report.idempotency_key != idempotency_key);
+        Ok(())
+    }
+
+    fn record_attempt(&self, idempotency_key: &str) -> Result<(), DomainError> {
+        for report in self.reports.write().expect("queue lock").iter_mut() {
+            if report.idempotency_key == idempotency_key {
+                report.attempts += 1;
+            }
+        }
+        Ok(())
     }
 }
 

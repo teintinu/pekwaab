@@ -23,8 +23,16 @@ fn state() -> AppState {
 async fn call(app: axum::Router, request: Request<Body>) -> (StatusCode, Value) {
     let response = app.oneshot(request).await.expect("request");
     let status = response.status();
-    let bytes = response.into_body().collect().await.expect("body").to_bytes();
-    (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+    let bytes = response
+        .into_body()
+        .collect()
+        .await
+        .expect("body")
+        .to_bytes();
+    (
+        status,
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+    )
 }
 
 fn json(method: &str, uri: &str, body: Value) -> Request<Body> {
@@ -40,7 +48,10 @@ fn json(method: &str, uri: &str, body: Value) -> Request<Body> {
 async fn health_reports_version() {
     let (status, body) = call(
         router(state()),
-        Request::builder().uri("/health").body(Body::empty()).unwrap(),
+        Request::builder()
+            .uri("/health")
+            .body(Body::empty())
+            .unwrap(),
     )
     .await;
     assert_eq!(status, StatusCode::OK);
@@ -65,7 +76,10 @@ async fn vehicle_roundtrip_and_estimate() {
 
     let (status, fetched) = call(
         app.clone(),
-        Request::builder().uri("/v1/vehicle").body(Body::empty()).unwrap(),
+        Request::builder()
+            .uri("/v1/vehicle")
+            .body(Body::empty())
+            .unwrap(),
     )
     .await;
     assert_eq!(status, StatusCode::OK);
@@ -89,12 +103,17 @@ async fn hazard_lifecycle() {
     let app = router(state());
     let (status, hazard) = call(
         app.clone(),
-        json("POST", "/v1/hazards", json!({"kind": "pothole", "lat": -23.5, "lon": -46.6})),
+        json(
+            "POST",
+            "/v1/hazards",
+            json!({"kind": "pothole", "lat": -23.5, "lon": -46.6}),
+        ),
     )
     .await;
     assert_eq!(status, StatusCode::CREATED);
     let id = hazard["id"].as_str().unwrap().to_string();
-    let ttl = hazard["expires_at_ms"].as_u64().unwrap() - hazard["reported_at_ms"].as_u64().unwrap();
+    let ttl =
+        hazard["expires_at_ms"].as_u64().unwrap() - hazard["reported_at_ms"].as_u64().unwrap();
     assert_eq!(ttl, 90 * 24 * 60 * 60 * 1000);
 
     let (status, list) = call(
@@ -110,11 +129,35 @@ async fn hazard_lifecycle() {
 
     let (status, voted) = call(
         app,
-        json("POST", &format!("/v1/hazards/{id}/votes"), json!({"vote": "confirm"})),
+        json(
+            "POST",
+            &format!("/v1/hazards/{id}/votes"),
+            json!({"vote": "confirm"}),
+        ),
     )
     .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(voted["confirmations"], 1);
+}
+
+#[tokio::test]
+async fn idempotency_key_returns_the_same_hazard() {
+    let app = router(state());
+    let body = json!({"kind": "accident", "lat": -23.5, "lon": -46.6}).to_string();
+    let request = || {
+        Request::builder()
+            .method("POST")
+            .uri("/v1/hazards")
+            .header("content-type", "application/json")
+            .header("idempotency-key", "offline-1")
+            .body(Body::from(body.clone()))
+            .unwrap()
+    };
+    let (status, first) = call(app.clone(), request()).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let (_, second) = call(app, request()).await;
+    assert_eq!(first["id"], second["id"]);
+    assert_eq!(second["confirmations"], 0);
 }
 
 #[tokio::test]
@@ -149,7 +192,11 @@ async fn stations_and_plan() {
     let route: Vec<Value> = (0..=120)
         .map(|i| json!({"lat": (i as f64) * 0.002, "lon": 0.0, "altitude_m": 0.0, "timestamp_ms": i * 30000}))
         .collect();
-    let (status, plan) = call(app, json("POST", "/v1/charging/plan", json!({"points": route}))).await;
+    let (status, plan) = call(
+        app,
+        json("POST", "/v1/charging/plan", json!({"points": route})),
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     assert!(plan["feasible"].is_boolean());
 }
