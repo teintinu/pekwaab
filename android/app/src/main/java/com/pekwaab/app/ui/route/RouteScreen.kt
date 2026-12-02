@@ -1,5 +1,8 @@
 package com.pekwaab.app.ui.route
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -10,16 +13,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingCart
@@ -37,17 +43,25 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -57,14 +71,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pekwaab.app.R
 import com.pekwaab.app.data.model.ChargingPlan
+import com.pekwaab.app.data.model.ManeuverKind
 import com.pekwaab.app.data.model.Place
 import com.pekwaab.app.data.model.PlaceKind
+import com.pekwaab.app.data.model.Route
+import com.pekwaab.app.data.model.RouteStep
 import com.pekwaab.app.data.model.TrafficIncident
 import com.pekwaab.app.data.model.TrafficKind
 import com.pekwaab.app.data.model.TripEstimate
 import com.pekwaab.app.data.model.TripPoint
+import com.pekwaab.app.data.model.TurnModifier
 import com.pekwaab.app.data.repo.RoutePlanSnapshot
 import com.pekwaab.app.data.repo.TrafficSnapshot
+import com.pekwaab.app.guidance.GuidanceSpeaker
+import com.pekwaab.app.guidance.RouteInstructions
 import com.pekwaab.app.i18n.asString
 import com.pekwaab.app.ui.LocalPekwaab
 import com.pekwaab.app.ui.formatAge
@@ -75,6 +95,7 @@ import com.pekwaab.app.ui.formatEta
 import com.pekwaab.app.ui.formatNumber
 import com.pekwaab.app.ui.labelRes
 import com.pekwaab.app.util.RouteGeometry
+import com.pekwaab.app.util.hasLocationPermission
 import kotlin.math.cos
 
 /**
@@ -92,6 +113,43 @@ fun RouteScreen() {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val plan by viewModel.plan.collectAsStateWithLifecycle()
     val traffic by viewModel.trafficSnapshot.collectAsStateWithLifecycle()
+    val guidance by viewModel.guidance.collectAsStateWithLifecycle()
+
+    val context = LocalContext.current
+    val speaker = remember { GuidanceSpeaker(context) }
+    var voiceError by remember { mutableStateOf<String?>(null) }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { granted ->
+        if (granted.values.any { it }) {
+            speaker.start()
+            viewModel.startGuidance()
+        } else {
+            voiceError = context.getString(R.string.route_guidance_permission)
+        }
+    }
+
+    // Guidance never outlives the screen: leaving the tab stops the GPS updates and the engine.
+    DisposableEffect(speaker) {
+        speaker.onUnavailable = { voiceError = context.getString(R.string.route_guidance_unavailable) }
+        onDispose {
+            speaker.onUnavailable = {}
+            viewModel.stopGuidance()
+            speaker.destroy()
+        }
+    }
+
+    // Each new instruction is spoken exactly once: the id only changes when RouteGuidance decides.
+    val announcement = guidance.announcement?.asString().orEmpty()
+    LaunchedEffect(guidance.announcementId) {
+        if (guidance.announcementId > 0L && announcement.isNotBlank()) {
+            speaker.speak(announcement)
+        }
+    }
+    LaunchedEffect(guidance.active) {
+        if (!guidance.active) speaker.stop()
+    }
 
     Column(
         modifier = Modifier
@@ -156,6 +214,29 @@ fun RouteScreen() {
         }
 
         RouteSummaryCard(plan = plan)
+
+        plan.plan?.route?.let { route ->
+            DirectionsCard(
+                route = route,
+                guidance = guidance,
+                voiceError = voiceError,
+                onStart = {
+                    if (context.hasLocationPermission()) {
+                        voiceError = null
+                        speaker.start()
+                        viewModel.startGuidance()
+                    } else {
+                        locationPermissionLauncher.launch(
+                            arrayOf(
+                                Manifest.permission.ACCESS_FINE_LOCATION,
+                                Manifest.permission.ACCESS_COARSE_LOCATION,
+                            ),
+                        )
+                    }
+                },
+                onStop = viewModel::stopGuidance,
+            )
+        }
 
         val estimateError = plan.estimateError?.asString()
         if (estimateError != null) {
@@ -406,6 +487,146 @@ private fun RouteSchematic(geometry: List<TripPoint>) {
         drawCircle(color = startColor, radius = 8f, center = position(geometry.first()))
         drawCircle(color = routeColor, radius = 8f, center = position(geometry.last()))
     }
+}
+
+@Composable
+private fun DirectionsCard(
+    route: Route,
+    guidance: RouteViewModel.GuidanceUiState,
+    voiceError: String?,
+    onStart: () -> Unit,
+    onStop: () -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.route_steps), style = MaterialTheme.typography.titleMedium)
+                if (guidance.active) {
+                    Text(
+                        stringResource(R.string.route_guidance_active),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onStart, enabled = !guidance.active) {
+                    Text(stringResource(R.string.route_guidance_start))
+                }
+                OutlinedButton(onClick = onStop, enabled = guidance.active) {
+                    Text(stringResource(R.string.route_guidance_stop))
+                }
+            }
+            voiceError?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
+            if (route.steps.isEmpty()) {
+                Text(
+                    stringResource(R.string.route_steps_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                return@Column
+            }
+            route.steps.forEachIndexed { index, step ->
+                StepRow(step = step, current = guidance.active && index == guidance.currentStepIndex)
+                if (index < route.steps.lastIndex) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepRow(step: RouteStep, current: Boolean) {
+    val instruction = RouteInstructions.instruction(step).asString()
+    val distance = formatDistance(step.distanceM)
+    val content = if (current) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                if (current) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                RoundedCornerShape(8.dp),
+            )
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        StepIcon(step = step, tint = content)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                instruction,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
+                color = content,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(distance, style = MaterialTheme.typography.bodySmall, color = content)
+                if (current) {
+                    Text(
+                        stringResource(R.string.route_guidance_current),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = content,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Material icon or rotated Material arrow for one maneuver. */
+@Composable
+private fun StepIcon(step: RouteStep, tint: Color) {
+    val modifier = Modifier.size(24.dp)
+    when {
+        step.maneuver == ManeuverKind.DEPART ->
+            Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = tint, modifier = modifier)
+
+        step.maneuver == ManeuverKind.ARRIVE ->
+            Icon(Icons.Filled.Place, contentDescription = null, tint = tint, modifier = modifier)
+
+        step.maneuver == ManeuverKind.ROUNDABOUT ->
+            Icon(Icons.Filled.Refresh, contentDescription = null, tint = tint, modifier = modifier)
+
+        step.maneuver == ManeuverKind.UNKNOWN ->
+            Icon(Icons.Filled.Info, contentDescription = null, tint = tint, modifier = modifier)
+
+        step.modifier == TurnModifier.U_TURN -> Icon(
+            painterResource(R.drawable.ic_maneuver_u_turn),
+            contentDescription = null,
+            tint = tint,
+            modifier = modifier,
+        )
+
+        else -> Icon(
+            Icons.AutoMirrored.Filled.ArrowForward,
+            contentDescription = null,
+            tint = tint,
+            modifier = modifier.rotate(maneuverRotation(step.modifier)),
+        )
+    }
+}
+
+/** Material's right-pointing arrow rotated to the maneuver direction; straight points up. */
+private fun maneuverRotation(modifier: TurnModifier?): Float = when (modifier) {
+    TurnModifier.RIGHT -> 0f
+    TurnModifier.SLIGHT_RIGHT -> -45f
+    TurnModifier.SHARP_RIGHT -> 45f
+    TurnModifier.LEFT -> 180f
+    TurnModifier.SLIGHT_LEFT -> 225f
+    TurnModifier.SHARP_LEFT -> 135f
+    TurnModifier.STRAIGHT, null -> -90f
+    TurnModifier.U_TURN -> 180f
 }
 
 @Composable

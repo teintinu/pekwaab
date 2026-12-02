@@ -7,7 +7,9 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.pekwaab.app.AppContainer
 import com.pekwaab.app.R
+import com.pekwaab.app.data.model.ManeuverKind
 import com.pekwaab.app.data.model.Place
+import com.pekwaab.app.data.model.RouteStep
 import com.pekwaab.app.data.repo.HazardsRepository
 import com.pekwaab.app.data.repo.PlacesRepository
 import com.pekwaab.app.data.repo.RoutePlanSnapshot
@@ -16,6 +18,10 @@ import com.pekwaab.app.data.repo.TrafficRepository
 import com.pekwaab.app.data.repo.TrafficSnapshot
 import com.pekwaab.app.data.repo.TrackingRepository
 import com.pekwaab.app.data.repo.VehicleRepository
+import com.pekwaab.app.guidance.GuidanceAnnouncement
+import com.pekwaab.app.guidance.GuidanceEvent
+import com.pekwaab.app.guidance.RouteGuidance
+import com.pekwaab.app.guidance.RouteInstructions
 import com.pekwaab.app.i18n.UiText
 import com.pekwaab.app.util.BoundingBox
 import com.pekwaab.app.util.Geo
@@ -62,13 +68,35 @@ class RouteViewModel(
         val message: UiText? = null,
     )
 
+    /**
+     * Turn-by-turn state of the route screen.
+     *
+     * [announcement] is the next thing to speak; it is kept until a new instruction replaces it, and
+     * [announcementId] only changes when a new one is produced, so the screen speaks each instruction
+     * exactly once (see [RouteGuidance] for the no-repeat rules).
+     */
+    data class GuidanceUiState(
+        val active: Boolean = false,
+        val currentStepIndex: Int = -1,
+        val announcement: UiText? = null,
+        val announcementId: Long = 0L,
+    )
+
     val plan: StateFlow<RoutePlanSnapshot> = routes.snapshot
     val trafficSnapshot: StateFlow<TrafficSnapshot> = traffic.snapshot
 
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state.asStateFlow()
 
+    private val _guidance = MutableStateFlow(GuidanceUiState())
+    val guidance: StateFlow<GuidanceUiState> = _guidance.asStateFlow()
+
     private var searchJob: Job? = null
+    private var guidanceJob: Job? = null
+    private var guidanceRunner: RouteGuidance? = null
+
+    /** Guidance starts a tracking session only when none is running, and stops only that one. */
+    private var guidanceOwnsTracking = false
 
     init {
         viewModelScope.launch {
@@ -173,6 +201,8 @@ class RouteViewModel(
 
     fun planRoute() {
         if (plan.value.planning) return
+        // A new plan replaces the geometry and the steps the running guidance was built from.
+        stopGuidance()
         val destination = resolveDestination()
         if (destination == null) {
             _state.update {
@@ -198,7 +228,78 @@ class RouteViewModel(
         }
     }
 
+    /**
+     * Starts turn-by-turn guidance for the planned route.
+     *
+     * Guidance consumes the live GPS fixes of [TrackingRepository]: it starts a tracking session
+     * when none is running (location permission is checked by the screen) and stops it again on
+     * [stopGuidance], so it never stops a trip the driver started from the Drive tab. The first fix
+     * announces the departure instruction; afterwards [RouteGuidance] decides what to speak, and the
+     * screen speaks the [GuidanceUiState.announcement] when its id changes.
+     */
+    fun startGuidance() {
+        if (_guidance.value.active) return
+        val route = plan.value.plan?.route ?: return
+        guidanceOwnsTracking = !tracking.state.value.tracking
+        if (!tracking.start()) {
+            guidanceOwnsTracking = false
+            _state.update { it.copy(message = UiText.Res(R.string.route_guidance_permission)) }
+            return
+        }
+        val runner = RouteGuidance(geometry = route.geometry, steps = route.steps)
+        guidanceRunner = runner
+        _guidance.value = GuidanceUiState(active = true)
+        guidanceJob = viewModelScope.launch {
+            tracking.state.collect { fix ->
+                val lat = fix.latitude ?: return@collect
+                val lon = fix.longitude ?: return@collect
+                consumeFix(runner, lat, lon)
+            }
+        }
+    }
+
+    /** Stops the guidance and the tracking session it started, if any. */
+    fun stopGuidance() {
+        guidanceJob?.cancel()
+        guidanceJob = null
+        guidanceRunner = null
+        if (guidanceOwnsTracking) tracking.stop()
+        guidanceOwnsTracking = false
+        _guidance.value = GuidanceUiState()
+    }
+
+    private fun consumeFix(runner: RouteGuidance, lat: Double, lon: Double) {
+        val update = runner.update(lat, lon)
+        val steps = plan.value.plan?.route?.steps.orEmpty()
+        val text = update.announcement?.let { announcementText(it, steps) }
+        _guidance.update { current ->
+            current.copy(
+                currentStepIndex = update.progress?.currentStepIndex ?: current.currentStepIndex,
+                announcement = text ?: current.announcement,
+                announcementId = if (text == null) current.announcementId else current.announcementId + 1,
+            )
+        }
+    }
+
+    /** Localized copy of an announcement; the arrival uses the route's own arrival step when it has one. */
+    private fun announcementText(announcement: GuidanceAnnouncement, steps: List<RouteStep>): UiText {
+        val step = steps.getOrNull(announcement.stepIndex)
+        return when (announcement.event) {
+            GuidanceEvent.ARRIVAL -> step
+                ?.takeIf { it.maneuver == ManeuverKind.ARRIVE }
+                ?.let(RouteInstructions::instruction)
+                ?: RouteInstructions.arrival()
+
+            GuidanceEvent.APPROACHING -> step?.let(RouteInstructions::approaching) ?: RouteInstructions.arrival()
+
+            GuidanceEvent.START, GuidanceEvent.STEP_CHANGE ->
+                step?.let(RouteInstructions::instruction) ?: RouteInstructions.arrival()
+        }
+    }
+
     fun clearRoute() {
+        // Clearing the route must stop speaking immediately, not on the next screen disposal.
+        stopGuidance()
         viewModelScope.launch {
             routes.clear()
             _state.update {
@@ -297,6 +398,12 @@ class RouteViewModel(
             current.originLon ?: RouteRepository.DEFAULT_LON,
             TrafficRepository.DEFAULT_RADIUS_M,
         )
+    }
+
+    /** Never leave the location updates of a guidance running after the screen is gone. */
+    override fun onCleared() {
+        stopGuidance()
+        super.onCleared()
     }
 
     companion object {

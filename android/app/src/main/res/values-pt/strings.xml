@@ -140,6 +140,46 @@
     <string name="route_error_plan">Falha ao planejar a rota</string>
     <string name="route_error_plan_detail">Falha ao planejar a rota: %1$s</string>
 
+    <!-- Turn-by-turn steps and voice guidance. -->
+    <string name="route_steps">Direções</string>
+    <string name="route_steps_empty">Sem instruções passo a passo para esta rota.</string>
+    <string name="route_guidance_start">Iniciar orientação</string>
+    <string name="route_guidance_stop">Parar orientação</string>
+    <string name="route_guidance_active">Orientação por voz ativada</string>
+    <string name="route_guidance_unavailable">A orientação por voz não está disponível neste dispositivo</string>
+    <string name="route_guidance_permission">A permissão de localização é necessária para a orientação</string>
+    <string name="route_guidance_current">Etapa atual</string>
+    <string name="route_guidance_warning_distance">300 m</string>
+    <string name="route_guidance_approaching">Em %1$s, %2$s</string>
+    <string name="route_step_depart">Comece em %1$s</string>
+    <string name="route_step_depart_roadless">Comece</string>
+    <string name="route_step_turn">Vire %1$s para %2$s</string>
+    <string name="route_step_turn_roadless">Vire %1$s</string>
+    <string name="route_step_u_turn">Faça o retorno para %1$s</string>
+    <string name="route_step_u_turn_roadless">Faça o retorno</string>
+    <string name="route_step_continue">Continue em %1$s</string>
+    <string name="route_step_continue_roadless">Continue</string>
+    <string name="route_step_new_name">Continue para %1$s</string>
+    <string name="route_step_new_name_roadless">Continue</string>
+    <string name="route_step_merge">Entre para %1$s</string>
+    <string name="route_step_merge_roadless">Entre</string>
+    <string name="route_step_fork">Mantenha %1$s para %2$s</string>
+    <string name="route_step_fork_roadless">Mantenha %1$s</string>
+    <string name="route_step_roundabout">Na rotatória, saia para %1$s</string>
+    <string name="route_step_roundabout_roadless">Na rotatória, saia</string>
+    <string name="route_step_ramp">Pegue a rampa para %1$s</string>
+    <string name="route_step_ramp_roadless">Pegue a rampa</string>
+    <string name="route_step_arrive">Você chegou.</string>
+    <string name="route_step_unknown">Continue</string>
+    <string name="route_modifier_left">à esquerda</string>
+    <string name="route_modifier_right">à direita</string>
+    <string name="route_modifier_slight_left">ligeiramente à esquerda</string>
+    <string name="route_modifier_slight_right">ligeiramente à direita</string>
+    <string name="route_modifier_sharp_left">acentuadamente à esquerda</string>
+    <string name="route_modifier_sharp_right">acentuadamente à direita</string>
+    <string name="route_modifier_straight">em frente</string>
+    <string name="route_modifier_u_turn">retorno</string>
+
     <string name="place_kind_fuel">Posto</string>
     <string name="place_kind_charging">Recarga</string>
     <string name="place_kind_food">Alimentação</string>

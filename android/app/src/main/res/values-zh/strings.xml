@@ -126,6 +126,46 @@
     <string name="route_error_plan">无法规划路线</string>
     <string name="route_error_plan_detail">无法规划路线：%1$s</string>
 
+    <!-- Turn-by-turn steps and voice guidance. -->
+    <string name="route_steps">路线指引</string>
+    <string name="route_steps_empty">此路线没有逐向指引。</string>
+    <string name="route_guidance_start">开始导航</string>
+    <string name="route_guidance_stop">停止导航</string>
+    <string name="route_guidance_active">语音导航已开启</string>
+    <string name="route_guidance_unavailable">此设备无法使用语音导航</string>
+    <string name="route_guidance_permission">导航需要位置权限</string>
+    <string name="route_guidance_current">当前步骤</string>
+    <string name="route_guidance_warning_distance">300 米</string>
+    <string name="route_guidance_approaching">%1$s后，%2$s</string>
+    <string name="route_step_depart">从%1$s出发</string>
+    <string name="route_step_depart_roadless">出发</string>
+    <string name="route_step_turn">向%1$s转弯，进入%2$s</string>
+    <string name="route_step_turn_roadless">向%1$s转弯</string>
+    <string name="route_step_u_turn">掉头进入%1$s</string>
+    <string name="route_step_u_turn_roadless">掉头</string>
+    <string name="route_step_continue">继续沿%1$s行驶</string>
+    <string name="route_step_continue_roadless">继续行驶</string>
+    <string name="route_step_new_name">继续进入%1$s</string>
+    <string name="route_step_new_name_roadless">继续行驶</string>
+    <string name="route_step_merge">汇入%1$s</string>
+    <string name="route_step_merge_roadless">汇入</string>
+    <string name="route_step_fork">保持%1$s，进入%2$s</string>
+    <string name="route_step_fork_roadless">保持%1$s</string>
+    <string name="route_step_roundabout">在环岛驶出，进入%1$s</string>
+    <string name="route_step_roundabout_roadless">在环岛驶出</string>
+    <string name="route_step_ramp">驶入匝道，进入%1$s</string>
+    <string name="route_step_ramp_roadless">驶入匝道</string>
+    <string name="route_step_arrive">您已到达。</string>
+    <string name="route_step_unknown">继续行驶</string>
+    <string name="route_modifier_left">左侧</string>
+    <string name="route_modifier_right">右侧</string>
+    <string name="route_modifier_slight_left">左前方</string>
+    <string name="route_modifier_slight_right">右前方</string>
+    <string name="route_modifier_sharp_left">急左</string>
+    <string name="route_modifier_sharp_right">急右</string>
+    <string name="route_modifier_straight">直行</string>
+    <string name="route_modifier_u_turn">掉头</string>
+
     <string name="place_kind_fuel">加油站</string>
     <string name="place_kind_charging">充电</string>
     <string name="place_kind_food">餐饮</string>

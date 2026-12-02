@@ -152,6 +152,46 @@
     <string name="route_error_plan">Could not plan the route</string>
     <string name="route_error_plan_detail">Could not plan the route: %1$s</string>
 
+    <!-- Turn-by-turn steps and voice guidance. -->
+    <string name="route_steps">Directions</string>
+    <string name="route_steps_empty">No turn-by-turn instructions for this route.</string>
+    <string name="route_guidance_start">Start guidance</string>
+    <string name="route_guidance_stop">Stop guidance</string>
+    <string name="route_guidance_active">Voice guidance on</string>
+    <string name="route_guidance_unavailable">Voice guidance is unavailable on this device</string>
+    <string name="route_guidance_permission">Location permission is required for guidance</string>
+    <string name="route_guidance_current">Current step</string>
+    <string name="route_guidance_warning_distance">300 m</string>
+    <string name="route_guidance_approaching">In %1$s, %2$s</string>
+    <string name="route_step_depart">Start on %1$s</string>
+    <string name="route_step_depart_roadless">Start</string>
+    <string name="route_step_turn">Turn %1$s onto %2$s</string>
+    <string name="route_step_turn_roadless">Turn %1$s</string>
+    <string name="route_step_u_turn">Make a U-turn onto %1$s</string>
+    <string name="route_step_u_turn_roadless">Make a U-turn</string>
+    <string name="route_step_continue">Continue on %1$s</string>
+    <string name="route_step_continue_roadless">Continue</string>
+    <string name="route_step_new_name">Continue onto %1$s</string>
+    <string name="route_step_new_name_roadless">Continue</string>
+    <string name="route_step_merge">Merge onto %1$s</string>
+    <string name="route_step_merge_roadless">Merge</string>
+    <string name="route_step_fork">Keep %1$s onto %2$s</string>
+    <string name="route_step_fork_roadless">Keep %1$s</string>
+    <string name="route_step_roundabout">At the roundabout, take the exit onto %1$s</string>
+    <string name="route_step_roundabout_roadless">At the roundabout, take the exit</string>
+    <string name="route_step_ramp">Take the ramp onto %1$s</string>
+    <string name="route_step_ramp_roadless">Take the ramp</string>
+    <string name="route_step_arrive">You have arrived.</string>
+    <string name="route_step_unknown">Continue</string>
+    <string name="route_modifier_left">left</string>
+    <string name="route_modifier_right">right</string>
+    <string name="route_modifier_slight_left">slightly left</string>
+    <string name="route_modifier_slight_right">slightly right</string>
+    <string name="route_modifier_sharp_left">sharply left</string>
+    <string name="route_modifier_sharp_right">sharply right</string>
+    <string name="route_modifier_straight">straight</string>
+    <string name="route_modifier_u_turn">U-turn</string>
+
     <!-- Place, traffic and hazard kind labels. -->
     <string name="place_kind_fuel">Fuel</string>
     <string name="place_kind_charging">Charging</string>

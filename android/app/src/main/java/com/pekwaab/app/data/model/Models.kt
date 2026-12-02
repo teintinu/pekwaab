@@ -162,17 +162,102 @@ data class RouteRequest(
     val waypoints: List<RouteWaypoint>,
 )
 
+/** `maneuver` of one step of `POST /v1/route`, see docs/API.md. */
+@Serializable
+enum class ManeuverKind {
+    @SerialName("depart")
+    DEPART,
+
+    @SerialName("turn")
+    TURN,
+
+    @SerialName("continue")
+    CONTINUE,
+
+    @SerialName("new_name")
+    NEW_NAME,
+
+    @SerialName("merge")
+    MERGE,
+
+    @SerialName("fork")
+    FORK,
+
+    @SerialName("roundabout")
+    ROUNDABOUT,
+
+    @SerialName("ramp")
+    RAMP,
+
+    @SerialName("arrive")
+    ARRIVE,
+
+    @SerialName("unknown")
+    UNKNOWN,
+}
+
+/** Direction qualifier of a [ManeuverKind.TURN]; absent when the provider gave none. */
+@Serializable
+enum class TurnModifier {
+    @SerialName("left")
+    LEFT,
+
+    @SerialName("right")
+    RIGHT,
+
+    @SerialName("slight_left")
+    SLIGHT_LEFT,
+
+    @SerialName("slight_right")
+    SLIGHT_RIGHT,
+
+    @SerialName("sharp_left")
+    SHARP_LEFT,
+
+    @SerialName("sharp_right")
+    SHARP_RIGHT,
+
+    @SerialName("straight")
+    STRAIGHT,
+
+    @SerialName("u_turn")
+    U_TURN,
+}
+
+/**
+ * One leg of the turn-by-turn instructions of `POST /v1/route`.
+ *
+ * [instruction] is the provider's English sentence, kept for debugging; the UI and the voice
+ * guidance localize the step from [maneuver] + [modifier] + [roadName] instead (see
+ * `com.pekwaab.app.guidance.RouteInstructions`). Every field has a default so a payload without
+ * steps, without a modifier or without a road name still decodes, and an unknown `maneuver` or
+ * `modifier` falls back to [ManeuverKind.UNKNOWN] / `null` because the JSON parser coerces
+ * unknown enum values to the property default.
+ */
+@Serializable
+data class RouteStep(
+    val instruction: String = "",
+    val maneuver: ManeuverKind = ManeuverKind.UNKNOWN,
+    val modifier: TurnModifier? = null,
+    @SerialName("road_name") val roadName: String? = null,
+    /** Length of this step, i.e. the distance to the maneuver that starts the next step. */
+    @SerialName("distance_m") val distanceM: Double = 0.0,
+    @SerialName("duration_s") val durationS: Double = 0.0,
+)
+
 /**
  * `POST /v1/route` response.
  *
  * [geometry] is the polyline the app draws and thins before asking for the energy estimate; it may
- * contain many points even for two waypoints.
+ * contain many points even for two waypoints. [steps] is optional and empty when the provider has
+ * no instructions.
  */
 @Serializable
 data class Route(
     val geometry: List<TripPoint> = emptyList(),
     @SerialName("distance_m") val distanceM: Double = 0.0,
     @SerialName("duration_s") val durationS: Double = 0.0,
+    val steps: List<RouteStep> = emptyList(),
 )
 
 /** `kind` of a place from `GET /v1/search`, see docs/API.md. */

@@ -147,6 +147,46 @@
     <string name="route_error_plan">Не удалось построить маршрут</string>
     <string name="route_error_plan_detail">Не удалось построить маршрут: %1$s</string>
 
+    <!-- Turn-by-turn steps and voice guidance. -->
+    <string name="route_steps">Указания</string>
+    <string name="route_steps_empty">Для этого маршрута нет пошаговых указаний.</string>
+    <string name="route_guidance_start">Начать навигацию</string>
+    <string name="route_guidance_stop">Остановить навигацию</string>
+    <string name="route_guidance_active">Голосовые подсказки включены</string>
+    <string name="route_guidance_unavailable">Голосовые подсказки недоступны на этом устройстве</string>
+    <string name="route_guidance_permission">Для навигации нужен доступ к геопозиции</string>
+    <string name="route_guidance_current">Текущий шаг</string>
+    <string name="route_guidance_warning_distance">300 м</string>
+    <string name="route_guidance_approaching">Через %1$s: %2$s</string>
+    <string name="route_step_depart">Начните движение по %1$s</string>
+    <string name="route_step_depart_roadless">Начните движение</string>
+    <string name="route_step_turn">Поверните %1$s на %2$s</string>
+    <string name="route_step_turn_roadless">Поверните %1$s</string>
+    <string name="route_step_u_turn">Развернитесь на %1$s</string>
+    <string name="route_step_u_turn_roadless">Развернитесь</string>
+    <string name="route_step_continue">Продолжайте по %1$s</string>
+    <string name="route_step_continue_roadless">Продолжайте</string>
+    <string name="route_step_new_name">Продолжайте движение по %1$s</string>
+    <string name="route_step_new_name_roadless">Продолжайте</string>
+    <string name="route_step_merge">Выезжайте на %1$s</string>
+    <string name="route_step_merge_roadless">Выезжайте</string>
+    <string name="route_step_fork">Держитесь %1$s на %2$s</string>
+    <string name="route_step_fork_roadless">Держитесь %1$s</string>
+    <string name="route_step_roundabout">На круговом движении сверните на %1$s</string>
+    <string name="route_step_roundabout_roadless">На круговом движении сверните</string>
+    <string name="route_step_ramp">Съезжайте на %1$s</string>
+    <string name="route_step_ramp_roadless">Съезжайте</string>
+    <string name="route_step_arrive">Вы прибыли.</string>
+    <string name="route_step_unknown">Продолжайте</string>
+    <string name="route_modifier_left">налево</string>
+    <string name="route_modifier_right">направо</string>
+    <string name="route_modifier_slight_left">плавно налево</string>
+    <string name="route_modifier_slight_right">плавно направо</string>
+    <string name="route_modifier_sharp_left">круто налево</string>
+    <string name="route_modifier_sharp_right">круто направо</string>
+    <string name="route_modifier_straight">прямо</string>
+    <string name="route_modifier_u_turn">разворот</string>
+
     <string name="place_kind_fuel">АЗС</string>
     <string name="place_kind_charging">Зарядка</string>
     <string name="place_kind_food">Еда</string>

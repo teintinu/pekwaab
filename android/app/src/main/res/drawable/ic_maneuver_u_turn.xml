@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  U-turn maneuver glyph, drawn in the Material Symbols style (24dp grid, 2dp stroke).
+  material-icons-core ships only a small icon set, so the few maneuvers that are not a rotated
+  `Icons.Filled.ArrowForward` carry their own vector. `Icon` tints it with the current content colour.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M6,20 L6,11 C6,7.13 8.69,4 12,4 C15.31,4 18,7.13 18,11 L18,15"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M15.5,12.5 L18,15 L20.5,12.5"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2" />
+</vector>

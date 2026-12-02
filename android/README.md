@@ -2,8 +2,9 @@
 
 Native Android client for [Pekwaab](../../README.md) v0.0.1: energy-aware trip tracking,
 vehicle profile, community road hazards, voice interaction ("Conversar"), live Bluetooth OBD-II
-telemetry, route planning with place search and traffic, a real OpenStreetMap map with downloadable
-offline tiles, and an Android Auto screen. Offline is a first-class mode.
+telemetry, route planning with place search, traffic and turn-by-turn voice guidance, a real
+OpenStreetMap map with downloadable offline tiles, and an Android Auto screen. Offline is a first-class
+mode.
 
 ## Requirements
 
@@ -66,7 +67,7 @@ open the OBD-II tab) and network access at runtime.
 ./gradlew :app:testDebugUnitTest
 ```
 
-Currently covered on the JVM (88 tests):
+Currently covered on the JVM (120 tests):
 
 * `VoiceCommandParserTest` — every spoken command, accents/case, word-boundary false positives,
   unknown phrases, custom keyword sets (12 tests).
@@ -87,6 +88,15 @@ Currently covered on the JVM (88 tests):
 * `ModelsTest` — `Route`, `Place`, `TrafficIncident`, `ChargingPlan` and `TripEstimate` JSON decoding,
   snake-case request bodies, unknown enum fallback via `coerceInputValues`, and the cached
   `RoutePlan` document round-trip (10 tests).
+* `RouteStepParsingTest` — the optional `steps` array, every maneuver and modifier name, a step
+  without `modifier`/`road_name`/totals, an unknown maneuver or modifier falling back to
+  `unknown`/`null`, and a `RoutePlan` cache written before steps existed still decoding (8 tests).
+* `RouteGuidanceTest` — travelled distance and step index along a straight and a corner polyline,
+  the exact step boundary, start/step-change/300 m/arrival announcements each fired once, going back
+  not replaying a step, off-route fixes announcing nothing, and routes without steps or geometry
+  (14 tests).
+* `RouteInstructionsTest` — the maneuver/modifier/road-name to `strings.xml` mapping, roadless
+  variants, blank road names, the approach sentence and the distinct modifier resources (10 tests).
 * `MapTilesTest` — polyline bbox, Web Mercator tile indices and clamping, per-zoom tile counts, and
   whole-zoom download planning under the 2,000-tile cap (13 tests).
 * `LocalizationTest` — every supported locale file exists, has exactly the base string/plural keys,
@@ -230,6 +240,7 @@ app/src/main/java/com/pekwaab/app/
 │  ├─ sync/HazardSyncWorker.kt  # WorkManager flush of the offline queue
 │  └─ ConnectivityMonitor.kt    # online/offline banner state
 ├─ util/                        # Geo helpers, RouteGeometry (thinning/bbox), MapTiles (tile math/cap), permissions
+├─ guidance/                    # RouteGuidance (pure), RouteInstructions (copy), GuidanceSpeaker (TTS)
 ├─ voice/                       # VoiceCommand, VoiceCommandParser, VoiceReplies, VoiceAssistant
 ├─ i18n/                        # AppLocale (language selection) and UiText (locale-aware text)
 ├─ ui/                          # Compose screens (Drive, Route, Map, Vehicle, Hazards, Talk, OBD-II)
@@ -278,10 +289,11 @@ fix or the permission is denied) to a searched place or to manually typed coordi
   50 km box around the origin and with up to 10 results. Each result shows its kind icon
   (fuel, charging, food, parking, …), name and address; picking one sets the destination. The manual
   latitude/longitude fields are validated against the WGS84 ranges before anything is sent.
-* **Route** — `POST /v1/route` with two waypoints (`timestamp_ms = 0`) returns the geometry, distance
-  and duration. The screen shows distance, duration, average speed (`distance / duration × 3.6`) and
-  an ETA for a departure now. This tab keeps a light Compose `Canvas` schematic; the **Map** tab
-  described above draws the real osmdroid map.
+* **Route** — `POST /v1/route` with two waypoints (`timestamp_ms = 0`) returns the geometry, distance,
+  duration and the optional turn-by-turn `steps`. The screen shows distance, duration, average speed
+  (`distance / duration × 3.6`), an ETA for a departure now and the directions list described below.
+  This tab keeps a light Compose `Canvas` schematic; the **Map** tab described above draws the real
+  osmdroid map.
 * **Energy and charging** — the geometry is thinned to at most **120 points** sampled **1 s** apart
   (`RouteGeometry.thin`), and the same points go to `POST /v1/trips/estimate` (energy, fuel, SoC after,
   altitude gain) and `POST /v1/charging/plan` (station, km from the start, minutes and
@@ -295,6 +307,50 @@ fix or the permission is denied) to a searched place or to manually typed coordi
 * **Cache** — the plan (route + estimate + charging) is one JSON document in `cached_route_plan` and
   traffic rows live in `cached_traffic`. Both are labelled **Cached** with a timestamp; "Clear route"
   deletes the cached plan (traffic keeps its own cache and refresh).
+
+### Turn-by-turn guidance
+
+`POST /v1/route` returns `steps` in addition to the geometry (`docs/API.md`). The app models them as
+`RouteStep` (`data/model/Models.kt`) with `maneuver` (`ManeuverKind`), optional `modifier`
+(`TurnModifier`), optional `road_name` and the step `distance_m`/`duration_s`. Every field has a
+default and the JSON parser coerces unknown enum names to those defaults, so a payload without
+`steps`, without a `modifier` or without a `road_name` still decodes and an unfamiliar maneuver never
+fails the route.
+
+The **Route** tab shows a **Directions** card under the route summary:
+
+* one row per step with a Material maneuver icon, the localized instruction and the step distance;
+* the instruction is rebuilt from `maneuver` + `modifier` + `road_name` in the app language
+  (`RouteInstructions`), never the provider's English sentence: every phrase is a `strings.xml` entry
+  (`route_step_*`, `route_modifier_*`) in all eight locales, with a separate `*_roadless` variant so a
+  missing road name does not leave a dangling preposition;
+* the row of the step the driver is on is highlighted (primary container, bold, "Current step");
+* **Start guidance** / **Stop guidance** buttons. Start requests the location permission when needed,
+  starts a tracking session when none is running and speaks the instructions; Stop ends the session
+  and the speech. Guidance also stops when the tab is left (`DisposableEffect`) and when the route is
+  cleared (`RouteViewModel.clearRoute`).
+
+`RouteGuidance` (`guidance/RouteGuidance.kt`) is plain Kotlin with no Android APIs and no clock:
+
+* `progressAt(lat, lon)` projects the fix onto the route polyline (nearest segment, local
+  equirectangular frame) and returns the travelled distance, the remaining distance, the current and
+  next step index, the distance to the next step, whether the fix is more than **100 m** off route and
+  whether the destination is within **25 m**;
+* `update(lat, lon)` adds the announcement rules: the first step once at the start (`START`), every
+  step once when it becomes current (`STEP_CHANGE`), every step once at most **300 m** ahead
+  (`APPROACHING`), and the arrival once (`ARRIVAL`). The `arrive` step is never announced as a step
+  change or a warning (the arrival covers it), an off-route fix announces nothing and consumes
+  nothing, and a step already spoken is not spoken again if the driver doubles back. At most one event
+  is emitted per fix; when two are due the more important one wins (arrival, step change, warning) and
+  the other is emitted on the next fix, so nothing is dropped or repeated.
+
+`GuidanceSpeaker` (`guidance/GuidanceSpeaker.kt`) wraps its own `TextToSpeech` engine — separate from
+the one used by the "Talk" screen, so the manual voice commands keep working — and follows the app
+locale. It never takes the app down: a missing engine, missing language data or a throwing vendor
+engine is reported through `onUnavailable` and the screen shows "Voice guidance is unavailable on this
+device", while the first instruction is queued until the engine finishes initializing. The screen
+speaks a text only when the announcement id changes, so each instruction and the arrival are spoken
+once.
 
 ### Voice commands ("Conversar")
 
@@ -451,4 +507,11 @@ allow-list before any Play Store release.
   the HTTP and Bluetooth layers (for example an API status or a GATT failure) are still passed
   through as the backend/stack wrote them.
 * **Search results are not cached**: only the chosen destination is kept, as part of the cached plan.
+* **Voice guidance** needs a stream of GPS fixes: it reads the tracking repository (and starts a
+  session when none is running), so it is only as live as the location updates, and it announces on
+  fixes rather than on a timer. The warning is a fixed phrase at ~300 m with no distance countdown,
+  the projection is a nearest-segment search that cannot tell an out-and-back apart, and there is no
+  rerouting, lane guidance, street-name inflection or background guidance (still no foreground
+  service). `TextToSpeech` output is not covered by the JVM tests; the pure `RouteGuidance` maths and
+  the copy mapping are.
 * **Launcher icon**: simple vector placeholder, no paid assets.

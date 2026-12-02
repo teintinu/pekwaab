@@ -133,6 +133,46 @@
     <string name="route_error_plan">Route konnte nicht geplant werden</string>
     <string name="route_error_plan_detail">Route konnte nicht geplant werden: %1$s</string>
 
+    <!-- Turn-by-turn steps and voice guidance. -->
+    <string name="route_steps">Fahranweisungen</string>
+    <string name="route_steps_empty">Keine Fahranweisungen für diese Route.</string>
+    <string name="route_guidance_start">Navigation starten</string>
+    <string name="route_guidance_stop">Navigation beenden</string>
+    <string name="route_guidance_active">Sprachführung aktiv</string>
+    <string name="route_guidance_unavailable">Die Sprachführung ist auf diesem Gerät nicht verfügbar</string>
+    <string name="route_guidance_permission">Für die Navigation ist der Standortzugriff erforderlich</string>
+    <string name="route_guidance_current">Aktueller Schritt</string>
+    <string name="route_guidance_warning_distance">300 m</string>
+    <string name="route_guidance_approaching">In %1$s: %2$s</string>
+    <string name="route_step_depart">Start auf %1$s</string>
+    <string name="route_step_depart_roadless">Start</string>
+    <string name="route_step_turn">Biegen Sie %1$s ab auf %2$s</string>
+    <string name="route_step_turn_roadless">Biegen Sie %1$s ab</string>
+    <string name="route_step_u_turn">Machen Sie eine Wende auf %1$s</string>
+    <string name="route_step_u_turn_roadless">Machen Sie eine Wende</string>
+    <string name="route_step_continue">Weiter auf %1$s</string>
+    <string name="route_step_continue_roadless">Weiter</string>
+    <string name="route_step_new_name">Weiter auf %1$s</string>
+    <string name="route_step_new_name_roadless">Weiter</string>
+    <string name="route_step_merge">Einfädeln auf %1$s</string>
+    <string name="route_step_merge_roadless">Einfädeln</string>
+    <string name="route_step_fork">Halten Sie sich %1$s auf %2$s</string>
+    <string name="route_step_fork_roadless">Halten Sie sich %1$s</string>
+    <string name="route_step_roundabout">Im Kreisverkehr die Ausfahrt auf %1$s nehmen</string>
+    <string name="route_step_roundabout_roadless">Im Kreisverkehr die Ausfahrt nehmen</string>
+    <string name="route_step_ramp">Nehmen Sie die Auffahrt auf %1$s</string>
+    <string name="route_step_ramp_roadless">Nehmen Sie die Auffahrt</string>
+    <string name="route_step_arrive">Sie sind angekommen.</string>
+    <string name="route_step_unknown">Weiter</string>
+    <string name="route_modifier_left">links</string>
+    <string name="route_modifier_right">rechts</string>
+    <string name="route_modifier_slight_left">leicht links</string>
+    <string name="route_modifier_slight_right">leicht rechts</string>
+    <string name="route_modifier_sharp_left">scharf links</string>
+    <string name="route_modifier_sharp_right">scharf rechts</string>
+    <string name="route_modifier_straight">geradeaus</string>
+    <string name="route_modifier_u_turn">Wende</string>
+
     <string name="place_kind_fuel">Tankstelle</string>
     <string name="place_kind_charging">Ladesäule</string>
     <string name="place_kind_food">Essen</string>

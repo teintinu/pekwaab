@@ -133,6 +133,46 @@
     <string name="route_error_plan">Kan de route niet plannen</string>
     <string name="route_error_plan_detail">Kan de route niet plannen: %1$s</string>
 
+    <!-- Turn-by-turn steps and voice guidance. -->
+    <string name="route_steps">Instructies</string>
+    <string name="route_steps_empty">Geen stap-voor-stapinstructies voor deze route.</string>
+    <string name="route_guidance_start">Navigatie starten</string>
+    <string name="route_guidance_stop">Navigatie stoppen</string>
+    <string name="route_guidance_active">Spraakbegeleiding aan</string>
+    <string name="route_guidance_unavailable">Spraakbegeleiding is niet beschikbaar op dit apparaat</string>
+    <string name="route_guidance_permission">Locatietoegang is nodig voor navigatie</string>
+    <string name="route_guidance_current">Huidige stap</string>
+    <string name="route_guidance_warning_distance">300 m</string>
+    <string name="route_guidance_approaching">Over %1$s: %2$s</string>
+    <string name="route_step_depart">Start op %1$s</string>
+    <string name="route_step_depart_roadless">Start</string>
+    <string name="route_step_turn">Sla %1$s af naar %2$s</string>
+    <string name="route_step_turn_roadless">Sla %1$s af</string>
+    <string name="route_step_u_turn">Keer om naar %1$s</string>
+    <string name="route_step_u_turn_roadless">Keer om</string>
+    <string name="route_step_continue">Ga verder op %1$s</string>
+    <string name="route_step_continue_roadless">Ga verder</string>
+    <string name="route_step_new_name">Ga verder op %1$s</string>
+    <string name="route_step_new_name_roadless">Ga verder</string>
+    <string name="route_step_merge">Voeg in op %1$s</string>
+    <string name="route_step_merge_roadless">Voeg in</string>
+    <string name="route_step_fork">Houd %1$s aan naar %2$s</string>
+    <string name="route_step_fork_roadless">Houd %1$s aan</string>
+    <string name="route_step_roundabout">Neem op de rotonde de afslag naar %1$s</string>
+    <string name="route_step_roundabout_roadless">Neem op de rotonde de afslag</string>
+    <string name="route_step_ramp">Neem de oprit naar %1$s</string>
+    <string name="route_step_ramp_roadless">Neem de oprit</string>
+    <string name="route_step_arrive">U bent aangekomen.</string>
+    <string name="route_step_unknown">Ga verder</string>
+    <string name="route_modifier_left">links</string>
+    <string name="route_modifier_right">rechts</string>
+    <string name="route_modifier_slight_left">iets links</string>
+    <string name="route_modifier_slight_right">iets rechts</string>
+    <string name="route_modifier_sharp_left">scherp links</string>
+    <string name="route_modifier_sharp_right">scherp rechts</string>
+    <string name="route_modifier_straight">rechtuit</string>
+    <string name="route_modifier_u_turn">keren</string>
+
     <string name="place_kind_fuel">Tankstation</string>
     <string name="place_kind_charging">Laden</string>
     <string name="place_kind_food">Eten</string>

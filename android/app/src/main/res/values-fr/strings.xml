@@ -140,6 +140,46 @@
     <string name="route_error_plan">Impossible de planifier l’itinéraire</string>
     <string name="route_error_plan_detail">Impossible de planifier l’itinéraire : %1$s</string>
 
+    <!-- Turn-by-turn steps and voice guidance. -->
+    <string name="route_steps">Instructions</string>
+    <string name="route_steps_empty">Aucune instruction pas à pas pour cet itinéraire.</string>
+    <string name="route_guidance_start">Démarrer le guidage</string>
+    <string name="route_guidance_stop">Arrêter le guidage</string>
+    <string name="route_guidance_active">Guidage vocal activé</string>
+    <string name="route_guidance_unavailable">Le guidage vocal n’est pas disponible sur cet appareil</string>
+    <string name="route_guidance_permission">L’autorisation de localisation est nécessaire pour le guidage</string>
+    <string name="route_guidance_current">Étape actuelle</string>
+    <string name="route_guidance_warning_distance">300 m</string>
+    <string name="route_guidance_approaching">Dans %1$s, %2$s</string>
+    <string name="route_step_depart">Démarrez sur %1$s</string>
+    <string name="route_step_depart_roadless">Démarrez</string>
+    <string name="route_step_turn">Tournez %1$s sur %2$s</string>
+    <string name="route_step_turn_roadless">Tournez %1$s</string>
+    <string name="route_step_u_turn">Faites demi-tour pour rejoindre %1$s</string>
+    <string name="route_step_u_turn_roadless">Faites demi-tour</string>
+    <string name="route_step_continue">Continuez sur %1$s</string>
+    <string name="route_step_continue_roadless">Continuez</string>
+    <string name="route_step_new_name">Continuez sur %1$s</string>
+    <string name="route_step_new_name_roadless">Continuez</string>
+    <string name="route_step_merge">Insérez-vous sur %1$s</string>
+    <string name="route_step_merge_roadless">Insérez-vous</string>
+    <string name="route_step_fork">Restez %1$s sur %2$s</string>
+    <string name="route_step_fork_roadless">Restez %1$s</string>
+    <string name="route_step_roundabout">Au rond-point, prenez la sortie sur %1$s</string>
+    <string name="route_step_roundabout_roadless">Au rond-point, prenez la sortie</string>
+    <string name="route_step_ramp">Prenez la bretelle sur %1$s</string>
+    <string name="route_step_ramp_roadless">Prenez la bretelle</string>
+    <string name="route_step_arrive">Vous êtes arrivé.</string>
+    <string name="route_step_unknown">Continuez</string>
+    <string name="route_modifier_left">à gauche</string>
+    <string name="route_modifier_right">à droite</string>
+    <string name="route_modifier_slight_left">légèrement à gauche</string>
+    <string name="route_modifier_slight_right">légèrement à droite</string>
+    <string name="route_modifier_sharp_left">fortement à gauche</string>
+    <string name="route_modifier_sharp_right">fortement à droite</string>
+    <string name="route_modifier_straight">tout droit</string>
+    <string name="route_modifier_u_turn">demi-tour</string>
+
     <string name="place_kind_fuel">Station-service</string>
     <string name="place_kind_charging">Recharge</string>
     <string name="place_kind_food">Restauration</string>
