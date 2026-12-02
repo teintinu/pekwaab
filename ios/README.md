@@ -2,11 +2,13 @@
 
 A native Swift 6 / SwiftUI client for the Pekwaab backend. It tracks a drive with CoreLocation,
 shows speed, altitude, distance and a live energy estimate from `POST /v1/trips/estimate`, edits the
-vehicle profile, lists and votes on nearby hazards, and exposes a CarPlay map template.
+vehicle profile, lists and votes on nearby hazards, plans routes on a free MapKit map with place
+search and traffic, and exposes a CarPlay map template with the planned route summary.
 
-Offline is a first-class mode: the last vehicle profile, hazard list and energy estimate are kept in
-Application Support, hazard reports made offline are queued with an idempotency key and uploaded when
-connectivity returns, and every screen labels cached data with a timestamp.
+Offline is a first-class mode: the last vehicle profile, hazard list, energy estimate and route plan
+(route, estimate, charging stops and traffic snapshot) are kept in Application Support, hazard
+reports made offline are queued with an idempotency key and uploaded when connectivity returns, and
+every screen labels cached data with a timestamp.
 
 No external Swift dependencies. Icons are SF Symbols only; no paid assets.
 
@@ -60,9 +62,10 @@ swift test
 ```
 
 `swift test` covers hazard/model decoding, `Idempotency-Key` request headers, bounding-box query
-formatting, the offline JSON store, retry backoff, the five-attempt upload limit and the OBD-II
-parser/client (echo, `SEARCHING...`, `NO DATA`, `?`, multi-line frames, PIDs, DTCs, command deadlines
-and serialized commands) — 60 tests.
+formatting, route/place/traffic/charging decoding, route thinning, route-snapshot persistence, the
+offline JSON store, retry backoff, the five-attempt upload limit and the OBD-II parser/client (echo,
+`SEARCHING...`, `NO DATA`, `?`, multi-line frames, PIDs, DTCs, command deadlines and serialized
+commands) — 80 tests.
 
 If SwiftPM is run inside a restricted sandbox that blocks its own nested sandbox or module cache,
 prefix the command with `--disable-sandbox` and point caches inside the checkout:
@@ -123,6 +126,11 @@ API usage:
 | Nearby hazards | `GET /v1/hazards?bbox=minLon,minLat,maxLon,maxLat` |
 | Report at current location | `POST /v1/hazards` with optional `Idempotency-Key` |
 | Vote | `POST /v1/hazards/{id}/votes` with `{"vote":"confirm"\|"deny"}` |
+| Destination search | `GET /v1/search?q=...&bbox=...&limit=...` |
+| Plan a route | `POST /v1/route` with `{"waypoints":[{...}, {...}]}` |
+| Traffic annotations | `GET /v1/traffic?bbox=minLon,minLat,maxLon,maxLat` |
+| Energy, SoC after | `POST /v1/trips/estimate` with the thinned route |
+| Charging stops | `POST /v1/charging/plan` with the thinned route |
 
 The energy formula is not reimplemented in Swift. The app displays only the API answer; when the API is
 unreachable the last persisted estimate is shown with a **Cached** badge and its timestamp.
@@ -134,6 +142,38 @@ serialises the domain field as `soc_percent`. `PekwaabClient` decodes either nam
 encoding, so the app works against the documented contract and the running service. This is isolated
 in `PekwaabClient/Sources/PekwaabClient/PekwaabModels.swift`.
 
+## Route planning, place search and traffic
+
+The **Route** tab is built on MapKit, so it needs no API key and no paid map SDK. It shows the user's
+position (`UserAnnotation`), the planned route polyline and traffic incidents as colour-coded
+annotations with a severity and provider source.
+
+- **Search.** Typing 2+ characters runs `GET /v1/search` after a 350 ms debounce, scoped to a 30 km
+  box around the last fix. The origin is always the current location; select a result to set the
+  destination. Results show the place kind, address and straight-line distance.
+- **Plan.** `POST /v1/route` is called with `[{origin}, {destination}]`. The map fits the polyline and
+  the tab shows distance, duration, average speed and ETA.
+- **Energy and charging.** The route geometry is thinned to at most 120 points before
+  `POST /v1/trips/estimate`, then `POST /v1/charging/plan` returns the charging stops (station,
+  distance along the route, charge minutes, arrival → departure SoC) and whether the trip is
+  feasible. The saved vehicle profile supplies the starting SoC when available.
+- **Traffic.** `GET /v1/traffic` is queried over the route bounding box plus a 2 km corridor; the
+  incidents are drawn on the map and listed with severity, delay and `source` attribution.
+- **Offline.** The last route, estimate, charging plan and traffic snapshot are saved together (see
+  below). If `POST /v1/route` fails, the tab restores that snapshot, labels it **Cached** with its
+  timestamp, and keeps it visible. A failed traffic call alone reuses the cached traffic and marks
+  only that section as cached. A failed estimate or charging call keeps the freshly planned route
+  and shows a note instead of mixing numbers from an older route.
+
+### Route thinning and timestamps
+
+`Route.thinnedPoints(maxPoints: 120, minimumSpacingSeconds: 1)` samples the polyline evenly by arc
+length (first and last vertices preserved) and assigns synthetic timestamps at least one second
+apart. A fixed one-second cadence on a 20+ km route would imply an impossible speed, and the domain
+rejects segments above 90 m/s; the spacing is therefore widened to the route's own duration when one
+second would be too tight. The estimate service uses the timestamps only for sampling, so this keeps
+the physical check meaningful instead of failing long routes.
+
 ## Offline mode
 
 Everything in this section works with no network:
@@ -142,10 +182,14 @@ Everything in this section works with no network:
   - `vehicle.json` — last vehicle profile
   - `hazards.json` — last hazard list for the current area
   - `estimate.json` — last energy estimate
+  - `route.json` — last route with its estimate, charging plan and traffic snapshot
   - `pending-hazard-reports.json` — queued hazard reports
-- **Indicators:** Home shows an **Offline** badge and a **Cached** badge on the estimate; Hazards
-  shows the cache timestamp; Vehicle shows the cached profile timestamp; Settings lists the cache and
-  queue state. Cached data is never presented as live.
+- **Indicators:** Home shows an **Offline** badge and a **Cached** badge on the estimate; Route shows
+  a **Cached** badge with the snapshot timestamp on the map and the plan (also when connectivity is
+  lost after planning); Hazards shows the cache timestamp; Vehicle shows the cached profile
+  timestamp; Settings lists the cache and queue state. Cached data is never presented as live.
+- **Route cache:** the Route tab's trash button clears `route.json` (and the in-memory plan) without
+  touching the vehicle, hazard or queue files.
 - **Report queue:** a report is given a UUID `Idempotency-Key` at capture time, before any network
   attempt, and saved locally first. The queue is durable and uploads **oldest-first**. Successful
   uploads leave the queue; failures increment `attempts`, are retried with exponential backoff
@@ -161,12 +205,14 @@ Everything in this section works with no network:
   the car moves (first fix, then after roughly 1 km or 2 minutes). The last fetched list is cached with
   its timestamp and shown offline.
 - **CarPlay offline:** the template still starts/stops tracking, shows speed and the queued-report
-  count, reports potholes into the queue and shows cached energy/hazards when offline.
+  count, reports potholes into the queue, and shows the cached route summary (distance, ETA, charging
+  stops) with its saved time when offline.
 
-v0.0.1 has no route planning, and `PlanOfflineCoverage` (route bbox + 3 km corridor) is currently a
-domain/WASM use case without an HTTP endpoint. The iOS client therefore preloads hazards around the
-current position instead of duplicating the domain's coverage rule in Swift. When an endpoint exposes
-`PlanOfflineCoverage`, the app should cache that area through the API rather than reimplementing it.
+`PlanOfflineCoverage` (route bbox + 3 km corridor) is still a domain/WASM use case without an HTTP
+endpoint. The iOS client therefore keeps the last planned route and its traffic snapshot instead of
+duplicating the domain's coverage rule in Swift, and continues to preload hazards around the current
+position. When an endpoint exposes `PlanOfflineCoverage`, the app should cache that area through the
+API rather than reimplementing it.
 
 ## OBD-II over Bluetooth LE
 
@@ -212,8 +258,12 @@ The app ships:
   pointing at `Pekwaab.CarPlaySceneDelegate`.
 - `App/CarPlay/CarPlaySceneDelegate.swift` → `CPInterfaceController`.
 - `App/CarPlay/CarPlayCoordinator.swift` → a `CPMapTemplate` root with Start/Stop and Report buttons,
-  plus a `CPInformationTemplate` showing speed, distance, energy, nearby hazards, queued reports and
-  network state. The map itself is system-rendered; there is no custom map drawing.
+  a **Route** button and map button, plus two `CPInformationTemplate` lists: the trip status (speed,
+  distance, energy, hazards, queued reports, route summary) and the planned route (destination,
+  distance, duration, ETA, charging stops with km/minutes/SoC, energy, SoC after and freshness). The
+  route list is built from the shared `RoutePlanner` state, so a route restored from
+  `Application Support/Pekwaab/route.json` is shown with a **Cached** label and timestamp. The map
+  itself is system-rendered; there is no custom map drawing.
 
 **The CarPlay entitlement requires Apple approval.** `com.apple.developer.carplay-maps` is a
 restricted entitlement: request it from Apple for the CarPlay Maps category, and use a provisioning
@@ -231,23 +281,49 @@ queued count and "Offline — cached".
 
 1. **Drive:** start/stop CoreLocation tracking; large speed readout; altitude, distance and elevation
    gain; live energy estimate every ~10 s from the API; cached-estimate fallback.
-2. **Vehicle:** kind, battery capacity, reference consumption, fuel consumption, tank, mass, drag area
+2. **Route:** MapKit map with current position, route polyline and traffic annotations; debounced
+   place search with `GET /v1/search`; route planning with `POST /v1/route`; energy/fuel, SoC after
+   and charging stops from `/v1/trips/estimate` and `/v1/charging/plan`; cached route snapshot and
+   clear action.
+3. **Vehicle:** kind, battery capacity, reference consumption, fuel consumption, tank, mass, drag area
    and state of charge; GET/PUT against the backend; cached read-only when offline.
-3. **Hazards:** nearby list within 2 km with confidence and vote counts; report any documented kind at
+4. **Hazards:** nearby list within 2 km with confidence and vote counts; report any documented kind at
    the current position; confirm/deny; offline report queue.
-4. **CarPlay:** start/stop, report pothole, live trip status template.
-5. **OBD-II:** Bluetooth LE adapter scan/connect, saved-adapter reconnect, live speed/RPM/fuel/
+5. **CarPlay:** start/stop, report pothole, live trip status, planned route summary and cached route
+   when offline.
+6. **OBD-II:** Bluetooth LE adapter scan/connect, saved-adapter reconnect, live speed/RPM/fuel/
    coolant/voltage and stored DTCs, with an explicit BLE-only caveat.
-6. **Settings:** backend URL, connection test, queue retry/discard, offline cache and CarPlay notes.
+7. **Settings:** backend URL, connection test, queue retry/discard, offline cache and CarPlay notes.
 
 ## Known limitations / not verified here
 
 - **CarPlay runtime** cannot be tested without Apple's entitlement approval and a real head unit.
 - **Backend integration** could not be exercised in this environment because no service was listening
   on `127.0.0.1:8080`; the client was verified with unit tests and mocked `URLSession` responses.
-  The API contract used is `docs/API.md` plus the current axum service's idempotency handling.
+  The API contract used is `docs/API.md` plus the current axum service's idempotency handling and its
+  `soc_after_percent` estimate field.
 - **Simulator runtime** was not installed in this environment, so the app was built for
-  `generic/platform=iOS Simulator`, not launched. No UI screenshot or live location test is available.
+  `generic/platform=iOS Simulator`, not launched. No UI screenshot or live location test is
+  available; the MapKit view, place search and traffic annotations are compile-verified only.
+- **Routing quality** depends on the backend. Without `OSRM_URL` the routing service uses the
+  straight-line demo provider (70 km/h), so the drawn polyline is not a road network. The app labels
+  nothing as road-quality data; configure OSRM for real routes.
+- **Traffic data** in v0.0.1 comes from the backend's static demo provider (`source:
+  "static-demo"`). The app shows the provider's `source` string; it does not merge providers.
+- **Offline map tiles** are not cached by this app. The cached route line, destination marker and
+  traffic annotations still render, but Apple's basemap can be blank until MapKit's own tile cache is
+  warm; the Route tab does not download map areas.
+- **Place search is online-only.** Only the planned route snapshot is persisted; a search made while
+  offline fails with a message and leaves the cached route untouched.
+- **CarPlay does not plan routes.** Planning happens in the phone UI (it needs the search field and
+  map), and CarPlay shows the resulting route summary or the restored cached one.
+- **Route thinning** uses a 1 s minimum timestamp spacing and widens it to the route duration on long
+  routes so the estimate service's 90 m/s sanity check does not reject a 20+ km trip; the README
+  explains the reasoning above.
+- **Charging plans** are only produced for an electric vehicle profile; the charging service returns a
+  400 error for combustion/hybrid profiles, which the Route tab shows as a note instead of failing the
+  whole plan. `PlanOfflineCoverage` still has no HTTP endpoint, so the app caches the last plan rather
+  than preloading a full offline corridor.
 - **Code signing / entitlements** were disabled for the build (`CODE_SIGNING_ALLOWED=NO`). A device
   build needs your team, bundle ID, approved CarPlay profile and the entitlement-enabled App ID.
 - **Background tracking** is not enabled in v0.0.1 (location is While Using the App). CarPlay use while

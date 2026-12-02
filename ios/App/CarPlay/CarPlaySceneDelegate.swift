@@ -12,7 +12,8 @@ final class CarPlaySceneDelegate: NSObject, CPTemplateApplicationSceneDelegate {
   ) {
     let coordinator = CarPlayCoordinator(
       interfaceController: interfaceController,
-      state: AppState.shared
+      state: AppState.shared,
+      planner: RoutePlanner.shared
     )
     self.coordinator = coordinator
     coordinator.start()

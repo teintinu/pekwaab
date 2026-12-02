@@ -6,6 +6,9 @@ struct RootView: View {
       HomeView()
         .tabItem { Label("Drive", systemImage: "location.fill") }
 
+      RouteView()
+        .tabItem { Label("Route", systemImage: "arrow.triangle.turn.up.right.diamond.fill") }
+
       HazardsView()
         .tabItem { Label("Hazards", systemImage: "exclamationmark.triangle.fill") }
 

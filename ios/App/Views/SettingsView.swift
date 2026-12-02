@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsView: View {
   @EnvironmentObject private var state: AppState
+  @EnvironmentObject private var planner: RoutePlanner
 
   @State private var urlText = ""
   @State private var validationMessage: String?
@@ -100,6 +101,16 @@ struct SettingsView: View {
             date: state.estimateUpdatedAt,
             cached: state.estimateIsCached
           ))
+          LabeledContent("Route plan", value: cacheValue(
+            present: planner.route != nil,
+            date: planner.savedAt,
+            cached: planner.isCached
+          ))
+
+          Button("Clear cached route", role: .destructive) {
+            Task { await planner.clear() }
+          }
+          .disabled(planner.isPlanning || (planner.route == nil && planner.savedAt == nil))
         } header: {
           Text("Offline cache")
         } footer: {

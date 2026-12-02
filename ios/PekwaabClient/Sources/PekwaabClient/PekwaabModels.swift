@@ -155,8 +155,8 @@ public struct EnergyBreakdown: Codable, Equatable, Sendable {
 /// Response of `POST /v1/trips/estimate`.
 ///
 /// `energyWh` is set for electric/hybrid profiles, `fuelLiters` for combustion/hybrid ones.
-/// The running service also returns `soc_after_percent` and `trip`; they are ignored here until
-/// `docs/API.md` documents them.
+/// `socAfterPercent` is computed by the service when the profile has a usable battery capacity and
+/// state of charge; it is optional because it is absent for fuel-only trips.
 public struct TripEstimate: Codable, Equatable, Sendable {
   public let distanceM: Double
   public let durationS: Double
@@ -165,6 +165,7 @@ public struct TripEstimate: Codable, Equatable, Sendable {
   public let fuelLiters: Double?
   public let breakdown: EnergyBreakdown
   public let altitudeGainM: Double
+  public let socAfterPercent: Double?
 
   public init(
     distanceM: Double,
@@ -173,7 +174,8 @@ public struct TripEstimate: Codable, Equatable, Sendable {
     energyWh: Double?,
     fuelLiters: Double?,
     breakdown: EnergyBreakdown,
-    altitudeGainM: Double
+    altitudeGainM: Double,
+    socAfterPercent: Double? = nil
   ) {
     self.distanceM = distanceM
     self.durationS = durationS
@@ -182,6 +184,7 @@ public struct TripEstimate: Codable, Equatable, Sendable {
     self.fuelLiters = fuelLiters
     self.breakdown = breakdown
     self.altitudeGainM = altitudeGainM
+    self.socAfterPercent = socAfterPercent
   }
 
   private enum CodingKeys: String, CodingKey {
@@ -192,6 +195,7 @@ public struct TripEstimate: Codable, Equatable, Sendable {
     case fuelLiters = "fuel_liters"
     case breakdown
     case altitudeGainM = "altitude_gain_m"
+    case socAfterPercent = "soc_after_percent"
   }
 }
 

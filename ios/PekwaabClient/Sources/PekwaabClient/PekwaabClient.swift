@@ -171,6 +171,74 @@ public struct PekwaabClient: Sendable {
     return try decode(Hazard.self, from: data)
   }
 
+  // MARK: - Route, search and traffic
+
+  /// Plans a route through two or more waypoints with `POST /v1/route`.
+  public func planRoute(waypoints: [GeoPoint]) async throws -> Route {
+    let body = try encode(RouteRequest(waypoints: waypoints))
+    let request = try makeRequest(path: "/v1/route", method: "POST", body: body)
+    guard let data = try await data(for: request) else {
+      throw PekwaabClientError.invalidResponse
+    }
+    return try decode(Route.self, from: data)
+  }
+
+  /// Searches places with `GET /v1/search`.
+  ///
+  /// `query` must be 2–120 characters and `limit` 1–20; `bbox` is optional and uses the API's
+  /// lon-first ordering via ``BoundingBox/queryValue``.
+  public func searchPlaces(
+    query: String,
+    bbox: BoundingBox? = nil,
+    limit: Int = 10
+  ) async throws -> [Place] {
+    var queryItems = [URLQueryItem(name: "q", value: query)]
+    if let bbox {
+      queryItems.append(URLQueryItem(name: "bbox", value: bbox.queryValue))
+    }
+    queryItems.append(URLQueryItem(name: "limit", value: String(limit)))
+    let request = try makeRequest(path: "/v1/search", queryItems: queryItems)
+    guard let data = try await data(for: request) else {
+      throw PekwaabClientError.invalidResponse
+    }
+    return try decode([Place].self, from: data)
+  }
+
+  /// Traffic incidents inside `bbox` with `GET /v1/traffic`.
+  public func traffic(bbox: BoundingBox) async throws -> [TrafficIncident] {
+    let request = try makeRequest(
+      path: "/v1/traffic",
+      queryItems: [URLQueryItem(name: "bbox", value: bbox.queryValue)]
+    )
+    guard let data = try await data(for: request) else {
+      throw PekwaabClientError.invalidResponse
+    }
+    return try decode([TrafficIncident].self, from: data)
+  }
+
+  /// Plans charging stops with `POST /v1/charging/plan`.
+  ///
+  /// The service reads the vehicle profile itself; `startSocPercent` overrides the profile's state
+  /// of charge when supplied. A combustion profile is rejected by the API with a 400 message.
+  public func planCharging(
+    points: [GeoPoint],
+    reservePercent: Double? = nil,
+    startSocPercent: Double? = nil
+  ) async throws -> ChargingPlan {
+    let body = try encode(
+      ChargingPlanRequest(
+        points: points,
+        reservePercent: reservePercent,
+        startSocPercent: startSocPercent
+      )
+    )
+    let request = try makeRequest(path: "/v1/charging/plan", method: "POST", body: body)
+    guard let data = try await data(for: request) else {
+      throw PekwaabClientError.invalidResponse
+    }
+    return try decode(ChargingPlan.self, from: data)
+  }
+
   // MARK: - Transport
 
   private func makeRequest(
@@ -259,5 +327,10 @@ public struct PekwaabClient: Sendable {
 
   private struct APIErrorBody: Decodable {
     let error: String
+  }
+
+  /// Body of `POST /v1/route`; kept private because callers pass plain waypoints.
+  private struct RouteRequest: Encodable {
+    let waypoints: [GeoPoint]
   }
 }
