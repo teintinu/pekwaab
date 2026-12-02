@@ -19,7 +19,13 @@ if [[ -z "${PEKWAAB_KEYSTORE:-}" ]]; then
 fi
 
 cd android
-./gradlew :app:assembleRelease :app:bundleRelease
+VERSION_NAME=${PEKWAAB_VERSION_NAME:-0.0.1}
+VERSION_CODE=${PEKWAAB_VERSION_CODE:-1}
+API_BASE_URL=${PEKWAAB_API_BASE_URL:-https://app.pekwaab.com}
+./gradlew :app:assembleRelease :app:bundleRelease \
+  -Ppekwaab.versionName="$VERSION_NAME" \
+  -Ppekwaab.versionCode="$VERSION_CODE" \
+  -Ppekwaab.apiBaseUrl="$API_BASE_URL"
 echo
 echo "APK: app/build/outputs/apk/release/"
 echo "AAB: app/build/outputs/bundle/release/"

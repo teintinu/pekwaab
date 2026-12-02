@@ -29,8 +29,8 @@ android {
         applicationId = "com.pekwaab.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.0.1"
+        versionCode = (project.findProperty("pekwaab.versionCode") as String?)?.toIntOrNull() ?: 1
+        versionName = (project.findProperty("pekwaab.versionName") as String?) ?: "0.0.1"
 
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

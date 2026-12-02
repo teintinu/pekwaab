@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pekwaab — Privacy</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="wrap">
+      <h1>Privacy</h1>
+      <p>Pekwaab is an open-source, community-built driving companion. This page describes what the app
+        stores and shares in version 0.0.1.</p>
+      <h2>Location</h2>
+      <p>Location is read only while you start tracking. The browser keeps the track on your device;
+        the app sends the minimum needed for route planning, energy estimates and nearby hazards.
+        Hazard reports include the coordinates you choose to publish.</p>
+      <h2>Vehicle and telemetry</h2>
+      <p>The vehicle profile (battery/fuel, mass, consumption) and OBD-II readings are used to compute
+        range and consumption. They are stored by the backend you configure and are not sold.</p>
+      <h2>Personal data</h2>
+      <p>Saved places and settings are stored in a personal key-value namespace keyed by a random
+        device identifier. You can delete them in the app. Hazard reports expire after their TTL.</p>
+      <h2>Peer-to-peer (experimental)</h2>
+      <p>When enabled, nearby drivers exchange hazard and traffic messages directly over WebRTC. The
+        signaling service only helps peers meet; it does not store the messages. Your network address
+        may be visible to peers unless a relay is used. The feature is opt-in and can be turned off.</p>
+      <h2>No ads, no tracking</h2>
+      <p>Pekwaab has no advertising identifiers and no third-party analytics in v0.0.1. Map data is
+        © OpenStreetMap contributors, available under the ODbL.</p>
+      <h2>Contact</h2>
+      <p>Questions or deletion requests: <a href="mailto:privacy@pekwaab.com">privacy@pekwaab.com</a>.</p>
+      <p><a href="/">Back to Pekwaab</a></p>
+    </main>
+  </body>
+</html>
