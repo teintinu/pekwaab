@@ -6,13 +6,20 @@
 //! - `gateway`: only the public edge on 8080;
 //! - `trips`, `charging`, `hazards`, `traffic`, `routing`, `search`, `flags`: one service.
 //!
-//! Ports and upstream URLs are environment-driven; see `docs/architecture.md`.
+//! Ports and upstream URLs are environment-driven; see `docs/architecture.md`. When `SQLITE_DIR`
+//! (or a per-service `*_SQLITE_PATH`) is set the stateful services persist to SQLite; otherwise
+//! they keep the in-memory repositories used by tests and local runs.
 
 use std::io;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use axum::Router;
+use pekwaab_domain::ports::{FeatureFlagRepository, HazardRepository, VehicleRepository};
 use pekwaab_ocm::{StaticStations, StaticTraffic};
+use pekwaab_sqlite::{
+    SqliteFeatureFlagRepository, SqliteHazardRepository, SqliteVehicleRepository,
+};
 use pekwaab_storage::{InMemoryHazardRepository, InMemoryVehicleRepository, SystemClock};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -89,7 +96,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
             let server = bind_server(
                 "trips",
                 selected_port("TRIPS_PORT", 8081),
-                pekwaab_trips::router(trips_state()),
+                pekwaab_trips::router(trips_state()?),
             )
             .await?;
             run_servers(vec![server]).await?;
@@ -113,7 +120,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
             let server = bind_server(
                 "hazards",
                 selected_port("HAZARDS_PORT", 8083),
-                pekwaab_hazards::router(hazards_state()),
+                pekwaab_hazards::router(hazards_state()?),
             )
             .await?;
             run_servers(vec![server]).await?;
@@ -153,7 +160,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
             let server = bind_server(
                 "flags",
                 selected_port("FLAGS_PORT", 8087),
-                pekwaab_flags::router(flags_state()),
+                pekwaab_flags::router(flags_state()?),
             )
             .await?;
             run_servers(vec![server]).await?;
@@ -194,7 +201,7 @@ async fn run_all() -> Result<(), Box<dyn std::error::Error>> {
     )?;
 
     let servers = vec![
-        bind_server("trips", trips_port, pekwaab_trips::router(trips_state())).await?,
+        bind_server("trips", trips_port, pekwaab_trips::router(trips_state()?)).await?,
         bind_server(
             "charging",
             charging_port,
@@ -204,7 +211,7 @@ async fn run_all() -> Result<(), Box<dyn std::error::Error>> {
         bind_server(
             "hazards",
             hazards_port,
-            pekwaab_hazards::router(hazards_state()),
+            pekwaab_hazards::router(hazards_state()?),
         )
         .await?,
         bind_server(
@@ -231,25 +238,78 @@ async fn run_all() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-fn trips_state() -> pekwaab_trips::State {
-    pekwaab_trips::State::new(Arc::new(InMemoryVehicleRepository::new()))
+/// Trips state: SQLite when `SQLITE_DIR`/`TRIPS_SQLITE_PATH` is set, in memory otherwise.
+fn trips_state() -> Result<pekwaab_trips::State, Box<dyn std::error::Error>> {
+    let vehicles: Arc<dyn VehicleRepository> = match sqlite_path("TRIPS", "trips.sqlite") {
+        Some(path) => Arc::new(
+            SqliteVehicleRepository::open(&path)
+                .map_err(|error| format!("cannot open {}: {error}", path.display()))?,
+        ),
+        None => Arc::new(InMemoryVehicleRepository::new()),
+    };
+    Ok(pekwaab_trips::State::new(vehicles))
 }
 
-fn hazards_state() -> pekwaab_hazards::State {
-    pekwaab_hazards::State::new(
-        Arc::new(InMemoryHazardRepository::new()),
-        Arc::new(SystemClock),
-    )
+/// Hazards state: SQLite when `SQLITE_DIR`/`HAZARDS_SQLITE_PATH` is set, in memory otherwise.
+fn hazards_state() -> Result<pekwaab_hazards::State, Box<dyn std::error::Error>> {
+    let hazards: Arc<dyn HazardRepository> = match sqlite_path("HAZARDS", "hazards.sqlite") {
+        Some(path) => Arc::new(
+            SqliteHazardRepository::open(&path)
+                .map_err(|error| format!("cannot open {}: {error}", path.display()))?,
+        ),
+        None => Arc::new(InMemoryHazardRepository::new()),
+    };
+    Ok(pekwaab_hazards::State::new(hazards, Arc::new(SystemClock)))
 }
 
-fn flags_state() -> pekwaab_flags::State {
+/// Flags state: SQLite when `SQLITE_DIR`/`FLAGS_SQLITE_PATH` is set, in memory otherwise.
+fn flags_state() -> Result<pekwaab_flags::State, Box<dyn std::error::Error>> {
     let admin_token = std::env::var("FLAGS_ADMIN_TOKEN")
         .ok()
         .filter(|token| !token.is_empty());
-    pekwaab_flags::State::new(
-        Arc::new(pekwaab_storage::InMemoryFeatureFlagRepository::new()),
-        admin_token,
-    )
+    let flags: Arc<dyn FeatureFlagRepository> = match sqlite_path("FLAGS", "flags.sqlite") {
+        Some(path) => {
+            let repo = SqliteFeatureFlagRepository::open(&path)
+                .map_err(|error| format!("cannot open {}: {error}", path.display()))?;
+            // A fresh database has no flags; seed the product defaults once.
+            if repo.all().is_empty() {
+                use pekwaab_domain::ports::FeatureFlagRepository as _;
+                for flag in pekwaab_storage::default_feature_flags() {
+                    repo.save(&flag)
+                        .map_err(|error| format!("cannot seed {}: {error}", path.display()))?;
+                }
+            }
+            Arc::new(repo)
+        }
+        None => Arc::new(pekwaab_storage::InMemoryFeatureFlagRepository::new()),
+    };
+    Ok(pekwaab_flags::State::new(flags, admin_token))
+}
+
+/// `SQLITE_DIR/<file>`, or the per-service override (`TRIPS_SQLITE_PATH`, …) when present.
+fn sqlite_path(service: &str, file: &str) -> Option<PathBuf> {
+    let override_path = env_path(&format!("{service}_SQLITE_PATH"));
+    let directory = env_path("SQLITE_DIR");
+    resolve_sqlite_path(directory.as_deref(), override_path.as_deref(), file)
+}
+
+/// Pure part of [`sqlite_path`]: an explicit file wins over the shared directory.
+fn resolve_sqlite_path(
+    directory: Option<&Path>,
+    service_path: Option<&Path>,
+    file: &str,
+) -> Option<PathBuf> {
+    service_path
+        .map(Path::to_path_buf)
+        .or_else(|| directory.map(|directory| directory.join(file)))
+}
+
+fn env_path(name: &str) -> Option<PathBuf> {
+    std::env::var(name)
+        .ok()
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
 }
 
 fn search_state() -> pekwaab_search::State {
@@ -384,5 +444,23 @@ mod tests {
         assert_eq!(Role::parse("hazards"), Some(Role::Hazards));
         assert_eq!(Role::parse("traffic"), Some(Role::Traffic));
         assert_eq!(Role::parse("everything"), None);
+    }
+
+    #[test]
+    fn sqlite_paths_prefer_the_service_override_and_need_a_directory() {
+        let directory = Path::new("/data");
+        assert_eq!(
+            resolve_sqlite_path(Some(directory), None, "trips.sqlite"),
+            Some(PathBuf::from("/data/trips.sqlite"))
+        );
+        assert_eq!(
+            resolve_sqlite_path(
+                Some(directory),
+                Some(Path::new("/tmp/custom-trips.sqlite")),
+                "trips.sqlite"
+            ),
+            Some(PathBuf::from("/tmp/custom-trips.sqlite"))
+        );
+        assert_eq!(resolve_sqlite_path(None, None, "trips.sqlite"), None);
     }
 }

@@ -9,7 +9,9 @@ name = "pekwaab"
 path = "src/main.rs"
 
 [dependencies]
+pekwaab-domain.workspace = true
 pekwaab-storage.workspace = true
+pekwaab-sqlite.workspace = true
 pekwaab-ocm.workspace = true
 pekwaab-osrm.workspace = true
 pekwaab-routing.workspace = true

@@ -11,6 +11,7 @@ estimates, charging-stop planning and community road hazards.
 |---|---|
 | `crates/domain` | **The specification**: entities, use cases and ports. No I/O. |
 | `crates/adapters/storage` | In-memory repositories and clock. |
+| `crates/adapters/sqlite` | SQLite repositories (WAL) used when `SQLITE_DIR` is set. |
 | `crates/adapters/ocm` | Charging-station provider (static data in v0.0.1; Open Charge Map next). |
 | `crates/adapters/obd2` | ELM327 protocol client over a transport trait (Bluetooth lives in the apps). |
 | `crates/services/gateway` | Public HTTP edge on `:8080`: CORS, health, reverse proxy. |
@@ -48,6 +49,9 @@ cargo run -p pekwaab-app          # http://127.0.0.1:8080
 # or one service at a time
 PEKWAAB_ROLE=gateway cargo run -p pekwaab-app
 PEKWAAB_ROLE=trips   cargo run -p pekwaab-app
+
+# keep vehicle, hazards and flags on disk across restarts
+SQLITE_DIR=./data cargo run -p pekwaab-app
 
 # or one container per service
 docker compose up --build         # gateway :8080, services :8081-:8084
@@ -94,17 +98,58 @@ Environment:
 
 | Variable | Default | Used by |
 |---|---|---|
-| `PEKWAAB_ROLE` | `all` | every run (`all`, `gateway`, `trips`, `charging`, `hazards`, `traffic`, `routing`, `search`) |
+| `PEKWAAB_ROLE` | `all` | every run (`all`, `gateway`, `trips`, `charging`, `hazards`, `traffic`, `routing`, `search`, `flags`) |
 | `PORT` | role port | legacy override for the selected single role |
 | `GATEWAY_PORT` | `8080` | gateway |
 | `TRIPS_PORT` / `CHARGING_PORT` / `HAZARDS_PORT` / `TRAFFIC_PORT` | `8081` / `8082` / `8083` / `8084` | each service |
 | `TRIPS_URL` | `http://127.0.0.1:8081` | charging, gateway |
 | `CHARGING_URL` / `HAZARDS_URL` / `TRAFFIC_URL` | `http://127.0.0.1:8082` / `8083` / `8084` | gateway |
+| `ROUTING_URL` / `SEARCH_URL` / `FLAGS_URL` | `http://127.0.0.1:8085` / `8086` / `8087` | gateway |
 | `GATEWAY_HEALTH_AGGREGATE` | `false` | gateway |
+| `SQLITE_DIR` | unset (in memory) | trips, hazards, flags: directory for `trips.sqlite`, `hazards.sqlite`, `flags.sqlite` |
+| `TRIPS_SQLITE_PATH` / `HAZARDS_SQLITE_PATH` / `FLAGS_SQLITE_PATH` | unset (uses `SQLITE_DIR`) | per-service database file override |
 
 `compose.yaml` builds one image and runs it once per role; the URLs use Docker DNS
 (`http://trips:8081`, …) and health aggregation is enabled. See
 [`docs/architecture.md`](docs/architecture.md) for the full design.
+
+## Persistence
+
+Local runs and tests use the in-memory adapters from `pekwaab-storage`, so state disappears with the
+process. For durability, point `SQLITE_DIR` at a writable directory: the trips, hazards and flags
+services then open `trips.sqlite`, `hazards.sqlite` and `flags.sqlite` there, creating the directory
+and schema when missing.
+
+```bash
+SQLITE_DIR=/var/lib/pekwaab cargo run -p pekwaab-app
+# or one file per service
+SQLITE_DIR=/var/lib/pekwaab \
+  TRIPS_SQLITE_PATH=/var/lib/pekwaab/vehicles.sqlite \
+  cargo run -p pekwaab-app
+```
+
+| Service | File | Table | Persisted as |
+|---|---|---|---|
+| trips | `trips.sqlite` | `vehicle` | one JSON row with the vehicle profile |
+| hazards | `hazards.sqlite` | `hazards` | one JSON row per hazard, plus `lat`/`lon`/`kind`/`idempotency_key` columns |
+| flags | `flags.sqlite` | `feature_flags` | one JSON row per flag key |
+
+Every database is opened with `PRAGMA journal_mode=WAL` and a five-second busy timeout. Saves are
+`INSERT … ON CONFLICT DO UPDATE`, so a restart (including a hard kill) reads back the last committed
+state. The adapters implement the domain ports and contain no business rules: validation stays in
+`crates/domain` and is only called before writing.
+
+Operational notes for v0.0.1:
+
+- one process owns a database file at a time (single writer, connection behind a mutex); scale the
+  stateful services to one replica;
+- in Kubernetes the data lives on `local-path` PVCs (`trips-data`, `hazards-data`, `flags-data`),
+  mounted at `/data` with `SQLITE_DIR=/data`. `local-path` pins the volume to one node and is
+  `ReadWriteOnce`, so the deployments use the `Recreate` strategy;
+- there are no migrations beyond `CREATE TABLE IF NOT EXISTS`, no schema versioning, no
+  authentication and no backup job. Back up the PVCs (or the three files) with the platform;
+- `flags.sqlite` starts empty unlike the in-memory adapter's v0.0.1 defaults; create flags through
+  `PUT /v1/admin/flags/{key}`.
 
 ## Energy model (altitude is mandatory input)
 
@@ -155,7 +200,8 @@ cargo test --workspace
 - [x] Seven-service backend (gateway + trips/charging/hazards/traffic/routing/search) with the full v0.0.1 contract,
       29 HTTP tests across the gateway and the four services.
 - [x] In-memory storage and static charging data (works offline).
-- [ ] Open Charge Map live adapter, SQLite persistence.
+- [x] SQLite persistence for vehicle, hazards and flags (`SQLITE_DIR`, WAL, k3s PVCs).
+- [ ] Open Charge Map live adapter.
 - [x] WASM bindings of the domain for the browser (`crates/domain-wasm`).
 - [x] Web PWA: live tracking, Leaflet map, hazards, traffic, place search, place search, route planner with energy and
       charging stops, offline tile download for the saved route corridor, offline queue, cached

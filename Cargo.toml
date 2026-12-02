@@ -3,6 +3,7 @@ resolver = "2"
 members = [
   "crates/domain",
   "crates/adapters/storage",
+  "crates/adapters/sqlite",
   "crates/adapters/ocm",
   "crates/adapters/obd2",
   "crates/adapters/osrm",
@@ -29,6 +30,7 @@ authors = ["Pekwaab contributors"]
 [workspace.dependencies]
 pekwaab-domain = { path = "crates/domain" }
 pekwaab-storage = { path = "crates/adapters/storage" }
+pekwaab-sqlite = { path = "crates/adapters/sqlite" }
 pekwaab-ocm = { path = "crates/adapters/ocm" }
 pekwaab-routing = { path = "crates/services/routing" }
 pekwaab-search = { path = "crates/services/search" }
@@ -54,3 +56,4 @@ tower-http = { version = "0.6", features = ["cors", "trace"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "blocking"] }
+rusqlite = { version = "0.43", default-features = false, features = ["bundled"] }

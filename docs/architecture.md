@@ -17,8 +17,9 @@ the `bbox` parser and the `{"error":"message"}` envelope. It depends on the doma
 
 ## Multi-service backend
 
-Version 0.0.1 runs five services. Only the gateway is public; the four bounded-context services are
-internal HTTP services with their own `State` and their own in-memory adapters.
+Version 0.0.1 runs seven internal services plus the public gateway. Only the gateway is exposed;
+each bounded context is an internal HTTP service with its own `State` and its own adapters
+(in-memory by default, SQLite for the stateful ones when configured).
 
 ```
                     ┌──────────────────────────────────────────┐
@@ -35,13 +36,14 @@ internal HTTP services with their own `State` and their own in-memory adapters.
 
 | Crate | Port | Routes | Owns | Key env |
 |---|---|---|---|---|
-| `crates/services/gateway` | 8080 | `/health`, `/v1/obd2/status`, proxies | CORS, public edge | `GATEWAY_PORT`, `PORT`, `TRIPS_URL`, `CHARGING_URL`, `HAZARDS_URL`, `TRAFFIC_URL`, `GATEWAY_HEALTH_AGGREGATE` |
+| `crates/services/gateway` | 8080 | `/health`, `/v1/obd2/status`, proxies | CORS, public edge | `GATEWAY_PORT`, `PORT`, `TRIPS_URL`, `CHARGING_URL`, `HAZARDS_URL`, `TRAFFIC_URL`, `ROUTING_URL`, `SEARCH_URL`, `FLAGS_URL`, `GATEWAY_HEALTH_AGGREGATE` |
 | `crates/services/trips` | 8081 | `GET/PUT /v1/vehicle`, `POST /v1/trips/estimate` | `VehicleRepository` | `TRIPS_PORT` |
 | `crates/services/charging` | 8082 | `GET /v1/charging/stations`, `POST /v1/charging/plan` | `ChargingStationProvider` | `CHARGING_PORT`, `TRIPS_URL` |
 | `crates/services/hazards` | 8083 | `GET/POST /v1/hazards`, `POST /v1/hazards/{id}/votes` | `HazardRepository`, `Clock` | `HAZARDS_PORT` |
 | `crates/services/traffic` | 8084 | `GET /v1/traffic` | `TrafficProvider`, `Clock` | `TRAFFIC_PORT` |
 | `crates/services/routing` | 8085 | `POST /v1/route` | `RoutingProvider` | `ROUTING_PORT`, `OSRM_URL` |
 | `crates/services/search` | 8086 | `GET /v1/search` | `PlaceSearchProvider` | `SEARCH_PORT`, `NOMINATIM_URL` |
+| `crates/services/flags` | 8087 | `GET /v1/flags`, `GET/PUT /v1/admin/flags` | `FeatureFlagRepository` | `FLAGS_PORT`, `FLAGS_ADMIN_TOKEN` |
 
 Each service crate exposes `router(state) -> axum::Router` and its own `State` struct. The binary in
 `crates/app` is the only place that wires concrete adapters.
@@ -119,10 +121,54 @@ There the URLs use Docker DNS (`http://trips:8081`, …), and `GATEWAY_HEALTH_AG
 
 ### State and persistence
 
-v0.0.1 uses the in-memory adapters from `pekwaab-storage` and `pekwaab-ocm`. State is per process: in
-`compose.yaml` each service has its own store, and a restart clears it. `all` mode runs one process but
-still gives each service its own state, mirroring the split. No database, authentication or new domain
-rule is introduced by the split.
+The composition root (`crates/app`) chooses a storage adapter per stateful service. With no
+persistence variable set it keeps the in-memory repositories from `pekwaab-storage`: that is the
+default for `cargo test`, `make demo` and local runs, and a restart clears the state. In the `all`
+role every service still gets its own store, mirroring the split.
+
+Setting `SQLITE_DIR` switches the trips, hazards and flags services to `pekwaab-sqlite`:
+
+| Port | In-memory adapter | SQLite adapter | File | Table |
+|---|---|---|---|---|
+| `VehicleRepository` | `InMemoryVehicleRepository` | `SqliteVehicleRepository` | `trips.sqlite` | `vehicle` (one row, `id = 1`) |
+| `HazardRepository` | `InMemoryHazardRepository` | `SqliteHazardRepository` | `hazards.sqlite` | `hazards` |
+| `FeatureFlagRepository` | `InMemoryFeatureFlagRepository` | `SqliteFeatureFlagRepository` | `flags.sqlite` | `feature_flags` |
+
+`TRIPS_SQLITE_PATH`, `HAZARDS_SQLITE_PATH` and `FLAGS_SQLITE_PATH` override one file; otherwise the
+file is `SQLITE_DIR/<service>.sqlite`. The directory and schema are created on start, so a fresh
+`/data` PVC works without an init job.
+
+Each row stores the domain entity as a JSON `payload`. Query columns are copied out of the payload:
+`lat`, `lon`, `kind`, `idempotency_key` and `expires_at_ms` for hazards, and the primary key for
+vehicles and flags. The bbox lookup is a SQL range query on `lat`/`lon`; the idempotency and duplicate
+lookups use indexed columns and then call the domain predicate (`Hazard::is_duplicate`) for the final
+decision. Saves are `INSERT … ON CONFLICT DO UPDATE`, so re-saving an id (a confirmation, a flag edit,
+a new profile) replaces the row instead of duplicating it. `VehicleProfile::validate` and
+`FeatureFlag::validate` are called before writing, exactly as the in-memory adapter does; no rule is
+re-implemented in the adapter.
+
+Every database is opened with `PRAGMA journal_mode=WAL` and a five-second busy timeout. WAL means a
+committed transaction survives a hard kill: the next open replays the WAL, which was verified with a
+process-kill/restart check. `rusqlite::Connection` is `Send` but not `Sync`, so each repository keeps
+one connection behind a mutex.
+
+Operational model for v0.0.1:
+
+- **Single writer.** One process owns a file; do not run two replicas of a stateful service against
+  the same database. The manifests keep `replicas: 1`.
+- **ReadWriteOnce storage.** `trips-data`, `hazards-data` and `flags-data` are 1 GiB `local-path`
+  PVCs mounted at `/data`; the deployments use the `Recreate` strategy so a new pod never starts
+  before the old one releases the volume.
+- **Node pinning.** k3s `local-path` keeps the volume on the node that first provisioned it. Losing
+  that node loses the data until the volume is restored elsewhere; add node affinity if the
+  scheduler must be constrained.
+- **No backup job.** Back up the PVCs (or the three files plus their WAL) with the platform. Nothing
+  in the application snapshots or exports them.
+- **No migrations or auth.** The only schema operation is `CREATE TABLE IF NOT EXISTS`; there is no
+  schema version, migration runner or authentication layer. `flags.sqlite` therefore starts empty,
+  unlike the in-memory adapter's v0.0.1 defaults: create flags through `PUT /v1/admin/flags/{key}`.
+- **Fail fast.** If the path cannot be opened (bad mount, directory used as a file), startup exits
+  with `cannot open <path>: …` instead of silently falling back to memory.
 
 ### Contract
 
@@ -139,7 +185,7 @@ deployment detail; clients keep talking to the gateway.
 | How stops are chosen | `use_cases/plan_charging.rs` | greedy farthest-reachable |
 | How a hazard is reported/voted | `use_cases/report_hazard.rs`, `vote_hazard.rs` | dedupe + confidence |
 | What persistence must offer | `ports/*.rs` | `HazardRepository` |
-| How Postgres/OCM/HTTP do it | `adapters/*`, `services/*` | SQL, JSON, routes |
+| How SQLite/OCM/HTTP do it | `adapters/*`, `services/*` | SQL, JSON, routes |
 | How a path reaches its service | `services/gateway` | prefix proxy, CORS, health |
 | How it looks | `web/`, `android/`, `ios/` | UI only |
 

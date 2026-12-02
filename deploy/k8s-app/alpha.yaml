@@ -19,6 +19,39 @@ spec:
     scheme: https
     permanent: true
 ---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: trips-data
+  namespace: pekwaab-alpha
+spec:
+  storageClassName: local-path
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: { storage: 1Gi }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: hazards-data
+  namespace: pekwaab-alpha
+spec:
+  storageClassName: local-path
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: { storage: 1Gi }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: flags-data
+  namespace: pekwaab-alpha
+spec:
+  storageClassName: local-path
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: { storage: 1Gi }
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -26,6 +59,8 @@ metadata:
   namespace: pekwaab-alpha
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels: { app: trips }
   template:
@@ -39,12 +74,18 @@ spec:
           env:
             - { name: PEKWAAB_ROLE, value: trips }
             - { name: TRIPS_PORT, value: "8081" }
+            - { name: SQLITE_DIR, value: /data }
           ports: [{ containerPort: 8081 }]
+          volumeMounts:
+            - { name: data, mountPath: /data }
           readinessProbe:
             httpGet: { path: /health, port: 8081 }
           resources:
             requests: { cpu: 20m, memory: 32Mi }
             limits: { memory: 128Mi }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: trips-data }
 ---
 apiVersion: v1
 kind: Service
@@ -95,6 +136,8 @@ metadata:
   namespace: pekwaab-alpha
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels: { app: hazards }
   template:
@@ -108,12 +151,18 @@ spec:
           env:
             - { name: PEKWAAB_ROLE, value: hazards }
             - { name: HAZARDS_PORT, value: "8083" }
+            - { name: SQLITE_DIR, value: /data }
           ports: [{ containerPort: 8083 }]
+          volumeMounts:
+            - { name: data, mountPath: /data }
           readinessProbe:
             httpGet: { path: /health, port: 8083 }
           resources:
             requests: { cpu: 20m, memory: 32Mi }
             limits: { memory: 128Mi }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: hazards-data }
 ---
 apiVersion: v1
 kind: Service
@@ -274,6 +323,8 @@ metadata:
   namespace: pekwaab-alpha
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels: { app: flags }
   template:
@@ -287,17 +338,23 @@ spec:
           env:
             - { name: PEKWAAB_ROLE, value: flags }
             - { name: FLAGS_PORT, value: "8087" }
+            - { name: SQLITE_DIR, value: /data }
             - name: FLAGS_ADMIN_TOKEN
               valueFrom:
                 secretKeyRef:
                   name: pekwaab-admin
                   key: flags-admin-token
           ports: [{ containerPort: 8087 }]
+          volumeMounts:
+            - { name: data, mountPath: /data }
           readinessProbe:
             httpGet: { path: /health, port: 8087 }
           resources:
             requests: { cpu: 20m, memory: 32Mi }
             limits: { memory: 128Mi }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: flags-data }
 ---
 apiVersion: v1
 kind: Service

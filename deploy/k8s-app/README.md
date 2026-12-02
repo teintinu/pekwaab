@@ -85,7 +85,21 @@ kubectl -n pekwaab get pods,ingress,certificate
 cert-manager issues `pekwaab-tls` once DNS resolves and port 80 reaches Traefik. Until then the
 certificate stays `False` and HTTPS is unavailable; HTTP works.
 
-## 5. Verify
+## 5. Storage
+
+`trips`, `hazards` and `flags` persist to SQLite under `/data` (`SQLITE_DIR=/data`) on three 1 GiB
+`local-path` PVCs: `trips-data`, `hazards-data` and `flags-data`. The deployments use the `Recreate`
+strategy because each volume is `ReadWriteOnce`; a rolling update would otherwise start the new pod
+while the old one still holds the SQLite file. The alpha namespace has the same three PVCs.
+
+- Pod restarts, image updates and rescheduling keep the data; deleting a PVC deletes it.
+- `local-path` provisions the volume on one node and pins the pod there. If that node is lost the
+  data is unavailable until the volume is copied to another node.
+- No backup is configured. Back up the PVCs (or the three `.sqlite` files with their `-wal`) with
+  your usual node/PV backup tooling.
+- A fresh `flags.sqlite` is empty; recreate flags with `PUT /v1/admin/flags/{key}` (see below).
+
+## 6. Verify
 
 ```bash
 curl -s https://pekwaab.com | head

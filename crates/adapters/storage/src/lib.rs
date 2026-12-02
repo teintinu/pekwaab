@@ -112,29 +112,34 @@ pub struct InMemoryFeatureFlagRepository {
     flags: RwLock<Vec<FeatureFlag>>,
 }
 
+/// Flags every fresh installation starts with.
+pub fn default_feature_flags() -> Vec<FeatureFlag> {
+    let flag = |key: &str, description: &str, percent: u8| FeatureFlag {
+        key: key.into(),
+        description: description.into(),
+        enabled: true,
+        rollout_percent: percent,
+        allowlist: Vec::new(),
+    };
+    vec![
+        flag(
+            "route_planner",
+            "Route planning with energy and charging stops",
+            100,
+        ),
+        flag(
+            "offline_map_download",
+            "Download map areas and route corridors",
+            100,
+        ),
+        flag("beta_ui", "Experimental interface elements", 0),
+    ]
+}
+
 impl Default for InMemoryFeatureFlagRepository {
     fn default() -> Self {
-        let flag = |key: &str, description: &str, percent: u8| FeatureFlag {
-            key: key.into(),
-            description: description.into(),
-            enabled: true,
-            rollout_percent: percent,
-            allowlist: Vec::new(),
-        };
         Self {
-            flags: RwLock::new(vec![
-                flag(
-                    "route_planner",
-                    "Route planning with energy and charging stops",
-                    100,
-                ),
-                flag(
-                    "offline_map_download",
-                    "Download map areas and route corridors",
-                    100,
-                ),
-                flag("beta_ui", "Experimental interface elements", 0),
-            ]),
+            flags: RwLock::new(default_feature_flags()),
         }
     }
 }
