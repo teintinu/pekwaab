@@ -10,7 +10,7 @@ const simpleMessages = {
   // App shell, metadata and toasts.
   'app.description':
     'Energy-aware trip tracking, vehicle profiles and community road hazards.',
-  'app.tagline': 'Energy-aware driving companion',
+  'app.tagline': 'Driving companion',
   'app.pendingBadge': '{count} pending',
   'app.pendingAria': 'Hazard reports waiting to sync: {count}',
   'app.mapCredit': 'Map data © OpenStreetMap contributors.',
@@ -132,6 +132,13 @@ const simpleMessages = {
 
   // Vehicle profile.
   'vehicle.panel': 'Vehicle profile',
+  "vehicle.searchLabel": "Search vehicle model",
+  "vehicle.searchPlaceholder": "Type a make or model",
+  "vehicle.searchHint": "Select a model to pre-fill the technical fields.",
+  "vehicle.onboardingTitle": "Set up your vehicle",
+  "vehicle.onboardingLead": "Your vehicle comes first. Search the reference catalog or enter the numbers manually; the profile drives range, charging and tolls.",
+  "vehicle.switch": "Switch vehicle",
+  "vehicle.add": "Add vehicle",
   'vehicle.kindLabel': 'Vehicle kind',
   'vehicle.kind.electric': 'Electric',
   'vehicle.kind.combustion': 'Combustion',

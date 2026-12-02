@@ -5,8 +5,10 @@ import {
   getVehicle,
   isRetryableApiError,
   putVehicle,
+  searchVehicleModels,
   type VehicleKind,
   type VehicleProfile,
+  type VehicleModel,
 } from '../api';
 import { useI18n } from '../i18n/useI18n';
 import {
@@ -162,9 +164,29 @@ function isVehicleKind(value: string): value is VehicleKind {
 
 interface VehicleFormProps {
   online: boolean;
+  onSaved?: (profile: VehicleProfile, label: string) => void;
 }
 
-export function VehicleForm({ online }: VehicleFormProps) {
+function modelLabel(model: VehicleModel): string {
+  return `${model.make} ${model.model}${model.year === null ? '' : ` (${model.year})`}`;
+}
+
+function modelToNumbers(model: VehicleModel): NumericValues {
+  return {
+    battery_kwh_usable: toInput(model.battery_kwh_usable),
+    reference_consumption_wh_per_km: toInput(model.reference_consumption_wh_per_km),
+    fuel_l_per_100km: toInput(model.fuel_l_per_100km),
+    tank_liters: toInput(model.tank_liters),
+    mass_kg: toInput(model.mass_kg),
+    drag_area: toInput(model.drag_area),
+    battery_soc_percent: '',
+  };
+}
+
+export function VehicleForm({ online, onSaved }: VehicleFormProps) {
+  const [modelQuery, setModelQuery] = useState('');
+  const [models, setModels] = useState<VehicleModel[]>([]);
+  const [selectedModel, setSelectedModel] = useState<string | null>(null);
   const { t, format } = useI18n();
   const tRef = useLatest(t);
   const formatRef = useLatest(format);
@@ -273,6 +295,32 @@ export function VehicleForm({ online }: VehicleFormProps) {
     }
   };
 
+  useEffect(() => {
+    if (!online) {
+      return;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      void searchVehicleModels(modelQuery, controller.signal)
+        .then((next) => {
+          if (!controller.signal.aborted) {
+            setModels(next);
+          }
+        })
+        .catch(() => undefined);
+    }, 180);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [modelQuery, online]);
+
+  const applyModel = (model: VehicleModel) => {
+    setForm({ kind: model.kind, numbers: modelToNumbers(model) });
+    setSelectedModel(modelLabel(model));
+    setTouched({});
+  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (Object.keys(errors).length > 0) {
@@ -293,6 +341,7 @@ export function VehicleForm({ online }: VehicleFormProps) {
         tone: 'warning',
         text: t('vehicle.savedOnDevice'),
       });
+      onSaved?.(profile, selectedModel ?? t(`vehicle.kind.${profile.kind}` as SimpleKey));
       return;
     }
 
@@ -307,6 +356,10 @@ export function VehicleForm({ online }: VehicleFormProps) {
       setProfileExists(true);
       setTouched({});
       setMessage({ tone: 'success', text: t('vehicle.saved') });
+      onSaved?.(
+        saved ?? profile,
+        selectedModel ?? t(`vehicle.kind.${(saved ?? profile).kind}` as SimpleKey),
+      );
     } catch (requestError) {
       if (isRetryableApiError(requestError)) {
         saveCachedVehicleProfile(profile);
@@ -329,6 +382,47 @@ export function VehicleForm({ online }: VehicleFormProps) {
   return (
     <Panel title={t('vehicle.panel')} icon={Car}>
       <form onSubmit={handleSubmit} noValidate className="space-y-3">
+        <div className="space-y-1">
+          <label
+            htmlFor="vehicle-model-search"
+            className="text-xs font-medium text-slate-600 dark:text-slate-300"
+          >
+            {t('vehicle.searchLabel')}
+          </label>
+          <input
+            id="vehicle-model-search"
+            type="search"
+            value={modelQuery}
+            onChange={(event) => setModelQuery(event.target.value)}
+            placeholder={t('vehicle.searchPlaceholder')}
+            disabled={disabled}
+            className={FIELD_CLASS}
+          />
+          {selectedModel !== null && (
+            <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+              {selectedModel}
+            </p>
+          )}
+          {models.length > 0 && (
+            <div className="max-h-40 space-y-1 overflow-y-auto">
+              {models.slice(0, 6).map((model) => (
+                <button
+                  key={model.id}
+                  type="button"
+                  onClick={() => applyModel(model)}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-left text-[11px] text-slate-700 hover:border-emerald-600 hover:bg-emerald-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-emerald-400 dark:hover:bg-emerald-500/10"
+                >
+                  {modelLabel(model)}
+                  <span className="ml-1 text-slate-400">· {t(`vehicle.kind.${model.kind}` as SimpleKey)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <p className="text-[10px] leading-snug text-slate-500 dark:text-slate-400">
+            {t('vehicle.searchHint')}
+          </p>
+        </div>
+
         <div className="space-y-1">
           <label
             htmlFor="vehicle-kind"

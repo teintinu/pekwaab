@@ -6,17 +6,19 @@
 use std::sync::Arc;
 
 use axum::{
-    extract::State as AxumState,
+    extract::{Query, State as AxumState},
     http::StatusCode,
     response::{IntoResponse, Response},
     routing::{get, post},
     Json, Router,
 };
-use pekwaab_domain::entities::{GeoPoint, Obd2Telemetry, VehicleProfile};
+use pekwaab_domain::entities::{search_vehicle_models, GeoPoint, Obd2Telemetry, VehicleProfile};
 use pekwaab_domain::ports::VehicleRepository;
 use pekwaab_domain::use_cases::{ApplyTelemetry, EstimateEnergy};
 use pekwaab_http::{error_response, health, to_response};
 use serde::Deserialize;
+
+mod catalog;
 
 /// Collaborators of the trips HTTP adapter.
 #[derive(Clone)]
@@ -35,9 +37,21 @@ pub fn router(state: State) -> Router {
     Router::new()
         .route("/health", get(health))
         .route("/v1/vehicle", get(get_vehicle).put(put_vehicle))
+        .route("/v1/vehicle-models", get(vehicle_models))
         .route("/v1/trips/estimate", post(estimate))
         .route("/v1/obd2/telemetry", post(apply_telemetry))
         .with_state(state)
+}
+
+#[derive(Debug, Deserialize)]
+struct CatalogQuery {
+    #[serde(default)]
+    q: String,
+}
+
+async fn vehicle_models(Query(query): Query<CatalogQuery>) -> Response {
+    let models = search_vehicle_models(&catalog::models(), &query.q, 20);
+    Json(models).into_response()
 }
 
 async fn get_vehicle(AxumState(state): AxumState<State>) -> Response {

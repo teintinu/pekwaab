@@ -3,7 +3,7 @@ import type { LocaleMessages } from './en';
 const es = {
   'app.description':
     'Seguimiento de viajes con conciencia energética, perfiles de vehículo y peligros de la comunidad en la carretera.',
-  'app.tagline': 'Compañero de conducción con conciencia energética',
+  'app.tagline': 'Compañero de conducción',
   'app.pendingBadge': '{count} en cola',
   'app.pendingAria': 'Reportes de peligro pendientes de sincronizar: {count}',
   'app.mapCredit': 'Datos del mapa © colaboradores de OpenStreetMap.',
@@ -122,6 +122,13 @@ const es = {
   'tracker.fuelNote': 'Combustible {value}',
 
   'vehicle.panel': 'Perfil del vehículo',
+  "vehicle.searchLabel": "Buscar modelo de vehículo",
+  "vehicle.searchPlaceholder": "Escribe la marca o el modelo",
+  "vehicle.searchHint": "Selecciona un modelo para completar los campos técnicos.",
+  "vehicle.onboardingTitle": "Configura tu vehículo",
+  "vehicle.onboardingLead": "El vehículo es lo primero. Busca en el catálogo de referencia o introduce los datos manualmente; el perfil define autonomía, carga y peajes.",
+  "vehicle.switch": "Cambiar vehículo",
+  "vehicle.add": "Añadir vehículo",
   'vehicle.kindLabel': 'Tipo de vehículo',
   'vehicle.kind.electric': 'Eléctrico',
   'vehicle.kind.combustion': 'Combustión',

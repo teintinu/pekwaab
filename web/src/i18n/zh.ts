@@ -3,7 +3,7 @@ import type { LocaleMessages } from './en';
 const zh = {
   'app.description':
     '关注能耗的行程记录、车辆档案和社区道路危险上报。',
-  'app.tagline': '关注能耗的驾驶助手',
+  'app.tagline': '驾驶伙伴',
   'app.pendingBadge': '{count} 条待同步',
   'app.pendingAria': '等待同步的危险上报：{count} 条',
   'app.mapCredit': '地图数据 © OpenStreetMap 贡献者。',
@@ -115,6 +115,13 @@ const zh = {
   'tracker.fuelNote': '燃油 {value}',
 
   'vehicle.panel': '车辆档案',
+  "vehicle.searchLabel": "搜索车辆型号",
+  "vehicle.searchPlaceholder": "输入品牌或型号",
+  "vehicle.searchHint": "选择型号以预填技术参数。",
+  "vehicle.onboardingTitle": "设置您的车辆",
+  "vehicle.onboardingLead": "先设置车辆。可在参考目录中搜索或手动输入参数；车辆档案决定续航、充电和过路费。",
+  "vehicle.switch": "切换车辆",
+  "vehicle.add": "添加车辆",
   'vehicle.kindLabel': '车辆类型',
   'vehicle.kind.electric': '纯电动',
   'vehicle.kind.combustion': '燃油',

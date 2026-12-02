@@ -2,8 +2,8 @@ import type { LocaleMessages } from './en';
 
 const pt = {
   'app.description':
-    'Rastreamento de viagens com foco em energia, perfis de veículos e perigos de trânsito da comunidade.',
-  'app.tagline': 'Companheiro de condução com foco em energia',
+    'Rastreamento de viagens, perfis de veículos e perigos de trânsito da comunidade.',
+  'app.tagline': 'Companheiro de condução',
   'app.pendingBadge': '{count} em espera',
   'app.pendingAria': 'Relatórios de perigo a aguardar sincronização: {count}',
   'app.mapCredit': 'Dados do mapa © contribuidores do OpenStreetMap.',
@@ -121,6 +121,13 @@ const pt = {
   'tracker.fuelNote': 'Combustível {value}',
 
   'vehicle.panel': 'Perfil do veículo',
+  "vehicle.searchLabel": "Pesquisar modelo do veículo",
+  "vehicle.searchPlaceholder": "Digite a marca ou o modelo",
+  "vehicle.searchHint": "Selecione um modelo para preencher os campos técnicos.",
+  "vehicle.onboardingTitle": "Cadastre seu veículo",
+  "vehicle.onboardingLead": "O veículo vem primeiro. Pesquise no catálogo de referência ou informe os números manualmente; o perfil define autonomia, recarga e pedágios.",
+  "vehicle.switch": "Trocar veículo",
+  "vehicle.add": "Adicionar veículo",
   'vehicle.kindLabel': 'Tipo de veículo',
   'vehicle.kind.electric': 'Elétrico',
   'vehicle.kind.combustion': 'Combustão',

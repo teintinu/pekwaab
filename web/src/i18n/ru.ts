@@ -3,7 +3,7 @@ import type { LocaleMessages } from './en';
 const ru = {
   'app.description':
     'Отслеживание поездок с учётом энергии, профили автомобилей и опасности на дорогах от сообщества.',
-  'app.tagline': 'Помощник водителя с учётом энергии',
+  'app.tagline': 'Спутник вождения',
   'app.pendingBadge': '{count} в очереди',
   'app.pendingAria': 'Сигналы об опасности ждут синхронизации: {count}',
   'app.mapCredit': 'Данные карты © участники OpenStreetMap.',
@@ -128,6 +128,13 @@ const ru = {
   'tracker.fuelNote': 'Топливо {value}',
 
   'vehicle.panel': 'Профиль автомобиля',
+  "vehicle.searchLabel": "Поиск модели автомобиля",
+  "vehicle.searchPlaceholder": "Введите марку или модель",
+  "vehicle.searchHint": "Выберите модель, чтобы заполнить технические поля.",
+  "vehicle.onboardingTitle": "Настройте автомобиль",
+  "vehicle.onboardingLead": "Сначала автомобиль. Найдите модель в справочнике или введите данные вручную; профиль определяет запас хода, зарядку и платные дороги.",
+  "vehicle.switch": "Сменить автомобиль",
+  "vehicle.add": "Добавить автомобиль",
   'vehicle.kindLabel': 'Тип автомобиля',
   'vehicle.kind.electric': 'Электро',
   'vehicle.kind.combustion': 'ДВС',

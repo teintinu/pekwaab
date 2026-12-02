@@ -33,6 +33,25 @@ try {
       geolocation: { latitude: route.from.lat, longitude: route.from.lon },
       viewport: { width: 1280, height: 900 },
     });
+    await context.addInitScript(() => {
+      const profile = {
+        kind: 'combustion',
+        battery_kwh_usable: null,
+        reference_consumption_wh_per_km: null,
+        fuel_l_per_100km: 7,
+        tank_liters: 50,
+        mass_kg: 1500,
+        drag_area: 0.68,
+        battery_soc_percent: null,
+      };
+      localStorage.setItem(
+        'pekwaab.garage.v1',
+        JSON.stringify({
+          activeId: 'bench',
+          vehicles: [{ id: 'bench', label: 'Bench vehicle', kind: 'combustion', profile }],
+        }),
+      );
+    });
     const page = await context.newPage();
     const captured = { route: null, upcoming: null, hazards: null, traffic: null };
     page.on('response', async (response) => {

@@ -3,7 +3,7 @@ import type { LocaleMessages } from './en';
 const nl = {
   'app.description':
     'Energiebewust ritten bijhouden, voertuigprofielen en gevaren op de weg van de community.',
-  'app.tagline': 'Energiebewuste rijhulp',
+  'app.tagline': 'Rijmaatje',
   'app.pendingBadge': '{count} in wachtrij',
   'app.pendingAria': 'Gevarenmeldingen wachten op synchronisatie: {count}',
   'app.mapCredit': 'Kaartgegevens © OpenStreetMap-bijdragers.',
@@ -127,6 +127,13 @@ const nl = {
   'tracker.fuelNote': 'Brandstof {value}',
 
   'vehicle.panel': 'Voertuigprofiel',
+  "vehicle.searchLabel": "Voertuigmodel zoeken",
+  "vehicle.searchPlaceholder": "Typ een merk of model",
+  "vehicle.searchHint": "Kies een model om de technische velden vooraf in te vullen.",
+  "vehicle.onboardingTitle": "Stel je voertuig in",
+  "vehicle.onboardingLead": "Het voertuig komt eerst. Zoek in de referentiecatalogus of vul de waarden handmatig in; het profiel bepaalt bereik, laden en tol.",
+  "vehicle.switch": "Voertuig wisselen",
+  "vehicle.add": "Voertuig toevoegen",
   'vehicle.kindLabel': 'Soort voertuig',
   'vehicle.kind.electric': 'Elektrisch',
   'vehicle.kind.combustion': 'Verbranding',

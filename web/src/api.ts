@@ -128,6 +128,29 @@ export interface VehicleProfile {
   battery_soc_percent: number | null;
 }
 
+export interface VehicleModel {
+  id: string;
+  make: string;
+  model: string;
+  year: number | null;
+  kind: VehicleKind;
+  battery_kwh_usable: number | null;
+  reference_consumption_wh_per_km: number | null;
+  fuel_l_per_100km: number | null;
+  tank_liters: number | null;
+  mass_kg: number;
+  drag_area: number;
+  source: string | null;
+}
+
+export async function searchVehicleModels(
+  query: string,
+  signal?: AbortSignal,
+): Promise<VehicleModel[]> {
+  const params = new URLSearchParams({ q: query });
+  return requestJson<VehicleModel[]>(`/v1/vehicle-models?${params}`, {}, signal);
+}
+
 export async function getVehicle(signal?: AbortSignal): Promise<VehicleProfile | null> {
   try {
     return await requestJson<VehicleProfile>('/v1/vehicle', {}, signal);

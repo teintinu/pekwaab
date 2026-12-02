@@ -3,7 +3,7 @@ import type { LocaleMessages } from './en';
 const de = {
   'app.description':
     'Energiebewusstes Fahrten-Tracking, Fahrzeugprofile und Gefahrenmeldungen der Community.',
-  'app.tagline': 'Energiebewusster Fahrbegleiter',
+  'app.tagline': 'Fahrbegleiter',
   'app.pendingBadge': '{count} ausstehend',
   'app.pendingAria': 'Gefahrenmeldungen warten auf Synchronisierung: {count}',
   'app.mapCredit': 'Kartendaten © OpenStreetMap-Mitwirkende.',
@@ -131,6 +131,13 @@ const de = {
   'tracker.fuelNote': 'Kraftstoff {value}',
 
   'vehicle.panel': 'Fahrzeugprofil',
+  "vehicle.searchLabel": "Fahrzeugmodell suchen",
+  "vehicle.searchPlaceholder": "Marke oder Modell eingeben",
+  "vehicle.searchHint": "Wähle ein Modell, um die technischen Felder vorzufüllen.",
+  "vehicle.onboardingTitle": "Fahrzeug einrichten",
+  "vehicle.onboardingLead": "Das Fahrzeug kommt zuerst. Suche im Referenzkatalog oder gib die Werte manuell ein; das Profil bestimmt Reichweite, Laden und Maut.",
+  "vehicle.switch": "Fahrzeug wechseln",
+  "vehicle.add": "Fahrzeug hinzufügen",
   'vehicle.kindLabel': 'Fahrzeugtyp',
   'vehicle.kind.electric': 'Elektrisch',
   'vehicle.kind.combustion': 'Verbrenner',

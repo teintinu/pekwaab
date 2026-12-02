@@ -3,7 +3,7 @@ import type { LocaleMessages } from './en';
 const fr = {
   'app.description':
     'Suivi de trajet économe en énergie, profils de véhicule et dangers routiers signalés par la communauté.',
-  'app.tagline': 'Compagnon de conduite économe en énergie',
+  'app.tagline': 'Compagnon de conduite',
   'app.pendingBadge': '{count} en attente',
   'app.pendingAria': 'Signalements de danger en attente de synchronisation : {count}',
   'app.mapCredit': 'Données cartographiques © contributeurs OpenStreetMap.',
@@ -125,6 +125,13 @@ const fr = {
   'tracker.fuelNote': 'Carburant {value}',
 
   'vehicle.panel': 'Profil du véhicule',
+  "vehicle.searchLabel": "Rechercher un modèle",
+  "vehicle.searchPlaceholder": "Saisissez la marque ou le modèle",
+  "vehicle.searchHint": "Choisissez un modèle pour préremplir les données techniques.",
+  "vehicle.onboardingTitle": "Configurez votre véhicule",
+  'vehicle.onboardingLead': "Le véhicule passe avant tout. Cherchez dans le catalogue de référence ou saisissez les valeurs ; le profil détermine l'autonomie, la recharge et les péages.",
+  "vehicle.switch": "Changer de véhicule",
+  "vehicle.add": "Ajouter un véhicule",
   'vehicle.kindLabel': 'Type de véhicule',
   'vehicle.kind.electric': 'Électrique',
   'vehicle.kind.combustion': 'Thermique',

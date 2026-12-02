@@ -28,6 +28,8 @@ import { SearchPanel } from './components/SearchPanel';
 import { Toast, type ToastTone } from './components/Toast';
 import { TrackerPanel } from './components/TrackerPanel';
 import { VehicleForm } from './components/VehicleForm';
+import { VehicleSwitcher } from './components/VehicleSwitcher';
+import { activeVehicle, loadGarage, upsertVehicle, type Garage } from './garage';
 import {
   pathDistanceMeters,
   pointsBbox,
@@ -118,6 +120,8 @@ export default function App() {
   const [plannedRoute, setPlannedRoute] = useState<Route | null>(null);
   const [cacheEpoch, setCacheEpoch] = useState(0);
   const [toast, setToast] = useState<ToastState | null>(null);
+  const [garage, setGarage] = useState<Garage>(() => loadGarage());
+  const [vehicleSetup, setVehicleSetup] = useState(false);
   const toastTimerRef = useRef<number | null>(null);
 
   const showToast = useCallback((message: string, tone: ToastTone = 'success') => {
@@ -282,6 +286,38 @@ export default function App() {
         ? t('hazards.cachedAt', { time: format.clockTime(hazardsUpdatedAt) })
         : t('hazards.updatedAt', { time: format.clockTime(hazardsUpdatedAt) });
 
+  const activeGarageVehicle = activeVehicle(garage);
+  if (activeGarageVehicle === null || vehicleSetup) {
+    return (
+      <div className="min-h-dvh bg-slate-100 px-4 py-8 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+        <div className="mx-auto max-w-xl space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <img src="/icon.svg" alt="" width={44} height={44} className="size-11 rounded-2xl" />
+            <LanguageSelector />
+          </div>
+          <h1 className="text-2xl font-semibold tracking-tight">{t('vehicle.onboardingTitle')}</h1>
+          <p className="text-sm text-slate-600 dark:text-slate-300">{t('vehicle.onboardingLead')}</p>
+          <VehicleForm
+            online={online}
+            onSaved={(profile, label) => {
+              setGarage((current) => upsertVehicle(current, profile, label));
+              setVehicleSetup(false);
+            }}
+          />
+          {activeGarageVehicle !== null && (
+            <button
+              type="button"
+              onClick={() => setVehicleSetup(false)}
+              className="text-xs font-medium text-slate-500 underline-offset-2 hover:underline dark:text-slate-400"
+            >
+              {t('common.cancel')}
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-dvh flex-col bg-slate-100 text-slate-900 md:h-dvh md:flex-row md:overflow-hidden dark:bg-slate-950 dark:text-slate-100">
       <aside className="order-2 w-full shrink-0 border-t border-slate-200 bg-slate-50 px-4 py-5 md:order-1 md:h-full md:w-[360px] md:overflow-y-auto md:border-t-0 md:border-r lg:w-[400px] dark:border-slate-800 dark:bg-slate-900/70">
@@ -313,7 +349,15 @@ export default function App() {
               {t('app.tagline')}
             </p>
           </div>
-          <LanguageSelector />
+          <div className="flex items-center gap-2">
+            <VehicleSwitcher
+              garage={garage}
+              online={online}
+              onChange={setGarage}
+              onAdd={() => setVehicleSetup(true)}
+            />
+            <LanguageSelector />
+          </div>
         </header>
 
         <div className="space-y-4">
@@ -359,7 +403,12 @@ export default function App() {
               setFocus({ lat: bookmark.lat, lon: bookmark.lon, label: bookmark.name })
             }
           />
-          <VehicleForm online={online} />
+          <VehicleForm
+            online={online}
+            onSaved={(profile, label) =>
+              setGarage((current) => upsertVehicle(current, profile, label))
+            }
+          />
           <OfflinePanel
             online={online}
             bbox={bbox}
