@@ -247,6 +247,8 @@ async fn run_all() -> Result<(), Box<dyn std::error::Error>> {
             pekwaab_search::router(search_state()),
         )
         .await?,
+        bind_server("flags", flags_port, pekwaab_flags::router(flags_state()?)).await?,
+        bind_server("kv", kv_port, pekwaab_kv::router(kv_state()?)).await?,
         bind_server("gateway", gateway_port, pekwaab_gateway::router(gateway)).await?,
     ];
     run_servers(servers).await?;
