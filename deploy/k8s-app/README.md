@@ -56,6 +56,8 @@ instead of at the registrar.
 ## 4. Apply
 
 ```bash
+kubectl -n pekwaab create secret generic pekwaab-admin \
+  --from-literal=flags-admin-token="$(openssl rand -hex 24)"
 kubectl apply -f deploy/k8s-app/app.yaml
 kubectl -n pekwaab rollout status deploy/gateway --timeout=120s
 kubectl -n pekwaab get pods,ingress,certificate
@@ -82,6 +84,8 @@ image (built from every push to `main` by the backend workflow) and the `alpha.*
 - static assets live in `/srv/pekwaab-alpha/{web,site}` on the control plane
 
 ```bash
+kubectl -n pekwaab-alpha create secret generic pekwaab-admin \
+  --from-literal=flags-admin-token="$(openssl rand -hex 24)"
 kubectl apply -f deploy/k8s-app/alpha.yaml
 ```
 
