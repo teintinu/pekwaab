@@ -78,7 +78,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       manifest: buildManifest('en'),
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,wasm,webmanifest}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         runtimeCaching: [

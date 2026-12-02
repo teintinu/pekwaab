@@ -211,6 +211,37 @@ const de = {
   'offline.routeTooShort':
     'Plane eine Route, bevor du ihre Karte herunterlädst.',
   'offline.downloadCancelled': 'Download abgebrochen.',
+  // Offline library: downloads kept on the device and their removal.
+  'offline.library.panel': 'Offline-Bibliothek',
+  'offline.library.description': 'Auf diesem Gerät gespeicherte Downloads.',
+  'offline.library.total': 'Insgesamt auf dem Gerät: {size}',
+  'offline.library.empty': 'Noch nichts heruntergeladen.',
+  'offline.library.emptyHint':
+    'Lade den sichtbaren Kartenbereich oder die Karte einer gespeicherten Strecke herunter; sie erscheint dann hier.',
+  'offline.library.listAria': 'Offline-Inhalte auf diesem Gerät',
+  'offline.library.kind.mapArea': 'Kartenbereich',
+  'offline.library.kind.route': 'Strecke',
+  'offline.library.kind.hazards': 'Gefahren',
+  'offline.library.kind.traffic': 'Verkehr',
+  'offline.library.kind.other': 'Sonstiges',
+  'offline.library.tiles': '{count} Kacheln',
+  'offline.library.lastUsed': 'Zuletzt verwendet {relative} · {absolute}',
+  'offline.library.delete': 'Löschen',
+  'offline.library.deleteAria': '{label} aus der Offline-Bibliothek löschen',
+  'offline.library.deleteTitle': '{label} löschen?',
+  'offline.library.deleteIntro': 'Diese Elemente werden von diesem Gerät entfernt:',
+  'offline.library.deleteTotal': 'Insgesamt freigegeben: {size}',
+  'offline.library.deleteRoutes': 'Davon abhängige Strecken werden ebenfalls entfernt:',
+  'offline.library.deleteWarnings': 'Hinweise',
+  'offline.library.deleteConfirm': 'Löschen',
+  'offline.library.deleting': 'Wird gelöscht…',
+  'offline.library.closeAria': 'Löschbestätigung schließen',
+  'offline.library.planFailed':
+    'Es konnte nicht ermittelt werden, was entfernt würde. Versuche es erneut.',
+  'offline.library.deleted': 'Von diesem Gerät entfernt · {size} freigegeben',
+  'offline.library.mapNear': 'Karte bei {coordinates}',
+  'offline.library.routeTo': 'Route nach {destination}',
+  'offline.library.routeCorridor': 'Karte entlang der Route nach {destination}',
   'offlineQueue.unavailable':
     'IndexedDB ist in diesem Browser nicht verfügbar.',
   'offlineQueue.openFailed':

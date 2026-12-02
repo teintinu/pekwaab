@@ -1,5 +1,7 @@
 import type { Hazard } from '../api';
+import { parseBbox } from '../geo';
 import { isHazardKind } from '../hazards';
+import { jsonByteSize, registerAreaCache, syncCachedAreaAssets } from './assets';
 
 const STORAGE_KEY = 'pekwaab.hazard-cache.v1';
 const MAX_AREAS = 8;
@@ -79,7 +81,13 @@ export function cacheHazards(bbox: string, hazards: Hazard[]): number {
   const file = readFile();
   const areas = file.areas.filter((area) => area.bbox !== bbox);
   areas.unshift({ bbox, hazards, updatedAt });
-  writeFile({ areas: areas.slice(0, MAX_AREAS) });
+  const kept = areas.slice(0, MAX_AREAS);
+  writeFile({ areas: kept });
+  const parsed = parseBbox(bbox);
+  if (parsed !== null) {
+    registerAreaCache('hazards', parsed, jsonByteSize(hazards));
+  }
+  syncCachedAreaAssets('hazards', kept.map((area) => area.bbox));
   return updatedAt;
 }
 
@@ -95,6 +103,15 @@ export function readCachedHazards(bbox: string): CachedHazardArea | null {
   );
 }
 
+
+/** Removes the cached hazards of one area, used when its library asset is deleted. */
+export function removeCachedHazards(bbox: string): void {
+  const file = readFile();
+  const areas = file.areas.filter((area) => area.bbox !== bbox);
+  if (areas.length !== file.areas.length) {
+    writeFile({ areas });
+  }
+}
 
 export function clearHazardCache(): void {
   try {

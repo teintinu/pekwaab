@@ -54,6 +54,50 @@ export function formatBbox(bbox: Bbox): string {
     .join(',');
 }
 
+/** Reads a bbox produced by `formatBbox`; null when the text is not a bbox key. */
+export function parseBbox(key: string): Bbox | null {
+  const parts = key.split(',');
+  if (parts.length !== 4) {
+    return null;
+  }
+  const numbers = parts.map(Number);
+  if (!numbers.every((value) => Number.isFinite(value))) {
+    return null;
+  }
+  const [minLon, minLat, maxLon, maxLat] = numbers;
+  return { minLon, minLat, maxLon, maxLat };
+}
+
+export function isBbox(value: unknown): value is Bbox {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const box = value as Record<string, unknown>;
+  return [box.minLon, box.minLat, box.maxLon, box.maxLat].every(
+    (value) => typeof value === 'number' && Number.isFinite(value),
+  );
+}
+
+export function bboxCenter(bbox: Bbox): LatLon {
+  return {
+    lat: (bbox.minLat + bbox.maxLat) / 2,
+    lon: (bbox.minLon + bbox.maxLon) / 2,
+  };
+}
+
+/**
+ * True when `inner` is fully inside `outer`. The small epsilon absorbs float round-trips through
+ * JSON, so an area downloaded from a domain coverage bbox still matches that exact bbox.
+ */
+export function bboxContains(outer: Bbox, inner: Bbox, epsilon = 1e-9): boolean {
+  return (
+    inner.minLat >= outer.minLat - epsilon &&
+    inner.maxLat <= outer.maxLat + epsilon &&
+    inner.minLon >= outer.minLon - epsilon &&
+    inner.maxLon <= outer.maxLon + epsilon
+  );
+}
+
 export function pointsBbox(points: readonly LatLon[]): Bbox | null {
   if (points.length === 0) {
     return null;

@@ -23,6 +23,8 @@ export interface Formatters {
   dateTime(timestampMs: number): string;
   megabytes(bytes: number): string;
   gigabytes(bytes: number): string;
+  /** Adaptive byte size: B, kB, MB or GB with locale-aware units. */
+  fileSize(bytes: number): string;
 }
 
 type TranslateUnit = (key: SimpleKey) => string;
@@ -93,6 +95,18 @@ export function createFormatters(language: Language, t: TranslateUnit): Formatte
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   });
+  const byte = new Intl.NumberFormat(language, {
+    style: 'unit',
+    unit: 'byte',
+    unitDisplay: 'short',
+    maximumFractionDigits: 0,
+  });
+  const kilobyte = new Intl.NumberFormat(language, {
+    style: 'unit',
+    unit: 'kilobyte',
+    unitDisplay: 'short',
+    maximumFractionDigits: 1,
+  });
   const relative = new Intl.RelativeTimeFormat(language, {
     numeric: 'auto',
     style: 'short',
@@ -153,5 +167,20 @@ export function createFormatters(language: Language, t: TranslateUnit): Formatte
       isUsable(bytes) ? megabyte.format(bytes / (1_024 * 1_024)) : EM_DASH,
     gigabytes: (bytes) =>
       isUsable(bytes) ? gigabyte.format(bytes / (1_024 * 1_024 * 1_024)) : EM_DASH,
+    fileSize(bytes) {
+      if (!isUsable(bytes)) {
+        return EM_DASH;
+      }
+      if (bytes < 1_024) {
+        return byte.format(Math.round(bytes));
+      }
+      if (bytes < 1_024 * 1_024) {
+        return kilobyte.format(bytes / 1_024);
+      }
+      if (bytes < 1_024 * 1_024 * 1_024) {
+        return megabyte.format(bytes / (1_024 * 1_024));
+      }
+      return gigabyte.format(bytes / (1_024 * 1_024 * 1_024));
+    },
   };
 }

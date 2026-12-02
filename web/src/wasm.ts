@@ -8,6 +8,7 @@ import init, {
   estimate_energy,
   max_upload_attempts,
   offline_coverage,
+  plan_offline_removal,
   version,
 } from './wasm/pekwaab_domain.js';
 import wasmUrl from './wasm/pekwaab_domain_bg.wasm?url';
@@ -26,6 +27,43 @@ export interface Coverage {
   maxLat: number;
   maxLon: number;
   corridorKm: number;
+}
+
+/** `OfflineAssetKind` in the Rust domain, serialized as snake_case. */
+export type OfflineAssetKind = 'map_area' | 'route' | 'hazards' | 'traffic' | 'other';
+
+/** One downloaded item as the Rust removal planner expects it. */
+export interface OfflineAsset {
+  id: string;
+  kind: OfflineAssetKind;
+  label: string;
+  size_bytes: number;
+  last_used_at_ms: number;
+  dependencies: string[];
+}
+
+/** Result of `plan_offline_removal`: dependents first, the target last. */
+export interface RemovalPlan {
+  target_id: string;
+  remove_ids: string[];
+  total_bytes: number;
+  affected_routes: string[];
+  warnings: string[];
+}
+
+export const OFFLINE_ASSET_KINDS: readonly OfflineAssetKind[] = [
+  'map_area',
+  'route',
+  'hazards',
+  'traffic',
+  'other',
+];
+
+export function isOfflineAssetKind(value: unknown): value is OfflineAssetKind {
+  return (
+    typeof value === 'string' &&
+    (OFFLINE_ASSET_KINDS as readonly string[]).includes(value)
+  );
 }
 
 interface DomainVehicle {
@@ -86,6 +124,27 @@ export async function coverageForRoute(
 export async function retryLimit(): Promise<number> {
   await ensureReady();
   return max_upload_attempts();
+}
+
+/**
+ * Plans deleting one offline asset plus every asset that transitively depends on it. The Rust
+ * domain owns the dependency walk and the byte total; the registry only supplies the assets.
+ */
+export async function planOfflineRemoval(
+  assets: readonly OfflineAsset[],
+  targetId: string,
+): Promise<RemovalPlan> {
+  await ensureReady();
+  const payload: OfflineAsset[] = assets.map((asset) => ({
+    id: asset.id,
+    kind: asset.kind,
+    label: asset.label,
+    size_bytes: asset.size_bytes,
+    last_used_at_ms: asset.last_used_at_ms,
+    dependencies: [...asset.dependencies],
+  }));
+  const raw = plan_offline_removal(JSON.stringify(payload), targetId);
+  return JSON.parse(raw) as RemovalPlan;
 }
 
 export function domainVersion(): string {

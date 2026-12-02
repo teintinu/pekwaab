@@ -34,6 +34,12 @@ import {
   type RoutePlan,
   type RouteSource,
 } from '../offline/routeCache';
+import {
+  registerRoutePlan,
+  removeRouteAssets,
+  touchRouteUsage,
+} from '../offline/assets';
+import { routeDestinationLabel, routeLabel } from '../offline/assetLabels';
 import { preloadRoute } from '../offline/preload';
 import { loadCachedVehicleProfile } from '../offline/vehicleCache';
 import {
@@ -280,7 +286,13 @@ export function RoutePlannerPanel({
     setOrigin({ lat: first.lat.toFixed(6), lon: first.lon.toFixed(6) });
     setDestination({ lat: last.lat.toFixed(6), lon: last.lon.toFixed(6) });
     onRouteChange(cached.route);
-  }, [onRouteChange]);
+    touchRouteUsage();
+    // Backfills plans saved before the library existed.
+    void registerRoutePlan(cached, {
+      label: routeLabel(cached, format, t),
+      destinationLabel: routeDestinationLabel(cached, format),
+    }).catch(() => undefined);
+  }, [format, onRouteChange, t]);
 
   useEffect(() => {
     if (!tracking || latest === null) {
@@ -302,6 +314,7 @@ export function RoutePlannerPanel({
     setResult(cached);
     setSource('cached');
     onRouteChange(cached.route);
+    touchRouteUsage();
   }, [online, onRouteChange]);
 
   useEffect(() => {
@@ -465,6 +478,14 @@ export function RoutePlannerPanel({
       setSource('live');
       onRouteChange(route);
 
+      // Keep the offline library in sync with the saved plan; registration is best-effort.
+      void registerRoutePlan(saved, {
+        label: routeLabel(saved, format, t),
+        destinationLabel: routeDestinationLabel(saved, format),
+      })
+        .then(() => touchRouteUsage())
+        .catch(() => undefined);
+
       // Cache hazards and traffic around the planned route for offline use; best-effort.
       void preloadRoute(
         route.geometry.map((point) => ({
@@ -508,6 +529,7 @@ export function RoutePlannerPanel({
     abortRef.current?.abort();
     abortRef.current = null;
     clearCachedRoute();
+    removeRouteAssets();
     setResult(null);
     setSource(null);
     setRouteError(null);

@@ -4,11 +4,14 @@ import { errorMessage } from '../api';
 import type { Bbox } from '../geo';
 import type { HazardDataSource } from '../hooks/useHazards';
 import { useI18n } from '../i18n/useI18n';
+import { registerAreaDownload } from '../offline/assets';
+import { mapAreaLabel, routeCorridorLabel } from '../offline/assetLabels';
 import { MAX_UPLOAD_ATTEMPTS } from '../offline/hazardQueue';
 import {
   downloadAreaTiles,
   downloadRouteTiles,
   tileCountForBbox,
+  TILE_ZOOMS,
   type TileProgress,
 } from '../offline/offlineTiles';
 import { readCachedRoute } from '../offline/routeCache';
@@ -83,6 +86,13 @@ export function OfflinePanel({
       const result = await downloadAreaTiles(bbox, setAreaTiles);
       setAreaTiles(result);
       setAreaStatus('done');
+      registerAreaDownload({
+        bbox,
+        zooms: TILE_ZOOMS,
+        tileCount: result.total,
+        bytes: result.bytes,
+        label: mapAreaLabel(bbox, format, t),
+      });
     } catch (error) {
       setAreaStatus('error');
       setAreaError(errorMessage(error, t));
@@ -103,6 +113,13 @@ export function OfflinePanel({
       const result = await downloadRouteTiles(plan.route.geometry, setTiles);
       setTiles(result);
       setTilesStatus('done');
+      registerAreaDownload({
+        bbox: result.bbox,
+        zooms: TILE_ZOOMS,
+        tileCount: result.total,
+        bytes: result.bytes,
+        label: routeCorridorLabel(plan, format, t),
+      });
     } catch (error) {
       setTilesStatus('error');
       setTilesError(errorMessage(error, t));

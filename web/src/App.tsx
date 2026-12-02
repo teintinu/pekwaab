@@ -19,6 +19,7 @@ import { ConnectionBadge } from './components/ConnectionBadge';
 import { HazardReportPanel } from './components/HazardReportPanel';
 import { LanguageSelector } from './components/LanguageSelector';
 import { MapCanvas } from './components/MapCanvas';
+import { OfflineLibraryPanel } from './components/OfflineLibraryPanel';
 import { OfflinePanel } from './components/OfflinePanel';
 import { RoutePlannerPanel } from './components/RoutePlannerPanel';
 import { SearchPanel } from './components/SearchPanel';
@@ -292,6 +293,10 @@ export default function App() {
             hazardsUpdatedAt={hazardsUpdatedAt}
             onSyncNow={syncNow}
             onClearCachedData={handleClearCachedData}
+          />
+          <OfflineLibraryPanel
+            onNotify={showToast}
+            onRouteRemoved={() => setCacheEpoch((current) => current + 1)}
           />
         </div>
 

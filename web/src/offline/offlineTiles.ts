@@ -9,7 +9,9 @@ const TEMPLATE =
   import.meta.env.VITE_TILE_URL ?? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TILE_URL = (z: number, x: number, y: number) =>
   TEMPLATE.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y));
-const ZOOMS = [15, 14, 13, 12, 11];
+
+/** Zooms downloaded for an area, highest first because they matter most while driving. */
+export const TILE_ZOOMS: readonly number[] = [15, 14, 13, 12, 11];
 const MAX_TILES = 2_000;
 const CONCURRENCY = 4;
 
@@ -17,6 +19,11 @@ export interface TileProgress {
   done: number;
   total: number;
   bytes: number;
+}
+
+export interface RouteTileProgress extends TileProgress {
+  /** Corridor bbox returned by the domain coverage rule, stored for later tile deletion. */
+  bbox: Bbox;
 }
 
 function lonToTileX(lon: number, zoom: number): number {
@@ -33,7 +40,7 @@ function latToTileY(lat: number, zoom: number): number {
 /** Number of tiles a bbox needs at every download zoom, before the cap is applied. */
 export function tileCountForBbox(bbox: Bbox): number {
   let total = 0;
-  for (const zoom of ZOOMS) {
+  for (const zoom of TILE_ZOOMS) {
     const minX = lonToTileX(bbox.minLon, zoom);
     const maxX = lonToTileX(bbox.maxLon, zoom);
     const minY = latToTileY(bbox.maxLat, zoom);
@@ -43,10 +50,16 @@ export function tileCountForBbox(bbox: Bbox): number {
   return total;
 }
 
-function collectKeys(bbox: Bbox): string[] {
+/**
+ * URLs a bbox covers at the given zooms. The download path and offline deletion both use this
+ * helper, so a stored bbox regenerates exactly the cache keys that were written.
+ */
+export function tileUrlsForBbox(
+  bbox: Bbox,
+  zooms: readonly number[] = TILE_ZOOMS,
+): string[] {
   const keys: string[] = [];
-  // Higher zooms first: they are the ones needed while driving.
-  for (const zoom of ZOOMS) {
+  for (const zoom of zooms) {
     const minX = lonToTileX(bbox.minLon, zoom);
     const maxX = lonToTileX(bbox.maxLon, zoom);
     const minY = latToTileY(bbox.maxLat, zoom);
@@ -78,7 +91,7 @@ export async function downloadAreaTiles(
     throw new UiError('offline.cacheUnsupported');
   }
   const cache = await caches.open(TILE_CACHE_NAME);
-  const keys = collectKeys(bbox);
+  const keys = tileUrlsForBbox(bbox);
   if (keys.length === 0) {
     throw new UiError('offline.areaTooLarge');
   }
@@ -133,21 +146,51 @@ export async function downloadRouteTiles(
   geometry: readonly TripPoint[],
   onProgress: (progress: TileProgress) => void,
   signal?: AbortSignal,
-): Promise<TileProgress> {
+): Promise<RouteTileProgress> {
   if (geometry.length < 2) {
     throw new UiError('offline.routeTooShort');
   }
   const coverage = await coverageForRoute(geometry);
-  return downloadAreaTiles(
-    {
-      minLat: coverage.minLat,
-      minLon: coverage.minLon,
-      maxLat: coverage.maxLat,
-      maxLon: coverage.maxLon,
-    },
-    onProgress,
-    signal,
-  );
+  const bbox: Bbox = {
+    minLat: coverage.minLat,
+    minLon: coverage.minLon,
+    maxLat: coverage.maxLat,
+    maxLon: coverage.maxLon,
+  };
+  const progress = await downloadAreaTiles(bbox, onProgress, signal);
+  return { ...progress, bbox };
+}
+
+/**
+ * Deletes the cached tiles of removed areas. URLs still needed by a surviving map area are kept,
+ * so two areas that share tiles do not break each other. Returns the number of cache entries
+ * deleted.
+ */
+export async function deleteCachedAreaTiles(
+  areas: readonly { bbox: Bbox; zooms: readonly number[] }[],
+  keepUrls: ReadonlySet<string> = new Set(),
+): Promise<number> {
+  if (typeof caches === 'undefined') {
+    return 0;
+  }
+  const cache = await caches.open(TILE_CACHE_NAME);
+  const urls = new Set<string>();
+  for (const area of areas) {
+    for (const url of tileUrlsForBbox(area.bbox, area.zooms)) {
+      if (!keepUrls.has(url)) {
+        urls.add(url);
+      }
+    }
+  }
+  const pending = [...urls];
+  let deleted = 0;
+  for (let index = 0; index < pending.length; index += 32) {
+    const results = await Promise.all(
+      pending.slice(index, index + 32).map((url) => cache.delete(url)),
+    );
+    deleted += results.filter(Boolean).length;
+  }
+  return deleted;
 }
 
 /** Removes every cached map tile. */
