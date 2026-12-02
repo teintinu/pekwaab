@@ -86,4 +86,11 @@ api -X POST "$BASE/v1/obd2/telemetry" -H 'content-type: application/json' \
   -d '{"soc_percent":61.5}' >"$BODY"
 python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["soc_percent"]==61.5, d; print("  ok SoC 61.5%")' "$BODY"
 
+echo "→ personal key-value store"
+api -X PUT "$BASE/v1/kv/settings/theme" -H 'content-type: application/json' \
+  -H 'x-owner-id: smoke-device-01' -d '{"value":"dark"}' >"$BODY"
+python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["value"]=="dark", d; print("  ok stored")' "$BODY"
+api "$BASE/v1/kv" -H 'x-owner-id: smoke-device-01' >"$BODY"
+python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["keys"]==1, d; print("  ok usage", d["total_bytes"], "bytes")' "$BODY"
+
 echo "SMOKE OK"
