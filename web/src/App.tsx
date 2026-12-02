@@ -24,6 +24,7 @@ import { OfflineLibraryPanel } from './components/OfflineLibraryPanel';
 import { OfflinePanel } from './components/OfflinePanel';
 import { HazardAlertBanner } from './components/HazardAlertBanner';
 import { RoutePlannerPanel } from './components/RoutePlannerPanel';
+import { BookmarksPanel } from './components/BookmarksPanel';
 import { SearchPanel } from './components/SearchPanel';
 import { Toast, type ToastTone } from './components/Toast';
 import { TrackerPanel } from './components/TrackerPanel';
@@ -41,6 +42,7 @@ import { useHazardQueue } from './hooks/useHazardQueue';
 import { useFeatureFlags } from './hooks/useFeatureFlags';
 import { useHazardAlerts } from './hooks/useHazardAlerts';
 import type { Hazard } from './api';
+import { useBookmarks } from './hooks/useBookmarks';
 import { useHazards } from './hooks/useHazards';
 import { usePeerSwarm } from './hooks/usePeerSwarm';
 import type { SwarmMessage } from './swarm/PeerSwarm';
@@ -99,6 +101,7 @@ export default function App() {
         : [...current, candidate as Hazard].slice(-50),
     );
   }, []);
+  const bookmarks = useBookmarks(online);
   const swarm = usePeerSwarm(
     tracker.latest,
     tracker.tracking,
@@ -334,6 +337,24 @@ export default function App() {
             latest={tracker.latest}
             cacheEpoch={cacheEpoch}
             onRouteChange={handleRouteChange}
+          />
+          <BookmarksPanel
+            bookmarks={bookmarks.bookmarks}
+            latest={tracker.latest}
+            syncError={bookmarks.syncError}
+            onSave={(point) => {
+              const name = `${t('bookmarks.defaultName')} ${new Date().toLocaleDateString()}`;
+              void bookmarks.add(point, name).then((saved) => {
+                showToast(
+                  saved ? t('bookmarks.saved', { name }) : t('bookmarks.needFix'),
+                  saved ? 'success' : 'error',
+                );
+              });
+            }}
+            onRemove={(id) => void bookmarks.remove(id)}
+            onFocus={(bookmark) =>
+              setFocus({ lat: bookmark.lat, lon: bookmark.lon, label: bookmark.name })
+            }
           />
           <VehicleForm online={online} />
           <OfflinePanel

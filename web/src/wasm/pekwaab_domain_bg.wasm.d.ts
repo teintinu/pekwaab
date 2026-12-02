@@ -6,6 +6,7 @@ export const evaluate_hazard_alerts: (a: number, b: number, c: number, d: number
 export const max_upload_attempts: () => number;
 export const offline_coverage: (a: number, b: number, c: number) => [number, number, number, number];
 export const plan_offline_removal: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+export const validate_bookmark: (a: number, b: number) => [number, number, number];
 export const version: () => [number, number];
 export const __wbindgen_externrefs: WebAssembly.Table;
 export const __wbindgen_malloc: (a: number, b: number) => number;

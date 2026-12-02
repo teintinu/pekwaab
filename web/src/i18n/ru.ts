@@ -394,6 +394,14 @@ const ru = {
   'map.close': 'Закрыть',
   'p2p.peers': '{count} водителей рядом',
   'p2p.aria': 'Сеть между автомобилями',
+  'bookmarks.title': 'Сохранённые места',
+  'bookmarks.save': 'Сохранить текущее место',
+  'bookmarks.empty': 'Пока нет сохранённых мест.',
+  'bookmarks.delete': 'Удалить {name}',
+  'bookmarks.saved': '{name} сохранено.',
+  'bookmarks.needFix': 'Ожидание сигнала GPS, чтобы сохранить это место.',
+  'bookmarks.syncError': 'Сохранено локально; синхронизируется при подключении.',
+  'bookmarks.defaultName': 'Сохранённое место',
 } satisfies LocaleMessages;
 
 export default ru;

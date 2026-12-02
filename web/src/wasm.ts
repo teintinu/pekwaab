@@ -7,6 +7,7 @@
 import init, {
   estimate_energy,
   evaluate_hazard_alerts,
+  validate_bookmark,
   max_upload_attempts,
   offline_coverage,
   plan_offline_removal,
@@ -157,6 +158,11 @@ export interface DrivingContext {
   position: { lat: number; lon: number; altitude_m: number | null; timestamp_ms: number };
   heading_deg: number | null;
   speed_mps: number | null;
+}
+
+export async function validateBookmark(json: string): Promise<boolean> {
+  await ensureReady();
+  return validate_bookmark(json);
 }
 
 export interface HazardAlert {

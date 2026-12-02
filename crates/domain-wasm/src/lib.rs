@@ -3,7 +3,7 @@
 //! The browser must use the same rules as the backend, especially offline where no API call is
 //! possible. These exports are thin JSON adapters over `pekwaab-domain`; no rule lives here.
 
-use pekwaab_domain::entities::{GeoPoint, Hazard, OfflineAsset, VehicleProfile};
+use pekwaab_domain::entities::{Bookmark, GeoPoint, Hazard, OfflineAsset, VehicleProfile};
 use pekwaab_domain::use_cases::{
     DrivingContext, EstimateEnergy, EvaluateHazardAlerts, PlanOfflineCoverage, PlanOfflineRemoval,
 };
@@ -77,4 +77,12 @@ pub fn evaluate_hazard_alerts(
         .execute(context, now_ms as u64, &hazards, lookahead_m)
         .map_err(js_error)?;
     serde_json::to_string(&alerts).map_err(js_error)
+}
+
+/// Validates a bookmark payload before the web client stores or syncs it.
+#[wasm_bindgen]
+pub fn validate_bookmark(json: &str) -> Result<bool, JsValue> {
+    let bookmark: Bookmark = serde_json::from_str(json).map_err(js_error)?;
+    bookmark.validate().map_err(js_error)?;
+    Ok(true)
 }

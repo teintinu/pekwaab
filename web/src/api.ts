@@ -489,3 +489,51 @@ export function insertRouteStop(
     }),
   });
 }
+
+export interface Bookmark {
+  id: string;
+  name: string;
+  lat: number;
+  lon: number;
+  created_at_ms: number;
+}
+
+export interface KvValue {
+  owner: string;
+  namespace: string;
+  key: string;
+  value: string;
+  updated_at_ms: number;
+}
+
+/** Reads one value from the personal KV store; `null` when it does not exist. */
+export async function getKvValue(
+  owner: string,
+  namespace: string,
+  key: string,
+): Promise<KvValue | null> {
+  try {
+    return await requestJson<KvValue>(`/v1/kv/${namespace}/${key}`, {
+      headers: { 'x-owner-id': owner },
+    });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+/** Writes one value to the personal KV store. */
+export function putKvValue(
+  owner: string,
+  namespace: string,
+  key: string,
+  value: string,
+): Promise<KvValue> {
+  return requestJson<KvValue>(`/v1/kv/${namespace}/${key}`, {
+    method: 'PUT',
+    headers: { 'x-owner-id': owner },
+    body: JSON.stringify({ value }),
+  });
+}

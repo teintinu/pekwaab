@@ -354,6 +354,14 @@ const simpleMessages = {
   'map.close': 'Close',
   'p2p.peers': '{count} nearby drivers',
   'p2p.aria': 'Peer-to-peer swarm',
+  'bookmarks.title': 'Saved places',
+  'bookmarks.save': 'Save current location',
+  'bookmarks.empty': 'No saved places yet.',
+  'bookmarks.delete': 'Delete {name}',
+  'bookmarks.saved': 'Saved {name}.',
+  'bookmarks.needFix': 'Waiting for a GPS fix to save this location.',
+  'bookmarks.syncError': 'Saved locally; it will sync when online.',
+  'bookmarks.defaultName': 'Saved place',
 } as const;
 
 export const PLURAL_BASES = [

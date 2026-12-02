@@ -373,6 +373,14 @@ const es = {
   'map.close': 'Cerrar',
   'p2p.peers': '{count} conductores cerca',
   'p2p.aria': 'Red entre vehículos',
+  'bookmarks.title': 'Lugares guardados',
+  'bookmarks.save': 'Guardar ubicación actual',
+  'bookmarks.empty': 'Todavía no hay lugares guardados.',
+  'bookmarks.delete': 'Eliminar {name}',
+  'bookmarks.saved': '{name} guardado.',
+  'bookmarks.needFix': 'Esperando señal de GPS para guardar este lugar.',
+  'bookmarks.syncError': 'Guardado localmente; se sincronizará al conectarse.',
+  'bookmarks.defaultName': 'Lugar guardado',
 } satisfies LocaleMessages;
 
 export default es;

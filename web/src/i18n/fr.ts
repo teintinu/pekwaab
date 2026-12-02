@@ -385,6 +385,14 @@ const fr = {
   'map.close': 'Fermer',
   'p2p.peers': '{count} conducteurs à proximité',
   'p2p.aria': 'Réseau entre véhicules',
+  'bookmarks.title': 'Lieux enregistrés',
+  'bookmarks.save': 'Enregistrer la position actuelle',
+  'bookmarks.empty': 'Aucun lieu enregistré pour l’instant.',
+  'bookmarks.delete': 'Supprimer {name}',
+  'bookmarks.saved': '{name} enregistré.',
+  'bookmarks.needFix': 'En attente du signal GPS pour enregistrer ce lieu.',
+  'bookmarks.syncError': 'Enregistré localement ; synchronisation dès la connexion.',
+  'bookmarks.defaultName': 'Lieu enregistré',
 } satisfies LocaleMessages;
 
 export default fr;

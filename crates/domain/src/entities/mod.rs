@@ -1,5 +1,6 @@
 //! Entities: the nouns of the business.
 
+mod bookmark;
 mod charging;
 mod energy;
 mod feature_flag;
@@ -18,6 +19,7 @@ mod trip;
 mod upcoming_place;
 mod vehicle;
 
+pub use bookmark::*;
 pub use charging::*;
 pub use energy::*;
 pub use feature_flag::*;

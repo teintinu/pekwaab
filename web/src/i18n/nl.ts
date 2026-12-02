@@ -385,6 +385,14 @@ const nl = {
   'map.close': 'Sluiten',
   'p2p.peers': '{count} bestuurders in de buurt',
   'p2p.aria': 'Voertuignetwerk',
+  'bookmarks.title': 'Opgeslagen plaatsen',
+  'bookmarks.save': 'Huidige locatie opslaan',
+  'bookmarks.empty': 'Nog geen opgeslagen plaatsen.',
+  'bookmarks.delete': '{name} verwijderen',
+  'bookmarks.saved': '{name} opgeslagen.',
+  'bookmarks.needFix': 'Wachten op gps-signaal om deze locatie op te slaan.',
+  'bookmarks.syncError': 'Lokaal opgeslagen; synchroniseert zodra je online bent.',
+  'bookmarks.defaultName': 'Opgeslagen plaats',
 } satisfies LocaleMessages;
 
 export default nl;

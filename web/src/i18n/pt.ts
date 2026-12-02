@@ -369,6 +369,14 @@ const pt = {
   'map.close': 'Fechar',
   'p2p.peers': '{count} motoristas por perto',
   'p2p.aria': 'Rede entre veículos',
+  'bookmarks.title': 'Locais salvos',
+  'bookmarks.save': 'Salvar local atual',
+  'bookmarks.empty': 'Nenhum local salvo ainda.',
+  'bookmarks.delete': 'Excluir {name}',
+  'bookmarks.saved': '{name} salvo.',
+  'bookmarks.needFix': 'Aguardando sinal de GPS para salvar este local.',
+  'bookmarks.syncError': 'Salvo localmente; sincroniza quando houver conexão.',
+  'bookmarks.defaultName': 'Local salvo',
 } satisfies LocaleMessages;
 
 export default pt;

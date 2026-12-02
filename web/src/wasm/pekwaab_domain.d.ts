@@ -26,6 +26,11 @@ export function offline_coverage(points_json: string, corridor_km: number): stri
  */
 export function plan_offline_removal(assets_json: string, target_id: string): string;
 
+/**
+ * Validates a bookmark payload before the web client stores or syncs it.
+ */
+export function validate_bookmark(json: string): boolean;
+
 export function version(): string;
 
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
@@ -37,6 +42,7 @@ export interface InitOutput {
     readonly max_upload_attempts: () => number;
     readonly offline_coverage: (a: number, b: number, c: number) => [number, number, number, number];
     readonly plan_offline_removal: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly validate_bookmark: (a: number, b: number) => [number, number, number];
     readonly version: () => [number, number];
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_malloc: (a: number, b: number) => number;

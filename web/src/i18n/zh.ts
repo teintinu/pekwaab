@@ -344,6 +344,14 @@ const zh = {
   'map.close': '关闭',
   'p2p.peers': '附近有 {count} 位司机',
   'p2p.aria': '车辆间网络',
+  'bookmarks.title': '已保存地点',
+  'bookmarks.save': '保存当前位置',
+  'bookmarks.empty': '还没有保存的地点。',
+  'bookmarks.delete': '删除 {name}',
+  'bookmarks.saved': '已保存 {name}。',
+  'bookmarks.needFix': '正在等待 GPS 信号以保存此地点。',
+  'bookmarks.syncError': '已保存在本地，联网后同步。',
+  'bookmarks.defaultName': '已保存地点',
 } satisfies LocaleMessages;
 
 export default zh;

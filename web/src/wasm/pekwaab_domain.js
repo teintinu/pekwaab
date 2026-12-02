@@ -150,6 +150,21 @@ export function plan_offline_removal(assets_json, target_id) {
 }
 
 /**
+ * Validates a bookmark payload before the web client stores or syncs it.
+ * @param {string} json
+ * @returns {boolean}
+ */
+export function validate_bookmark(json) {
+    const ptr0 = passStringToWasm0(json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.validate_bookmark(ptr0, len0);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return ret[0] !== 0;
+}
+
+/**
  * @returns {string}
  */
 export function version() {
