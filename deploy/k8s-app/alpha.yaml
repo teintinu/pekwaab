@@ -225,6 +225,9 @@ spec:
           env:
             - { name: PEKWAAB_ROLE, value: routing }
             - { name: ROUTING_PORT, value: "8085" }
+            - name: POSTGIS_URL
+              valueFrom:
+                secretKeyRef: { name: postgis, key: url, optional: true }
           ports: [{ containerPort: 8085 }]
           readinessProbe:
             httpGet: { path: /health, port: 8085 }

@@ -297,6 +297,12 @@ spec:
           value: routing
         - name: ROUTING_PORT
           value: '8085'
+        - name: POSTGIS_URL
+          valueFrom:
+            secretKeyRef:
+              name: postgis
+              key: url
+              optional: true
         ports:
         - containerPort: 8085
         readinessProbe:
