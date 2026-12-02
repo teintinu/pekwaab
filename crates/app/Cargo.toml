@@ -21,6 +21,7 @@ pekwaab-postgis.workspace = true
 pekwaab-flags.workspace = true
 pekwaab-kv.workspace = true
 pekwaab-swarm.workspace = true
+pekwaab-seed.workspace = true
 pekwaab-trips.workspace = true
 pekwaab-charging.workspace = true
 pekwaab-hazards.workspace = true

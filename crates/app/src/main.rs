@@ -37,6 +37,7 @@ enum Role {
     Flags,
     Kv,
     Swarm,
+    Seed,
 }
 
 impl Role {
@@ -53,6 +54,7 @@ impl Role {
             "flags" => Some(Self::Flags),
             "kv" => Some(Self::Kv),
             "swarm" => Some(Self::Swarm),
+            "seed" => Some(Self::Seed),
             _ => None,
         }
     }
@@ -82,7 +84,7 @@ async fn main() {
 async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let raw = std::env::var("PEKWAAB_ROLE").unwrap_or_else(|_| "all".into());
     let role = Role::parse(&raw).ok_or_else(|| {
-        format!("unknown PEKWAAB_ROLE {raw:?}; expected all|gateway|trips|charging|hazards|traffic|routing|search|flags|kv|swarm")
+        format!("unknown PEKWAAB_ROLE {raw:?}; expected all|gateway|trips|charging|hazards|traffic|routing|search|flags|kv|swarm|seed")
     })?;
     tracing::info!(?role, "starting pekwaab");
 
@@ -190,6 +192,15 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
             )
             .await?;
             run_servers(vec![server]).await?;
+            Ok(())
+        }
+        Role::Seed => {
+            pekwaab_seed::run(
+                env_port("SEED_P2P_PORT", 8090),
+                env_port("SEED_WS_PORT", 8091),
+                env_port("SEED_HEALTH_PORT", 8095),
+            )
+            .await?;
             Ok(())
         }
     }
