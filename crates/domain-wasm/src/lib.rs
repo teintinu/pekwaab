@@ -3,8 +3,8 @@
 //! The browser must use the same rules as the backend, especially offline where no API call is
 //! possible. These exports are thin JSON adapters over `pekwaab-domain`; no rule lives here.
 
-use pekwaab_domain::entities::{GeoPoint, VehicleProfile};
-use pekwaab_domain::use_cases::{EstimateEnergy, PlanOfflineCoverage};
+use pekwaab_domain::entities::{GeoPoint, OfflineAsset, VehicleProfile};
+use pekwaab_domain::use_cases::{EstimateEnergy, PlanOfflineCoverage, PlanOfflineRemoval};
 use wasm_bindgen::prelude::*;
 
 fn js_error(error: impl std::fmt::Display) -> JsValue {
@@ -49,4 +49,14 @@ mod tests {
     fn version_is_the_workspace_version() {
         assert_eq!(super::version(), "0.0.1");
     }
+}
+
+/// Plans deleting one offline asset and every asset that depends on it.
+#[wasm_bindgen]
+pub fn plan_offline_removal(assets_json: &str, target_id: &str) -> Result<String, JsValue> {
+    let assets: Vec<OfflineAsset> = serde_json::from_str(assets_json).map_err(js_error)?;
+    let plan = PlanOfflineRemoval
+        .execute(&assets, target_id)
+        .map_err(js_error)?;
+    serde_json::to_string(&plan).map_err(js_error)
 }

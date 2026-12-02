@@ -16,6 +16,11 @@ export function max_upload_attempts(): number;
  */
 export function offline_coverage(points_json: string, corridor_km: number): string;
 
+/**
+ * Plans deleting one offline asset and every asset that depends on it.
+ */
+export function plan_offline_removal(assets_json: string, target_id: string): string;
+
 export function version(): string;
 
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
@@ -25,6 +30,7 @@ export interface InitOutput {
     readonly estimate_energy: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly max_upload_attempts: () => number;
     readonly offline_coverage: (a: number, b: number, c: number) => [number, number, number, number];
+    readonly plan_offline_removal: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly version: () => [number, number];
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_malloc: (a: number, b: number) => number;
