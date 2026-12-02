@@ -25,6 +25,16 @@ with `cargo test -p pekwaab-domain` alone and its doc comments are the specifica
 Implementation-only changes (a new adapter, a bug fix that restores documented behaviour) do not need a
 domain change, but must not add rules outside the domain.
 
+## Language
+
+Every identifier, comment, document, commit message and code review note is written in **English**.
+User-facing copy lives only in the localization catalogs (`web/src/i18n`, `site/locales`,
+Android `values*`, iOS `Localizable.xcstrings`), never in source code. The only intentional exception
+is the speech-recognition vocabulary, which contains localized phrases because the recognizer must
+match what the driver says; those phrases are data, not identifiers.
+
+`scripts/check-language.sh` enforces this in CI for code and documentation.
+
 ## Repository layout
 
 ```
