@@ -1,6 +1,6 @@
 # ADR 0004 — Rust-first P2P with the backend as an always-on seed
 
-Status: accepted direction (replaces the Trystero migration proposal in ADR 0002).
+Status: accepted. Web clients use Trystero (approved); the Rust libp2p seed and native libp2p clients are next.
 
 ## Context
 
@@ -24,7 +24,7 @@ make the backend a peer/seed, and native clients would still need their own stac
 1. Build the backend as a **rust-libp2p seed node**: persistent identity, Kademlia DHT for discovery,
    GossipSub topics per geohash cell for hazards/traffic, WebRTC/WebTransport transports, and rate
    limits. It validates and stores recent records and serves as fallback when no peer has data.
-2. Web uses **js-libp2p** with the same protocols (or a thin bridge while the web client catches up);
+2. Web uses **Trystero** as the discovery layer for v0.0.1 (approved), then js-libp2p with the same protocols (or a thin bridge while the web client catches up);
    Android/iOS use rust-libp2p through FFI or the native libp2p stack. The existing Rust `swarm`
    service remains the signaling fallback until the libp2p path is proven.
 3. **Peer-first reads**: clients ask peers for corridor data; the backend is contacted only for misses,

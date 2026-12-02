@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@trystero-p2p/torrent':
+        specifier: ^0.27.0
+        version: 0.27.0
       leaflet:
         specifier: ^1.9.4
         version: 1.9.4
@@ -1105,6 +1108,14 @@ packages:
   '@trickfilm400/rollup-plugin-off-main-thread@3.0.0-pre1':
     resolution: {integrity: sha512-/67zpWDBLV+oYAEL682s1ktXL0HgqX76f6gaVGkGnVZlBbm1zd0v4Bz8MFF2GGhoX9rvfq3KSQHubFHwa6w6/Q==}
     engines: {node: '>=12'}
+
+  '@trystero-p2p/core@0.27.0':
+    resolution: {integrity: sha512-8e85VEYLMOUSwBZDr9D+StbMrRYQRWn1egWvgdqHG1OwO//eZEwG9CvslY60D+Yqnq8XhkDobuIdXdBjNu/gnA==}
+    engines: {node: '>=22'}
+
+  '@trystero-p2p/torrent@0.27.0':
+    resolution: {integrity: sha512-yEaJi0oFxAXJzetsifnPITL2MOvFryG7e3aIzrq8U2sm4jZi5Vyirx94FSFghYHrUpjCpH+afGo61dD8CRWHcQ==}
+    engines: {node: '>=22'}
 
   '@types/babel__core@7.20.5':
     resolution: {integrity: sha512-qoQprZvz5wQFJwMDqeseRXWv3rqMvhgpbXFfVyWhbx9X47POIA6i/+dXefEmZKoAgOaTdaIgNSMqMIU61yRyzA==}
@@ -3565,6 +3576,12 @@ snapshots:
       json5: 2.2.3
       magic-string: 0.30.21
       string.prototype.matchall: 4.1.0
+
+  '@trystero-p2p/core@0.27.0': {}
+
+  '@trystero-p2p/torrent@0.27.0':
+    dependencies:
+      '@trystero-p2p/core': 0.27.0
 
   '@types/babel__core@7.20.5':
     dependencies:

@@ -189,7 +189,7 @@ kubectl -n pekwaab create secret generic postgis \
   --from-literal=url="postgres://pekwaab:<same password>@postgis:5432/pekwaab"
 kubectl apply -f deploy/k8s-app/postgis.yaml
 kubectl -n pekwaab rollout status deploy/postgis
-kubectl apply -f deploy/k8s-app/osm-import-job.yaml     # one shot, downloads the Sudeste extract
+kubectl apply -f deploy/k8s-app/osm-import-job.yaml     # one shot, downloads the São Paulo state extract
 kubectl -n pekwaab logs -f job/osm-amenities-import
 kubectl -n pekwaab rollout restart deploy/routing
 ```

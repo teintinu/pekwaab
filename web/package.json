@@ -12,6 +12,7 @@
     "check:i18n": "node scripts/check-locales.mjs"
   },
   "dependencies": {
+    "@trystero-p2p/torrent": "^0.27.0",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.544.0",
     "react": "^19.1.1",

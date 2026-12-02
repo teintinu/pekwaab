@@ -62,7 +62,7 @@ Remaining work for R19:
 | Q3 | Should traffic/hazard messages be signed by a device key, and may we store that key locally? | Prevents forged reports; affects account recovery. |
 | Q4 | For next stops, is the demo amenity list acceptable until a self-hosted OSM extract exists? **Answered: no — self-host PostGIS in the cluster.** | Overpass is unreachable from the cluster; real data needs a local import. |
 | Q5 | Do you want the offline manager on Android/iOS before PMTiles? | Both are pending; apps currently cannot list/delete downloads. |
-| Q7 | ~~Trystero?~~ **Answered: no — Rust-first.** Build the backend as a rust-libp2p always-on seed and use js-libp2p on web; Matchbox is the fallback MVP. See ADR 0004. |
+| Q7 | ~~Trystero?~~ **Answered.** Web discovery uses Trystero (approved); backend becomes a rust-libp2p seed; Android/iOS use native libp2p; peers are preferred and the backend is bootstrap/fallback/persistence. See ADR 0004. |
 | Q6 | Should the alpha deploy run automatically on every push (requires a GitHub runner/SSH secret) or stay manual via `scripts/deploy-alpha.sh`? | Automatic needs cluster credentials in GitHub. |
 
 Reply with the ids, for example: `Q1 opt-in; Q2 yes up to X GB; Q4 local import`.

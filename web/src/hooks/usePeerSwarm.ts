@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PeerSwarm, type SwarmMessage } from '../swarm/PeerSwarm';
+import { TrysteroSwarm } from '../swarm/TrysteroSwarm';
 import { decideP2p } from '../wasm';
 import type { TrackPoint } from './useGeolocation';
 
@@ -53,7 +54,7 @@ export function usePeerSwarm(
   const [cell, setCell] = useState<string | null>(null);
   const [precision, setPrecision] = useState<number | null>(null);
   const [mode, setMode] = useState<'direct' | 'server'>('server');
-  const swarmRef = useRef<PeerSwarm | null>(null);
+  const swarmRef = useRef<PeerSwarm | TrysteroSwarm | null>(null);
   const messageRef = useRef(onMessage);
   messageRef.current = onMessage;
 
@@ -70,7 +71,7 @@ export function usePeerSwarm(
       setMode('server');
       return;
     }
-    let swarm: PeerSwarm | null = null;
+    let swarm: PeerSwarm | TrysteroSwarm | null = null;
     let active = true;
     const connection = (navigator as Navigator & { connection?: ConnectionLike }).connection;
     void decideP2p(
@@ -84,23 +85,25 @@ export function usePeerSwarm(
         return;
       }
       setMode('direct');
-      swarm = new PeerSwarm({
+      const transport = (import.meta.env.VITE_SWARM_TRANSPORT as string | undefined) ?? 'trystero';
+      const options = {
         lat,
         lon,
         peerId,
-        onMessage: (message) => messageRef.current(message),
-        onPeers: (ids) => setPeers(ids.length),
-        onCell: (hash, value) => {
+        onMessage: (message: SwarmMessage) => messageRef.current(message),
+        onPeers: (ids: string[]) => setPeers(ids.length),
+        onCell: (hash: string, value: number) => {
           setCell(hash);
           setPrecision(value);
         },
-      });
+      };
+      swarm = transport === 'signaling' ? new PeerSwarm(options) : new TrysteroSwarm(options);
       swarmRef.current = swarm;
-      swarm.start();
+      void swarm.start();
     });
     return () => {
       active = false;
-      swarm?.stop();
+      void swarm?.stop();
       if (swarmRef.current === swarm) {
         swarmRef.current = null;
       }

@@ -22,8 +22,8 @@ spec:
             - sh
             - -c
             - >-
-              curl -fL --retry 3 --retry-delay 5
-              https://download.geofabrik.de/south-america/brazil/sudeste-latest.osm.pbf
+              curl -fL -C - --retry 3 --retry-delay 5
+              https://download.openstreetmap.fr/extracts/south-america/brazil/southeast/sao-paulo-latest.osm.pbf
               -o /work/data.osm.pbf
           volumeMounts:
             - { name: work, mountPath: /work }
@@ -39,10 +39,9 @@ spec:
             - --create
             - --output=flex
             - --style=/style/amenities.lua
-            - --latlong
             - --host=postgis
             - --username=pekwaab
-            - --dbname=pekwaab
+            - --database=pekwaab
             - --number-processes=2
             - /work/data.osm.pbf
           volumeMounts:
@@ -53,6 +52,6 @@ spec:
             limits: { memory: 2Gi }
       volumes:
         - name: work
-          emptyDir: { sizeLimit: 2Gi }
+          persistentVolumeClaim: { claimName: osm-import-work }
         - name: style
           configMap: { name: osm-amenities-style }
