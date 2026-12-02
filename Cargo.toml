@@ -4,8 +4,10 @@ members = [
   "crates/domain",
   "crates/adapters/storage",
   "crates/adapters/ocm",
+  "crates/adapters/obd2",
   "crates/services/api",
   "crates/app",
+  "crates/domain-wasm",
 ]
 
 [workspace.package]
@@ -18,12 +20,13 @@ authors = ["Pekwaab contributors"]
 pekwaab-domain = { path = "crates/domain" }
 pekwaab-storage = { path = "crates/adapters/storage" }
 pekwaab-ocm = { path = "crates/adapters/ocm" }
+pekwaab-obd2 = { path = "crates/adapters/obd2" }
 pekwaab-api = { path = "crates/services/api" }
 
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
-uuid = { version = "1", features = ["v4", "serde"] }
+uuid = { version = "1", features = ["v4", "serde", "js"] }
 axum = "0.8"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal"] }
 tower-http = { version = "0.6", features = ["cors", "trace"] }
