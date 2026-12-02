@@ -319,6 +319,27 @@ const de = {
     '{count} Meldungen wurden nach {attempts} Versuchen gestoppt. Nutze „Jetzt synchronisieren“, um sie manuell erneut zu versuchen.',
   'offline.failedReports.other':
     '{count} Meldungen wurden nach {attempts} Versuchen gestoppt. Nutze „Jetzt synchronisieren“, um sie manuell erneut zu versuchen.',
+  'route.steps': 'Route',
+  'route.step.depart': 'Abfahrt',
+  'route.step.arrive': 'Ziel erreichen',
+  'route.step.continue': 'Weiter',
+  'route.step.turn': 'Biegen Sie',
+  'route.step.merge': 'Einfädeln',
+  'route.step.fork': 'An der Gabelung halten',
+  'route.step.roundabout': 'Kreisverkehr nehmen',
+  'route.step.ramp': 'Auffahrt nehmen',
+  'route.step.newName': 'Weiter',
+  'route.step.unknown': 'Weiter',
+  'route.direction.left': 'links',
+  'route.direction.right': 'rechts',
+  'route.direction.slightLeft': 'leicht links',
+  'route.direction.slightRight': 'leicht rechts',
+  'route.direction.sharpLeft': 'scharf links',
+  'route.direction.sharpRight': 'scharf rechts',
+  'route.direction.straight': 'geradeaus',
+  'route.direction.uTurn': 'Wenden',
+  'route.step.onto': 'auf {road}',
+  'route.step.none': 'Diese Route hat keine Abbiegehinweise.',
 } satisfies LocaleMessages;
 
 export default de;

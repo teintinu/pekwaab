@@ -294,6 +294,27 @@ const pt = {
     '{count} relatórios pararam após {attempts} tentativas. Use Sincronizar agora para tentar manualmente.',
   'offline.failedReports.other':
     '{count} relatórios pararam após {attempts} tentativas. Use Sincronizar agora para tentar manualmente.',
+  'route.steps': 'Indicações',
+  'route.step.depart': 'Partida',
+  'route.step.arrive': 'Chegar ao destino',
+  'route.step.continue': 'Continuar',
+  'route.step.turn': 'Vire',
+  'route.step.merge': 'Entre',
+  'route.step.fork': 'Mantenha-se na bifurcação',
+  'route.step.roundabout': 'Pegue a rotatória',
+  'route.step.ramp': 'Pegue o acesso',
+  'route.step.newName': 'Continuar',
+  'route.step.unknown': 'Continuar',
+  'route.direction.left': 'esquerda',
+  'route.direction.right': 'direita',
+  'route.direction.slightLeft': 'levemente à esquerda',
+  'route.direction.slightRight': 'levemente à direita',
+  'route.direction.sharpLeft': 'acentuadamente à esquerda',
+  'route.direction.sharpRight': 'acentuadamente à direita',
+  'route.direction.straight': 'em frente',
+  'route.direction.uTurn': 'retorno',
+  'route.step.onto': 'para {road}',
+  'route.step.none': 'Esta rota não tem instruções de conversão.',
 } satisfies LocaleMessages;
 
 export default pt;

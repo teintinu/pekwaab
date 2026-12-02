@@ -42,6 +42,7 @@ import {
   thinRouteGeometry,
 } from '../routePlan';
 import { Button, FIELD_CLASS, Panel } from './ui';
+import { RouteSteps } from './RouteSteps';
 
 interface PointInput {
   lat: string;
@@ -739,6 +740,8 @@ export function RoutePlannerPanel({
               value={averageSpeed === null ? '—' : format.speed(averageSpeed)}
             />
           </dl>
+
+          <RouteSteps steps={result.route.steps ?? []} />
 
           <div className="rounded-xl border border-slate-200 bg-slate-100/70 p-3 dark:border-slate-800 dark:bg-slate-950/50">
             <div className="flex flex-wrap items-center justify-between gap-2">

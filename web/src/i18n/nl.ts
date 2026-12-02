@@ -310,6 +310,27 @@ const nl = {
     '{count} meldingen zijn gestopt na {attempts} pogingen. Gebruik Nu synchroniseren om ze handmatig opnieuw te proberen.',
   'offline.failedReports.other':
     '{count} meldingen zijn gestopt na {attempts} pogingen. Gebruik Nu synchroniseren om ze handmatig opnieuw te proberen.',
+  'route.steps': 'Route',
+  'route.step.depart': 'Vertrek',
+  'route.step.arrive': 'Bestemming bereiken',
+  'route.step.continue': 'Ga door',
+  'route.step.turn': 'Sla',
+  'route.step.merge': 'Voeg in',
+  'route.step.fork': 'Houd de splitsing',
+  'route.step.roundabout': 'Neem de rotonde',
+  'route.step.ramp': 'Neem de oprit',
+  'route.step.newName': 'Ga door',
+  'route.step.unknown': 'Ga door',
+  'route.direction.left': 'links',
+  'route.direction.right': 'rechts',
+  'route.direction.slightLeft': 'licht links',
+  'route.direction.slightRight': 'licht rechts',
+  'route.direction.sharpLeft': 'scherp links',
+  'route.direction.sharpRight': 'scherp rechts',
+  'route.direction.straight': 'rechtdoor',
+  'route.direction.uTurn': 'keren',
+  'route.step.onto': 'naar {road}',
+  'route.step.none': 'Deze route heeft geen afslaginstructies.',
 } satisfies LocaleMessages;
 
 export default nl;

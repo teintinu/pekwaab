@@ -298,6 +298,27 @@ const es = {
     '{count} reportes se detuvieron tras {attempts} intentos. Usa Sincronizar ahora para reintentarlos manualmente.',
   'offline.failedReports.other':
     '{count} reportes se detuvieron tras {attempts} intentos. Usa Sincronizar ahora para reintentarlos manualmente.',
+  'route.steps': 'Indicaciones',
+  'route.step.depart': 'Salir',
+  'route.step.arrive': 'Llegar al destino',
+  'route.step.continue': 'Continuar',
+  'route.step.turn': 'Gira',
+  'route.step.merge': 'Incorpórate',
+  'route.step.fork': 'Mantente en la bifurcación',
+  'route.step.roundabout': 'Toma la rotonda',
+  'route.step.ramp': 'Toma la incorporación',
+  'route.step.newName': 'Continuar',
+  'route.step.unknown': 'Continuar',
+  'route.direction.left': 'izquierda',
+  'route.direction.right': 'derecha',
+  'route.direction.slightLeft': 'ligeramente a la izquierda',
+  'route.direction.slightRight': 'ligeramente a la derecha',
+  'route.direction.sharpLeft': 'bruscamente a la izquierda',
+  'route.direction.sharpRight': 'bruscamente a la derecha',
+  'route.direction.straight': 'recto',
+  'route.direction.uTurn': 'cambio de sentido',
+  'route.step.onto': 'hacia {road}',
+  'route.step.none': 'Esta ruta no tiene indicaciones de giro.',
 } satisfies LocaleMessages;
 
 export default es;

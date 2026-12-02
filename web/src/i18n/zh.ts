@@ -270,6 +270,27 @@ const zh = {
     '{count} 条上报在 {attempts} 次尝试后已停止。请使用“立即同步”手动重试。',
   'offline.failedReports.other':
     '{count} 条上报在 {attempts} 次尝试后已停止。请使用“立即同步”手动重试。',
+  'route.steps': '路线',
+  'route.step.depart': '出发',
+  'route.step.arrive': '到达目的地',
+  'route.step.continue': '继续',
+  'route.step.turn': '转弯',
+  'route.step.merge': '汇入',
+  'route.step.fork': '在岔路保持',
+  'route.step.roundabout': '进入环岛',
+  'route.step.ramp': '驶入匝道',
+  'route.step.newName': '继续',
+  'route.step.unknown': '继续',
+  'route.direction.left': '向左',
+  'route.direction.right': '向右',
+  'route.direction.slightLeft': '稍向左',
+  'route.direction.slightRight': '稍向右',
+  'route.direction.sharpLeft': '急向左',
+  'route.direction.sharpRight': '急向右',
+  'route.direction.straight': '直行',
+  'route.direction.uTurn': '掉头',
+  'route.step.onto': '进入 {road}',
+  'route.step.none': '此路线没有转弯指引。',
 } satisfies LocaleMessages;
 
 export default zh;

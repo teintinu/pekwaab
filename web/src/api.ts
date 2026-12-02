@@ -189,10 +189,42 @@ export function estimateTrip(
 }
 
 /** A planned route returned by the routing service. */
+export type ManeuverKind =
+  | 'depart'
+  | 'turn'
+  | 'continue'
+  | 'new_name'
+  | 'merge'
+  | 'fork'
+  | 'roundabout'
+  | 'ramp'
+  | 'arrive'
+  | 'unknown';
+
+export type TurnModifier =
+  | 'left'
+  | 'right'
+  | 'slight_left'
+  | 'slight_right'
+  | 'sharp_left'
+  | 'sharp_right'
+  | 'straight'
+  | 'u_turn';
+
+export interface RouteStep {
+  instruction: string;
+  maneuver: ManeuverKind;
+  modifier?: TurnModifier | null;
+  road_name?: string | null;
+  distance_m: number;
+  duration_s: number;
+}
+
 export interface Route {
   geometry: TripPoint[];
   distance_m: number;
   duration_s: number;
+  steps?: RouteStep[];
 }
 
 export function planRoute(

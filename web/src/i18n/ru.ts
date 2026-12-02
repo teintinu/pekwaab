@@ -319,6 +319,27 @@ const ru = {
     '{count} сигналов остановлено после {attempts} попыток. Нажмите «Синхронизировать», чтобы повторить вручную.',
   'offline.failedReports.other':
     '{count} сигнала остановлено после {attempts} попыток. Нажмите «Синхронизировать», чтобы повторить вручную.',
+  'route.steps': 'Маршрут',
+  'route.step.depart': 'Выезд',
+  'route.step.arrive': 'Прибытие в пункт назначения',
+  'route.step.continue': 'Продолжайте',
+  'route.step.turn': 'Поверните',
+  'route.step.merge': 'Вливайтесь',
+  'route.step.fork': 'Держитесь на развилке',
+  'route.step.roundabout': 'Въезжайте на круговое движение',
+  'route.step.ramp': 'Съезжайте по пандусу',
+  'route.step.newName': 'Продолжайте',
+  'route.step.unknown': 'Продолжайте',
+  'route.direction.left': 'налево',
+  'route.direction.right': 'направо',
+  'route.direction.slightLeft': 'плавно налево',
+  'route.direction.slightRight': 'плавно направо',
+  'route.direction.sharpLeft': 'резко налево',
+  'route.direction.sharpRight': 'резко направо',
+  'route.direction.straight': 'прямо',
+  'route.direction.uTurn': 'разворот',
+  'route.step.onto': 'на {road}',
+  'route.step.none': 'На этом маршруте нет указаний поворотов.',
 } satisfies LocaleMessages;
 
 export default ru;

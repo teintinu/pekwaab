@@ -310,6 +310,27 @@ const fr = {
     '{count} signalements se sont arrêtés après {attempts} tentatives. Utilisez Synchroniser maintenant pour réessayer manuellement.',
   'offline.failedReports.other':
     '{count} signalements se sont arrêtés après {attempts} tentatives. Utilisez Synchroniser maintenant pour réessayer manuellement.',
+  'route.steps': 'Itinéraire',
+  'route.step.depart': 'Départ',
+  'route.step.arrive': 'Arriver à destination',
+  'route.step.continue': 'Continuer',
+  'route.step.turn': 'Tournez',
+  'route.step.merge': 'Insérez-vous',
+  'route.step.fork': 'Restez à la bifurcation',
+  'route.step.roundabout': 'Prenez le rond-point',
+  'route.step.ramp': 'Prenez la bretelle',
+  'route.step.newName': 'Continuer',
+  'route.step.unknown': 'Continuer',
+  'route.direction.left': 'à gauche',
+  'route.direction.right': 'à droite',
+  'route.direction.slightLeft': 'légèrement à gauche',
+  'route.direction.slightRight': 'légèrement à droite',
+  'route.direction.sharpLeft': 'franchement à gauche',
+  'route.direction.sharpRight': 'franchement à droite',
+  'route.direction.straight': 'tout droit',
+  'route.direction.uTurn': 'demi-tour',
+  'route.step.onto': 'sur {road}',
+  'route.step.none': 'Cet itinéraire n’a pas d’instructions de virage.',
 } satisfies LocaleMessages;
 
 export default fr;
