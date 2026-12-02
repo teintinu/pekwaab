@@ -36,6 +36,12 @@ function apply(messages, language) {
       node.textContent = messages[key];
     }
   }
+  // Carry the site language into the app so the first screen is already translated.
+  for (const link of document.querySelectorAll('a[href^="https://app.pekwaab.com"]')) {
+    const url = new URL(link.href);
+    url.searchParams.set('lang', language);
+    link.href = url.toString();
+  }
 }
 
 const select = document.querySelector('#language');
