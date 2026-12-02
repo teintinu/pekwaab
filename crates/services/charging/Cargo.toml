@@ -1,0 +1,19 @@
+[package]
+name = "pekwaab-charging"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+pekwaab-domain.workspace = true
+pekwaab-http.workspace = true
+axum.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+pekwaab-ocm.workspace = true
+tower.workspace = true
+tokio.workspace = true

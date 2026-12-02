@@ -1,0 +1,63 @@
+name: pekwaab
+
+# One image, one binary; each service selects its role with PEKWAAB_ROLE.
+x-backend: &backend
+  image: pekwaab-backend:0.0.1
+  build:
+    context: .
+    dockerfile: Dockerfile
+  restart: unless-stopped
+
+services:
+  trips:
+    <<: *backend
+    environment:
+      PEKWAAB_ROLE: trips
+      TRIPS_PORT: "8081"
+    ports:
+      - "8081:8081"
+
+  charging:
+    <<: *backend
+    environment:
+      PEKWAAB_ROLE: charging
+      CHARGING_PORT: "8082"
+      TRIPS_URL: http://trips:8081
+    depends_on:
+      - trips
+    ports:
+      - "8082:8082"
+
+  hazards:
+    <<: *backend
+    environment:
+      PEKWAAB_ROLE: hazards
+      HAZARDS_PORT: "8083"
+    ports:
+      - "8083:8083"
+
+  traffic:
+    <<: *backend
+    environment:
+      PEKWAAB_ROLE: traffic
+      TRAFFIC_PORT: "8084"
+    ports:
+      - "8084:8084"
+
+  gateway:
+    <<: *backend
+    environment:
+      PEKWAAB_ROLE: gateway
+      GATEWAY_PORT: "8080"
+      TRIPS_URL: http://trips:8081
+      CHARGING_URL: http://charging:8082
+      HAZARDS_URL: http://hazards:8083
+      TRAFFIC_URL: http://traffic:8084
+      GATEWAY_HEALTH_AGGREGATE: "true"
+    depends_on:
+      - trips
+      - charging
+      - hazards
+      - traffic
+    ports:
+      - "8080:8080"

@@ -5,7 +5,12 @@ members = [
   "crates/adapters/storage",
   "crates/adapters/ocm",
   "crates/adapters/obd2",
-  "crates/services/api",
+  "crates/services/http",
+  "crates/services/trips",
+  "crates/services/charging",
+  "crates/services/hazards",
+  "crates/services/traffic",
+  "crates/services/gateway",
   "crates/app",
   "crates/domain-wasm",
 ]
@@ -21,7 +26,12 @@ pekwaab-domain = { path = "crates/domain" }
 pekwaab-storage = { path = "crates/adapters/storage" }
 pekwaab-ocm = { path = "crates/adapters/ocm" }
 pekwaab-obd2 = { path = "crates/adapters/obd2" }
-pekwaab-api = { path = "crates/services/api" }
+pekwaab-http = { path = "crates/services/http" }
+pekwaab-trips = { path = "crates/services/trips" }
+pekwaab-charging = { path = "crates/services/charging" }
+pekwaab-hazards = { path = "crates/services/hazards" }
+pekwaab-traffic = { path = "crates/services/traffic" }
+pekwaab-gateway = { path = "crates/services/gateway" }
 
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -29,6 +39,8 @@ thiserror = "2"
 uuid = { version = "1", features = ["v4", "serde", "js"] }
 axum = "0.8"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal"] }
+tower = { version = "0.5", features = ["util"] }
 tower-http = { version = "0.6", features = ["cors", "trace"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }

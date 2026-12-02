@@ -13,8 +13,13 @@ estimates, charging-stop planning and community road hazards.
 | `crates/adapters/storage` | In-memory repositories and clock. |
 | `crates/adapters/ocm` | Charging-station provider (static data in v0.0.1; Open Charge Map next). |
 | `crates/adapters/obd2` | ELM327 protocol client over a transport trait (Bluetooth lives in the apps). |
-| `crates/services/api` | HTTP adapter (axum) mapping the API contract to use cases. |
-| `crates/app` | Binary that wires adapters into the service. |
+| `crates/services/gateway` | Public HTTP edge on `:8080`: CORS, health, reverse proxy. |
+| `crates/services/trips` | Vehicle profile and energy estimates (`:8081`). |
+| `crates/services/charging` | Stations and charging plans (`:8082`); reads the vehicle from trips. |
+| `crates/services/hazards` | Community hazards and votes (`:8083`). |
+| `crates/services/traffic` | Traffic incidents (`:8084`). |
+| `crates/services/http` | Shared health, bbox and error-envelope plumbing. |
+| `crates/app` | Binary that runs one role or the whole stack. |
 | `web/` | TypeScript + Tailwind PWA with browser GPS tracking, offline queue and on-device WASM estimates. |
 | `android/` | Native Android app (Compose), Android Auto, voice commands, Room-backed offline queue. |
 | `ios/` | Native iPhone app (SwiftUI) with CarPlay and a file-backed offline queue. |
@@ -25,8 +30,15 @@ UIs translate; they never decide. See [`AGENTS.md`](AGENTS.md).
 ## Quick start
 
 ```bash
-# backend (Rust 1.85+)
+# backend (Rust 1.85+): every service + gateway, ports 8081-8084 and 8080
 cargo run -p pekwaab-app          # http://127.0.0.1:8080
+
+# or one service at a time
+PEKWAAB_ROLE=gateway cargo run -p pekwaab-app
+PEKWAAB_ROLE=trips   cargo run -p pekwaab-app
+
+# or one container per service
+docker compose up --build         # gateway :8080, services :8081-:8084
 
 # WASM domain for the browser (already committed under web/src/wasm)
 make wasm
@@ -45,6 +57,40 @@ cd ios/PekwaabClient && swift test
 The API contract is in [`docs/API.md`](docs/API.md). The domain is browsable as documentation:
 `cargo doc -p pekwaab-domain --no-deps --open`. A typical session: `PUT /v1/vehicle`, then stream
 `POST /v1/trips/estimate` with GPS points while tracking.
+
+## Backend topology
+
+`cargo run -p pekwaab-app` defaults to `PEKWAAB_ROLE=all`: every service plus the gateway in one
+process, so `curl :8080/health` works out of the box.
+
+| Service | Port | Routes |
+|---|---|---|
+| gateway | 8080 | `/health`, `/v1/obd2/status`, proxies the prefixes below |
+| trips | 8081 | `GET/PUT /v1/vehicle`, `POST /v1/trips/estimate` |
+| charging | 8082 | `GET /v1/charging/stations`, `POST /v1/charging/plan` |
+| hazards | 8083 | `GET/POST /v1/hazards`, `POST /v1/hazards/{id}/votes` |
+| traffic | 8084 | `GET /v1/traffic` |
+
+The gateway forwards method, query, headers (including `Idempotency-Key`), body and status, and maps a
+downstream outage to `502 {"error":"upstream failure: …"}`. Charging fetches the profile from
+`TRIPS_URL` instead of sharing the repository. `GATEWAY_HEALTH_AGGREGATE=true` adds a `services` map
+to `GET /health`.
+
+Environment:
+
+| Variable | Default | Used by |
+|---|---|---|
+| `PEKWAAB_ROLE` | `all` | every run (`all`, `gateway`, `trips`, `charging`, `hazards`, `traffic`) |
+| `PORT` | role port | legacy override for the selected single role |
+| `GATEWAY_PORT` | `8080` | gateway |
+| `TRIPS_PORT` / `CHARGING_PORT` / `HAZARDS_PORT` / `TRAFFIC_PORT` | `8081` / `8082` / `8083` / `8084` | each service |
+| `TRIPS_URL` | `http://127.0.0.1:8081` | charging, gateway |
+| `CHARGING_URL` / `HAZARDS_URL` / `TRAFFIC_URL` | `http://127.0.0.1:8082` / `8083` / `8084` | gateway |
+| `GATEWAY_HEALTH_AGGREGATE` | `false` | gateway |
+
+`compose.yaml` builds one image and runs it once per role; the URLs use Docker DNS
+(`http://trips:8081`, …) and health aggregation is enabled. See
+[`docs/architecture.md`](docs/architecture.md) for the full design.
 
 ## Energy model (altitude is mandatory input)
 
@@ -80,7 +126,8 @@ cargo test --workspace
 
 - [x] Domain: vehicle profile, altitude-aware energy/fuel, trip tracker, hazards with TTL/dedupe/votes,
       charging plan, OBD-II telemetry application.
-- [x] HTTP service with the full v0.0.1 contract, 5 contract tests.
+- [x] Five-service backend (gateway + trips/charging/hazards/traffic) with the full v0.0.1 contract,
+      29 HTTP tests across the gateway and the four services.
 - [x] In-memory storage and static charging data (works offline).
 - [ ] Open Charge Map live adapter, SQLite persistence.
 - [x] WASM bindings of the domain for the browser (`crates/domain-wasm`).

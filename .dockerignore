@@ -1,0 +1,12 @@
+target
+.cargo-home
+.git
+.github
+web
+android
+ios
+assets
+docs
+**/node_modules
+**/.gradle
+**/build
