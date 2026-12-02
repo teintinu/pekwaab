@@ -1,0 +1,10 @@
+# Public bootstrap endpoint for native libp2p clients.
+apiVersion: v1
+kind: Service
+metadata: { name: seed-public, namespace: pekwaab }
+spec:
+  type: NodePort
+  selector: { app: seed }
+  ports:
+    - { name: p2p, port: 8090, targetPort: 8090, nodePort: 30090 }
+    - { name: ws, port: 8091, targetPort: 8091, nodePort: 30091 }

@@ -40,13 +40,6 @@ struct Status {
 }
 
 pub async fn run(p2p_port: u16, ws_port: u16, health_port: u16) -> anyhow::Result<()> {
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| "info,libp2p=warn".into()),
-        )
-        .init();
-
     let mut swarm = SwarmBuilder::with_new_identity()
         .with_tokio()
         .with_tcp(

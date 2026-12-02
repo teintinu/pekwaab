@@ -490,11 +490,11 @@ apiVersion: v1
 kind: Service
 metadata: { name: seed, namespace: pekwaab }
 spec:
-  type: NodePort
+  type: ClusterIP
   selector: { app: seed }
   ports:
-    - { name: p2p, port: 8090, targetPort: 8090, nodePort: 30090 }
-    - { name: ws, port: 8091, targetPort: 8091, nodePort: 30091 }
+    - { name: p2p, port: 8090, targetPort: 8090 }
+    - { name: ws, port: 8091, targetPort: 8091 }
     - { name: health, port: 8095, targetPort: 8095 }
 ---
 apiVersion: v1
