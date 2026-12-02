@@ -1,0 +1,8 @@
+# Build output and local caches
+.build/
+.tmp/
+DerivedData/
+build/
+*.xcuserstate
+xcuserdata/
+.home/

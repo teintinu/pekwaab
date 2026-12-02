@@ -1,0 +1,351 @@
+import {
+  CloudUpload,
+  LoaderCircle,
+  RefreshCw,
+  Route,
+  TriangleAlert,
+} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  errorMessage,
+  isRetryableApiError,
+  reportHazard,
+  voteHazard,
+  type HazardKind,
+  type HazardVote,
+} from './api';
+import { ConnectionBadge } from './components/ConnectionBadge';
+import { HazardReportPanel } from './components/HazardReportPanel';
+import { MapCanvas } from './components/MapCanvas';
+import { OfflinePanel } from './components/OfflinePanel';
+import { Toast, type ToastTone } from './components/Toast';
+import { TrackerPanel } from './components/TrackerPanel';
+import { VehicleForm } from './components/VehicleForm';
+import { formatClockTime } from './format';
+import {
+  pathDistanceMeters,
+  pointsBbox,
+  type Bbox,
+  type LatLon,
+} from './geo';
+import { useGeolocation } from './hooks/useGeolocation';
+import { useHazardQueue } from './hooks/useHazardQueue';
+import { useHazards } from './hooks/useHazards';
+import { useOnlineStatus } from './hooks/useOnlineStatus';
+import { clearCachedData } from './offline/clearCachedData';
+import { createIdempotencyKey } from './offline/idempotency';
+import { preloadRouteHazards } from './offline/preload';
+
+const ROUTE_PRELOAD_BUCKET = 20;
+
+interface ToastState {
+  message: string;
+  tone: ToastTone;
+}
+
+export default function App() {
+  const online = useOnlineStatus();
+  const tracker = useGeolocation();
+  const distanceM = useMemo(() => pathDistanceMeters(tracker.points), [tracker.points]);
+
+  const [bbox, setBbox] = useState<Bbox | null>(null);
+  const {
+    hazards,
+    status: hazardsStatus,
+    error: hazardsError,
+    source: hazardsSource,
+    updatedAt: hazardsUpdatedAt,
+    reload: reloadHazards,
+  } = useHazards(bbox, online);
+
+  const [reportPoint, setReportPoint] = useState<LatLon | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const showToast = useCallback((message: string, tone: ToastTone = 'success') => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    setToast({ message, tone });
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 4_500);
+  }, []);
+
+  const dismissToast = useCallback(() => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    setToast(null);
+  }, []);
+
+  useEffect(
+    () => () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    },
+    [],
+  );
+
+  const handleQueueSynced = useCallback(
+    (count: number) => {
+      reloadHazards();
+      showToast(
+        `Synced ${count} queued hazard report${count === 1 ? '' : 's'}.`,
+      );
+    },
+    [reloadHazards, showToast],
+  );
+
+  const {
+    pendingCount,
+    failedCount,
+    syncing,
+    lastSyncedAt,
+    enqueue,
+    syncNow,
+  } = useHazardQueue(online, handleQueueSynced);
+
+  const handleBoundsChange = useCallback((next: Bbox) => setBbox(next), []);
+  const handleMapClick = useCallback((point: LatLon) => setReportPoint(point), []);
+  const handleCloseReport = useCallback(() => setReportPoint(null), []);
+
+  const handleVote = useCallback(
+    async (id: string, vote: HazardVote) => {
+      try {
+        await voteHazard(id, vote);
+        reloadHazards();
+        showToast(
+          vote === 'confirm'
+            ? 'Thanks — hazard confirmed.'
+            : 'Thanks — hazard marked as not there.',
+        );
+      } catch (requestError) {
+        showToast(errorMessage(requestError), 'error');
+      }
+    },
+    [reloadHazards, showToast],
+  );
+
+  const handleReportSubmit = useCallback(
+    async (kind: HazardKind) => {
+      if (reportPoint === null) {
+        return;
+      }
+      const idempotencyKey = createIdempotencyKey();
+      if (!online) {
+        await enqueue(kind, reportPoint.lat, reportPoint.lon, idempotencyKey);
+        setReportPoint(null);
+        showToast('Offline — hazard saved on this device and queued for sync.');
+        return;
+      }
+      try {
+        await reportHazard(
+          { kind, lat: reportPoint.lat, lon: reportPoint.lon },
+          { idempotencyKey },
+        );
+        setReportPoint(null);
+        reloadHazards();
+        showToast('Hazard reported. Thanks for helping other drivers.');
+      } catch (requestError) {
+        if (isRetryableApiError(requestError)) {
+          await enqueue(kind, reportPoint.lat, reportPoint.lon, idempotencyKey);
+          setReportPoint(null);
+          showToast('The API is unreachable — hazard queued for sync.');
+          return;
+        }
+        throw requestError;
+      }
+    },
+    [enqueue, online, reloadHazards, reportPoint, showToast],
+  );
+
+  const handleClearCachedData = useCallback(() => {
+    void clearCachedData()
+      .then(() => {
+        reloadHazards();
+        showToast('Cached data cleared. Pending hazard reports were kept.');
+      })
+      .catch(() => showToast('Could not clear all cached data.', 'error'));
+  }, [reloadHazards, showToast]);
+
+  const routeBbox = useMemo(() => pointsBbox(tracker.points), [tracker.points]);
+  const routeBucket = Math.floor(tracker.points.length / ROUTE_PRELOAD_BUCKET);
+  const lastRouteBucketRef = useRef(-1);
+
+  useEffect(() => {
+    if (!tracker.tracking) {
+      return;
+    }
+    reloadHazards();
+  }, [tracker.tracking, reloadHazards]);
+
+  useEffect(() => {
+    if (!online || !tracker.tracking || routeBbox === null) {
+      return;
+    }
+    if (lastRouteBucketRef.current === routeBucket) {
+      return;
+    }
+    lastRouteBucketRef.current = routeBucket;
+    void preloadRouteHazards(tracker.points);
+  }, [online, routeBbox, routeBucket, tracker.points, tracker.tracking]);
+
+  useEffect(() => {
+    if (!online || tracker.tracking || routeBbox === null) {
+      return;
+    }
+    void preloadRouteHazards(tracker.points);
+  }, [online, routeBbox, tracker.points, tracker.tracking]);
+
+  const hazardsBusy = hazardsStatus === 'idle' || hazardsStatus === 'loading';
+  const hazardsLabel = hazardsBusy
+    ? 'Loading hazards…'
+    : hazardsStatus === 'error' || hazardsSource === null
+      ? 'Hazards unavailable'
+      : hazards.length === 0
+        ? 'No hazards in view'
+        : `${hazards.length} hazard${hazards.length === 1 ? '' : 's'} in view`;
+  const hazardsFreshness =
+    hazardsUpdatedAt === null
+      ? null
+      : `${hazardsSource === 'cached' ? 'Cached' : 'Updated'} ${formatClockTime(hazardsUpdatedAt)}`;
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-slate-100 text-slate-900 md:h-dvh md:flex-row md:overflow-hidden dark:bg-slate-950 dark:text-slate-100">
+      <aside className="order-2 w-full shrink-0 border-t border-slate-200 bg-slate-50 px-4 py-5 md:order-1 md:h-full md:w-[360px] md:overflow-y-auto md:border-t-0 md:border-r lg:w-[400px] dark:border-slate-800 dark:bg-slate-900/70">
+        <header className="mb-5 flex items-center gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-emerald-700 text-white shadow-sm dark:bg-emerald-500 dark:text-emerald-950">
+            <Route className="size-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <h1 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-50">
+                Pekwaab
+              </h1>
+              <ConnectionBadge online={online} />
+              {pendingCount > 0 && (
+                <span
+                  aria-label={`${pendingCount} hazard reports waiting to sync`}
+                  className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900 dark:bg-amber-500/15 dark:text-amber-300"
+                >
+                  <CloudUpload className="size-3" aria-hidden="true" />
+                  {pendingCount} pending
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Energy-aware driving companion
+            </p>
+          </div>
+        </header>
+
+        <div className="space-y-4">
+          <TrackerPanel
+            tracking={tracker.tracking}
+            points={tracker.points}
+            latest={tracker.latest}
+            distanceM={distanceM}
+            error={tracker.error}
+            online={online}
+            sessionId={tracker.sessionId}
+            onStart={tracker.start}
+            onStop={tracker.stop}
+          />
+          <VehicleForm online={online} />
+          <OfflinePanel
+            online={online}
+            pendingCount={pendingCount}
+            failedCount={failedCount}
+            syncing={syncing}
+            lastSyncedAt={lastSyncedAt}
+            hazardsSource={hazardsSource}
+            hazardsUpdatedAt={hazardsUpdatedAt}
+            onSyncNow={syncNow}
+            onClearCachedData={handleClearCachedData}
+          />
+        </div>
+
+        <footer className="mt-5 space-y-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+          <p>Map data © OpenStreetMap contributors.</p>
+          <p>Pekwaab v0.0.1 · Offline mode shows cached data with timestamps.</p>
+        </footer>
+      </aside>
+
+      <main className="relative order-1 h-[60dvh] min-h-[360px] w-full md:order-2 md:h-full md:min-h-0 md:flex-1">
+        <MapCanvas
+          hazards={hazards}
+          track={tracker.points}
+          latest={tracker.latest}
+          tracking={tracker.tracking}
+          reportPoint={reportPoint}
+          onBoundsChange={handleBoundsChange}
+          onMapClick={handleMapClick}
+          onVote={handleVote}
+        />
+
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-[900] flex items-start justify-between gap-2 p-3">
+          <div
+            role="status"
+            aria-live="polite"
+            className="pointer-events-auto flex items-center gap-2 rounded-full border border-slate-200/80 bg-white/90 px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm backdrop-blur dark:border-slate-700/80 dark:bg-slate-900/90 dark:text-slate-200"
+          >
+            {hazardsBusy ? (
+              <LoaderCircle
+                className="size-3.5 animate-spin text-emerald-700 dark:text-emerald-400"
+                aria-hidden="true"
+              />
+            ) : (
+              <TriangleAlert
+                className="size-3.5 text-amber-600 dark:text-amber-400"
+                aria-hidden="true"
+              />
+            )}
+            <span className="flex flex-col leading-tight">
+              <span>{hazardsLabel}</span>
+              {hazardsFreshness !== null && (
+                <span
+                  className={`text-[10px] font-normal ${
+                    hazardsSource === 'cached'
+                      ? 'text-amber-700 dark:text-amber-400'
+                      : 'text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  {hazardsFreshness}
+                </span>
+              )}
+            </span>
+            {hazardsError !== null && (
+              <button
+                type="button"
+                onClick={reloadHazards}
+                aria-label="Retry loading hazards"
+                title={hazardsError ?? 'Retry loading hazards'}
+                className="rounded-full p-0.5 text-slate-500 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:text-slate-400 dark:hover:bg-slate-800"
+              >
+                <RefreshCw className="size-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {reportPoint !== null && (
+          <div className="absolute top-14 left-3 z-[1000]">
+            <HazardReportPanel
+              point={reportPoint}
+              onClose={handleCloseReport}
+              onSubmit={handleReportSubmit}
+            />
+          </div>
+        )}
+
+        {toast !== null && (
+          <Toast message={toast.message} tone={toast.tone} onDismiss={dismissToast} />
+        )}
+      </main>
+    </div>
+  );
+}

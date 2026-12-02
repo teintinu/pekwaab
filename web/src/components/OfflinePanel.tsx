@@ -1,0 +1,126 @@
+import { CloudUpload, LoaderCircle, RefreshCw, Settings, Trash2 } from 'lucide-react';
+import { formatClockTime } from '../format';
+import type { HazardDataSource } from '../hooks/useHazards';
+import { MAX_UPLOAD_ATTEMPTS } from '../offline/hazardQueue';
+import { Button, Panel } from './ui';
+
+interface OfflinePanelProps {
+  online: boolean;
+  pendingCount: number;
+  failedCount: number;
+  syncing: boolean;
+  lastSyncedAt: number | null;
+  hazardsSource: HazardDataSource | null;
+  hazardsUpdatedAt: number | null;
+  onSyncNow: () => void;
+  onClearCachedData: () => void;
+}
+
+export function OfflinePanel({
+  online,
+  pendingCount,
+  failedCount,
+  syncing,
+  lastSyncedAt,
+  hazardsSource,
+  hazardsUpdatedAt,
+  onSyncNow,
+  onClearCachedData,
+}: OfflinePanelProps) {
+  const hazardsState =
+    hazardsSource === 'live'
+      ? 'Live'
+      : hazardsSource === 'cached'
+        ? 'Cached'
+        : 'Not loaded';
+
+  return (
+    <Panel title="Offline and sync" icon={Settings}>
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <CloudUpload
+              className="size-4 text-slate-500 dark:text-slate-400"
+              aria-hidden="true"
+            />
+            <div>
+              <p className="text-xs font-medium text-slate-700 dark:text-slate-200">
+                Hazard reports
+              </p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                {pendingCount === 0
+                  ? 'Nothing waiting to sync'
+                  : `${pendingCount} waiting to sync`}
+              </p>
+            </div>
+          </div>
+          <span
+            aria-label={`${pendingCount} pending hazard reports`}
+            className={`grid min-w-6 place-items-center rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
+              pendingCount > 0
+                ? 'bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300'
+                : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+            }`}
+          >
+            {pendingCount}
+          </span>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-100 px-3 py-2 dark:bg-slate-950/60">
+          <div className="space-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+            <p>
+              Hazards: <span className="font-medium">{hazardsState}</span>
+              {hazardsUpdatedAt !== null ? ` · ${formatClockTime(hazardsUpdatedAt)}` : ''}
+            </p>
+            <p>
+              {lastSyncedAt === null
+                ? 'No reports synced yet'
+                : `Last sync ${formatClockTime(lastSyncedAt)}`}
+            </p>
+          </div>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={onSyncNow}
+            disabled={!online || pendingCount === 0 || syncing}
+            aria-label="Sync pending hazard reports now"
+          >
+            {syncing ? (
+              <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <RefreshCw className="size-3.5" aria-hidden="true" />
+            )}
+            {syncing ? 'Syncing…' : 'Sync now'}
+          </Button>
+        </div>
+
+        {failedCount > 0 && (
+          <p className="text-[11px] font-medium text-amber-700 dark:text-amber-400">
+            {failedCount} report{failedCount === 1 ? '' : 's'} stopped after{' '}
+            {MAX_UPLOAD_ATTEMPTS} attempts. Use Sync now to retry manually.
+          </p>
+        )}
+
+        <div className="border-t border-slate-200 pt-2 dark:border-slate-800">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              Cached map, hazards and vehicle profile.
+            </p>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={onClearCachedData}
+              aria-label="Clear cached data"
+            >
+              <Trash2 className="size-3.5" aria-hidden="true" />
+              Clear cache
+            </Button>
+          </div>
+          <p className="mt-1 text-[10px] leading-snug text-slate-400 dark:text-slate-500">
+            Pending hazard reports are kept.
+          </p>
+        </div>
+      </div>
+    </Panel>
+  );
+}

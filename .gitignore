@@ -8,3 +8,6 @@
 **/local.properties
 /.tools
 **/pkg
+**/.build
+**/.kotlin
+android/local.properties

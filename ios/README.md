@@ -1,0 +1,218 @@
+# Pekwaab for iPhone (v0.0.1)
+
+A native Swift 6 / SwiftUI client for the Pekwaab backend. It tracks a drive with CoreLocation,
+shows speed, altitude, distance and a live energy estimate from `POST /v1/trips/estimate`, edits the
+vehicle profile, lists and votes on nearby hazards, and exposes a CarPlay map template.
+
+Offline is a first-class mode: the last vehicle profile, hazard list and energy estimate are kept in
+Application Support, hazard reports made offline are queued with an idempotency key and uploaded when
+connectivity returns, and every screen labels cached data with a timestamp.
+
+No external Swift dependencies. Icons are SF Symbols only; no paid assets.
+
+## Requirements
+
+- macOS with Xcode 16 or newer (this checkout was verified with Xcode 27.2 and Swift 6.4).
+- iOS 17+ deployment target.
+- XcodeGen 2.40+ only if you want to regenerate `Pekwaab.xcodeproj`; the generated project is checked
+  in. XcodeGen is **not** required to open or build the project.
+- A running Pekwaab backend for live data (not required to build or to use cached data).
+
+## Layout
+
+```
+ios/
+├─ project.yml                  XcodeGen source for Pekwaab.xcodeproj
+├─ Pekwaab.xcodeproj            generated project (open this in Xcode)
+├─ PekwaabClient/               Swift Package: models, API client, offline store, retry queue
+│  ├─ Package.swift
+│  ├─ Sources/PekwaabClient/
+│  └─ Tests/PekwaabClientTests/
+├─ App/                         SwiftUI app + CarPlay
+│  ├─ PekwaabApp.swift
+│  ├─ AppState.swift
+│  ├─ BackendSettings.swift
+│  ├─ LocationTracker.swift
+│  ├─ NetworkMonitor.swift
+│  ├─ Presentation.swift
+│  ├─ Views/
+│  ├─ CarPlay/
+│  ├─ Resources/Info.plist
+│  └─ Pekwaab.entitlements
+└─ README.md
+```
+
+`PekwaabClient` is used by both the SwiftUI screens and CarPlay. It contains no UIKit/SwiftUI imports,
+so `swift build` and `swift test` work on macOS. The Xcode project builds the **same source files** as
+a local `PekwaabClient` framework: this avoids depending on Xcode's package resolver while keeping the
+Swift Package as the client's source of truth and verification gate.
+
+## Build and test
+
+### Client package (fast, no simulator)
+
+```bash
+cd ios/PekwaabClient
+swift build
+swift test
+```
+
+`swift test` covers hazard/model decoding, `Idempotency-Key` request headers, bounding-box query
+formatting, the offline JSON store, retry backoff and the five-attempt upload limit (39 tests).
+
+If SwiftPM is run inside a restricted sandbox that blocks its own nested sandbox or module cache,
+prefix the command with `--disable-sandbox` and point caches inside the checkout:
+
+```bash
+TMPDIR="$PWD/.tmp" \
+CLANG_MODULE_CACHE_PATH="$PWD/.tmp/clang-module-cache" \
+SWIFT_MODULECACHE_PATH="$PWD/.tmp/swift-module-cache" \
+swift test --disable-sandbox
+```
+
+### iOS app
+
+Open `ios/Pekwaab.xcodeproj` and select the `Pekwaab` scheme. Or:
+
+```bash
+cd ios
+xcodegen generate   # only when project.yml changed
+xcodebuild -project Pekwaab.xcodeproj -scheme Pekwaab \
+  -configuration Debug -sdk iphonesimulator \
+  -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath build
+```
+
+For an unsigned CI build, add `CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO`. When building in a
+sandbox that forbids nested `sandbox-exec` (as some agent/CI sandboxes do), add
+`OTHER_SWIFT_FLAGS="-disable-sandbox"` so SwiftUI macros can run; normal Xcode builds do not need it.
+
+The generated project has no external packages, so Xcode does not need network access to type-check
+it.
+
+## Pointing at the backend
+
+The default base URL is `http://127.0.0.1:8080` and is configurable on the **Settings** tab. The value
+is persisted in `UserDefaults` and both SwiftUI and CarPlay use it immediately. The Settings screen can
+also call `GET /health` to show the running API version.
+
+- **Simulator:** `127.0.0.1` is the Mac, so the default works when the backend runs on the same Mac:
+
+  ```bash
+  cargo run -p pekwaab-app          # from the pekwaab repository root
+  # or: PORT=8080 cargo run -p pekwaab-app
+  ```
+
+- **Physical iPhone:** `127.0.0.1` is the phone itself. Use the Mac's LAN IP, for example
+  `http://192.168.1.20:8080`, and make sure the backend listens on `0.0.0.0` (the app does by
+  default). A tunnel (Tailscale, ngrok, …) works too.
+
+`Info.plist` allows plain HTTP (`NSAllowsArbitraryLoads` and `NSAllowsLocalNetworking`) because v0.0.1
+targets local backend URLs. Use HTTPS and remove that exception before a real deployment.
+
+API usage:
+
+| Feature | Endpoint |
+|---|---|
+| Start/stop tracking, live estimate every ~10 s | `POST /v1/trips/estimate` with the last 120 fixes |
+| Vehicle form | `GET /v1/vehicle` (404 = not set) and `PUT /v1/vehicle` |
+| Nearby hazards | `GET /v1/hazards?bbox=minLon,minLat,maxLon,maxLat` |
+| Report at current location | `POST /v1/hazards` with optional `Idempotency-Key` |
+| Vote | `POST /v1/hazards/{id}/votes` with `{"vote":"confirm"\|"deny"}` |
+
+The energy formula is not reimplemented in Swift. The app displays only the API answer; when the API is
+unreachable the last persisted estimate is shown with a **Cached** badge and its timestamp.
+
+### Vehicle profile field-name compatibility
+
+`docs/API.md` documents the state of charge as `battery_soc_percent`, while the current axum service
+serialises the domain field as `soc_percent`. `PekwaabClient` decodes either name and sends both when
+encoding, so the app works against the documented contract and the running service. This is isolated
+in `PekwaabClient/Sources/PekwaabClient/PekwaabModels.swift`.
+
+## Offline mode
+
+Everything in this section works with no network:
+
+- **Cache:** `Application Support/Pekwaab/`
+  - `vehicle.json` — last vehicle profile
+  - `hazards.json` — last hazard list for the current area
+  - `estimate.json` — last energy estimate
+  - `pending-hazard-reports.json` — queued hazard reports
+- **Indicators:** Home shows an **Offline** badge and a **Cached** badge on the estimate; Hazards
+  shows the cache timestamp; Vehicle shows the cached profile timestamp; Settings lists the cache and
+  queue state. Cached data is never presented as live.
+- **Report queue:** a report is given a UUID `Idempotency-Key` at capture time, before any network
+  attempt, and saved locally first. The queue is durable and uploads **oldest-first**. Successful
+  uploads leave the queue; failures increment `attempts`, are retried with exponential backoff
+  (5 s, 10 s, 20 s, 40 s, 80 s, 160 s, capped at 5 minutes). The header is sent on every attempt, so a
+  replay returns the original hazard without adding a confirmation.
+- **Retry limit:** matching the domain rule in `crates/domain/src/use_cases/sync_offline.rs`
+  (`MAX_UPLOAD_ATTEMPTS = 5`), a report stops retrying automatically after five failures. Settings
+  offers **Retry reports at the limit** and **Discard reports at the limit**; the queue is never
+  silently dropped.
+- **Connectivity:** `NWPathMonitor` triggers a flush as soon as the path is satisfied; a 15-second
+  loop also flushes due reports. Both screens and CarPlay show the pending count.
+- **Hazard preload:** starting tracking refreshes hazards immediately, and the app refreshes them as
+  the car moves (first fix, then after roughly 1 km or 2 minutes). The last fetched list is cached with
+  its timestamp and shown offline.
+- **CarPlay offline:** the template still starts/stops tracking, shows speed and the queued-report
+  count, reports potholes into the queue and shows cached energy/hazards when offline.
+
+v0.0.1 has no route planning, and `PlanOfflineCoverage` (route bbox + 3 km corridor) is currently a
+domain/WASM use case without an HTTP endpoint. The iOS client therefore preloads hazards around the
+current position instead of duplicating the domain's coverage rule in Swift. When an endpoint exposes
+`PlanOfflineCoverage`, the app should cache that area through the API rather than reimplementing it.
+
+## CarPlay
+
+The app ships:
+
+- `App/Pekwaab.entitlements` with `com.apple.developer.carplay-maps = true`.
+- `App/Resources/Info.plist` scene configuration for `CPTemplateApplicationSceneSessionRoleApplication`
+  pointing at `Pekwaab.CarPlaySceneDelegate`.
+- `App/CarPlay/CarPlaySceneDelegate.swift` → `CPInterfaceController`.
+- `App/CarPlay/CarPlayCoordinator.swift` → a `CPMapTemplate` root with Start/Stop and Report buttons,
+  plus a `CPInformationTemplate` showing speed, distance, energy, nearby hazards, queued reports and
+  network state. The map itself is system-rendered; there is no custom map drawing.
+
+**The CarPlay entitlement requires Apple approval.** `com.apple.developer.carplay-maps` is a
+restricted entitlement: request it from Apple for the CarPlay Maps category, and use a provisioning
+profile that includes it (Xcode: Signing & Capabilities → add CarPlay). Without approval, signing the
+app with the entitlement fails or CarPlay refuses the app. A **real iPhone connected to a CarPlay
+head unit** (or an Apple-approved CarPlay test setup) is required to exercise the scene; the iOS
+Simulator cannot display CarPlay templates. This repository can only prove the code compiles and that
+the plist/entitlement wiring is present.
+
+The CarPlay UI intentionally works while offline: speed comes from CoreLocation, cached trip state is
+read from disk, a pothole report is queued with its idempotency key, and the status template shows the
+queued count and "Offline — cached".
+
+## Features in v0.0.1
+
+1. **Drive:** start/stop CoreLocation tracking; large speed readout; altitude, distance and elevation
+   gain; live energy estimate every ~10 s from the API; cached-estimate fallback.
+2. **Vehicle:** kind, battery capacity, reference consumption, fuel consumption, tank, mass, drag area
+   and state of charge; GET/PUT against the backend; cached read-only when offline.
+3. **Hazards:** nearby list within 2 km with confidence and vote counts; report any documented kind at
+   the current position; confirm/deny; offline report queue.
+4. **CarPlay:** start/stop, report pothole, live trip status template.
+5. **Settings:** backend URL, connection test, queue retry/discard, offline cache and CarPlay notes.
+
+## Known limitations / not verified here
+
+- **CarPlay runtime** cannot be tested without Apple's entitlement approval and a real head unit.
+- **Backend integration** could not be exercised in this environment because no service was listening
+  on `127.0.0.1:8080`; the client was verified with unit tests and mocked `URLSession` responses.
+  The API contract used is `docs/API.md` plus the current axum service's idempotency handling.
+- **Simulator runtime** was not installed in this environment, so the app was built for
+  `generic/platform=iOS Simulator`, not launched. No UI screenshot or live location test is available.
+- **Code signing / entitlements** were disabled for the build (`CODE_SIGNING_ALLOWED=NO`). A device
+  build needs your team, bundle ID, approved CarPlay profile and the entitlement-enabled App ID.
+- **Background tracking** is not enabled in v0.0.1 (location is While Using the App). CarPlay use while
+  the phone screen is off would need background location mode and Always authorization, planned for a
+  later version.
+- **Offline vehicle edits and votes** are not queued; they require connectivity (reads and hazard
+  reports do work offline).
+- **No app icon or launch artwork** is included. SF Symbols are used throughout; add an AppIcon
+  asset (unpaid/original artwork) before distribution.

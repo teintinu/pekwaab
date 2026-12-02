@@ -15,9 +15,9 @@ estimates, charging-stop planning and community road hazards.
 | `crates/adapters/obd2` | ELM327 protocol client over a transport trait (Bluetooth lives in the apps). |
 | `crates/services/api` | HTTP adapter (axum) mapping the API contract to use cases. |
 | `crates/app` | Binary that wires adapters into the service. |
-| `web/` | TypeScript + Tailwind client with browser GPS tracking. |
-| `android/` | Native Android app, Android Auto and voice commands. |
-| `ios/` | Native iPhone app with CarPlay. |
+| `web/` | TypeScript + Tailwind PWA with browser GPS tracking, offline queue and on-device WASM estimates. |
+| `android/` | Native Android app (Compose), Android Auto, voice commands, Room-backed offline queue. |
+| `ios/` | Native iPhone app (SwiftUI) with CarPlay and a file-backed offline queue. |
 
 The rule that keeps this maintainable: **business logic only exists in `crates/domain`**. Adapters and
 UIs translate; they never decide. See [`AGENTS.md`](AGENTS.md).
@@ -28,9 +28,18 @@ UIs translate; they never decide. See [`AGENTS.md`](AGENTS.md).
 # backend (Rust 1.85+)
 cargo run -p pekwaab-app          # http://127.0.0.1:8080
 
+# WASM domain for the browser (already committed under web/src/wasm)
+make wasm
+
 # web
 corepack enable
 cd web && pnpm install && pnpm dev   # http://127.0.0.1:5173
+
+# Android (needs ANDROID_HOME + JDK 21)
+cd android && ./gradlew :app:assembleDebug
+
+# iOS client package
+cd ios/PekwaabClient && swift test
 ```
 
 The API contract is in [`docs/API.md`](docs/API.md). The domain is browsable as documentation:
@@ -51,6 +60,13 @@ fuel_l  = E_wheel / (η_engine · 8.9 kWh/L) + aux     (combustion)
 
 Climbing 100 m with a 1,900 kg car must add roughly 518 Wh before losses; the domain tests assert it.
 
+## Offline
+
+The PWA, Android and iOS apps all cache the vehicle profile and the last hazard list, queue reports
+with an `Idempotency-Key` created at capture time, flush oldest-first when connectivity returns and stop
+retrying after 5 attempts. The web app preloads hazards for the route corridor computed by the domain
+(WASM) and computes energy offline with the same WASM build; no platform reimplements the formula.
+
 ## Quality gates
 
 ```bash
@@ -68,7 +84,9 @@ cargo test --workspace
 - [x] In-memory storage and static charging data (works offline).
 - [ ] Open Charge Map live adapter, SQLite persistence.
 - [x] WASM bindings of the domain for the browser (`crates/domain-wasm`).
-- [x] Web client, Android app, iOS app scaffolds (see each folder's README).
+- [x] Web PWA: live tracking, Leaflet map, hazards, offline queue, cached profile, WASM energy/coverage.
+- [x] Android app: Compose UI, Android Auto templates, voice commands, Room cache + WorkManager sync.
+- [x] iOS app: SwiftUI, CarPlay templates, offline JSON store and queue (39 package tests, simulator build).
 - [x] Offline: idempotent report queue, route coverage, sync rules in the domain.
 - [ ] Auth, multi-user, push, offline maps.
 

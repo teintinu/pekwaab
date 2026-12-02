@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Pekwaab">
+  <rect width="512" height="512" rx="123" fill="#065f46" />
+  <path
+    d="M97 415 C154 143 358 143 415 415"
+    fill="none"
+    stroke="#6ee7b7"
+    stroke-width="46"
+    stroke-linecap="round"
+  />
+  <circle cx="256" cy="154" r="36" fill="#ecfdf5" />
+</svg>

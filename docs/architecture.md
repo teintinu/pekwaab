@@ -32,6 +32,22 @@ Any arrow pointing out of the domain is a bug.
 This is enforced socially by `AGENTS.md`; v0.1 will add a CI check that fails when a PR touches
 `crates/domain` without a matching `spec:` label.
 
+## Offline flow
+
+```
+GPS ──▶ tracker (platform) ──▶ POST /v1/trips/estimate ──▶ domain::EstimateEnergy
+                    │  offline / API error
+                    └─▶ WASM domain::EstimateEnergy (same code, same result)
+
+report ──▶ local queue (IndexedDB / Room / JSON) with Idempotency-Key
+       ──▶ connectivity returns ──▶ POST /v1/hazards (Idempotency-Key)
+              success → remove; failure → attempts++, retry ≤ 5
+       ──▶ domain::SyncOfflineHazards defines order and limits
+```
+
+Map/POI preloading uses `domain::PlanOfflineCoverage` (route bbox + 3 km corridor) in the browser; the
+mobile apps reuse the same corridor constant in their prefetch hook.
+
 ## Versioning
 
 `0.0.1` everywhere (Cargo workspace, `web/package.json`, Android `versionName`, iOS marketing version).

@@ -7,49 +7,46 @@ use pekwaab_domain::entities::{GeoPoint, VehicleProfile};
 use pekwaab_domain::use_cases::{EstimateEnergy, PlanOfflineCoverage};
 use wasm_bindgen::prelude::*;
 
-fn js_error(error: impl std::fmt::Display) -> JsValue
-{
-  JsValue::from_str(&error.to_string())
+fn js_error(error: impl std::fmt::Display) -> JsValue {
+    JsValue::from_str(&error.to_string())
 }
 
 #[wasm_bindgen]
-pub fn version() -> String
-{
-  env!("CARGO_PKG_VERSION").to_string()
+pub fn version() -> String {
+    env!("CARGO_PKG_VERSION").to_string()
 }
 
 /// Estimates energy for a JSON `VehicleProfile` and a JSON array of `GeoPoint`.
 #[wasm_bindgen]
-pub fn estimate_energy(vehicle_json: &str, points_json: &str) -> Result<String, JsValue>
-{
-  let vehicle: VehicleProfile = serde_json::from_str(vehicle_json).map_err(js_error)?;
-  let points: Vec<GeoPoint> = serde_json::from_str(points_json).map_err(js_error)?;
-  let estimate = EstimateEnergy.execute(&vehicle, &points).map_err(js_error)?;
-  serde_json::to_string(&estimate).map_err(js_error)
+pub fn estimate_energy(vehicle_json: &str, points_json: &str) -> Result<String, JsValue> {
+    let vehicle: VehicleProfile = serde_json::from_str(vehicle_json).map_err(js_error)?;
+    let points: Vec<GeoPoint> = serde_json::from_str(points_json).map_err(js_error)?;
+    let estimate = EstimateEnergy
+        .execute(&vehicle, &points)
+        .map_err(js_error)?;
+    serde_json::to_string(&estimate).map_err(js_error)
 }
 
 /// Offline coverage for a JSON array of `GeoPoint`, padded by `corridor_km`.
 #[wasm_bindgen]
-pub fn offline_coverage(points_json: &str, corridor_km: f64) -> Result<String, JsValue>
-{
-  let points: Vec<GeoPoint> = serde_json::from_str(points_json).map_err(js_error)?;
-  let coverage = PlanOfflineCoverage.execute(&points, corridor_km).map_err(js_error)?;
-  serde_json::to_string(&coverage).map_err(js_error)
+pub fn offline_coverage(points_json: &str, corridor_km: f64) -> Result<String, JsValue> {
+    let points: Vec<GeoPoint> = serde_json::from_str(points_json).map_err(js_error)?;
+    let coverage = PlanOfflineCoverage
+        .execute(&points, corridor_km)
+        .map_err(js_error)?;
+    serde_json::to_string(&coverage).map_err(js_error)
 }
 
 /// Maximum automatic upload attempts for an offline report.
 #[wasm_bindgen]
-pub fn max_upload_attempts() -> u32
-{
-  pekwaab_domain::use_cases::MAX_UPLOAD_ATTEMPTS
+pub fn max_upload_attempts() -> u32 {
+    pekwaab_domain::use_cases::MAX_UPLOAD_ATTEMPTS
 }
 
 #[cfg(test)]
-mod tests
-{
-  #[test]
-  fn version_is_the_workspace_version()
-  {
-    assert_eq!(super::version(), "0.0.1");
-  }
+mod tests {
+    #[test]
+    fn version_is_the_workspace_version() {
+        assert_eq!(super::version(), "0.0.1");
+    }
 }

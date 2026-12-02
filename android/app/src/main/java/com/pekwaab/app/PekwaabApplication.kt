@@ -1,0 +1,48 @@
+package com.pekwaab.app
+
+import android.app.Application
+import android.content.Context
+import com.pekwaab.app.data.ConnectivityMonitor
+import com.pekwaab.app.data.api.PekwaabApi
+import com.pekwaab.app.data.local.PekwaabDatabase
+import com.pekwaab.app.data.repo.HazardsRepository
+import com.pekwaab.app.data.repo.TrackingRepository
+import com.pekwaab.app.data.repo.VehicleRepository
+import com.pekwaab.app.data.sync.HazardSyncWorker
+import com.pekwaab.app.voice.VoiceCommandParser
+
+/**
+ * Manual dependency container.
+ *
+ * v0.0.1 keeps wiring explicit instead of introducing a DI framework: one HTTP client, one Room
+ * database, one set of repositories and one parser, shared by the Compose UI and the car screen.
+ */
+class AppContainer(context: Context) {
+    private val appContext = context.applicationContext
+    private val database = PekwaabDatabase.get(appContext)
+
+    val connectivity: ConnectivityMonitor = ConnectivityMonitor(appContext)
+    val api: PekwaabApi = PekwaabApi()
+    val vehicleRepository: VehicleRepository =
+        VehicleRepository(api, database.cacheDao(), PekwaabApi.PekwaabJson)
+    val hazardsRepository: HazardsRepository =
+        HazardsRepository(appContext, api, database.cacheDao())
+    val trackingRepository: TrackingRepository =
+        TrackingRepository(appContext, api, database.cacheDao(), PekwaabApi.PekwaabJson)
+    val voiceCommandParser: VoiceCommandParser = VoiceCommandParser()
+
+    init {
+        // Flush anything queued while the app was offline.
+        HazardSyncWorker.enqueue(appContext)
+    }
+}
+
+class PekwaabApplication : Application() {
+    lateinit var container: AppContainer
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        container = AppContainer(this)
+    }
+}

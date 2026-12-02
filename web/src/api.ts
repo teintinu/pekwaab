@@ -1,0 +1,231 @@
+const API_URL = (import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8080').replace(/\/+$/, '');
+
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
+export function isRetryableApiError(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    (error.status === 0 || error.status === 429 || error.status >= 500)
+  );
+}
+
+export function errorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    return error.message;
+  }
+  if (error instanceof DOMException && error.name === 'AbortError') {
+    return 'The request was cancelled.';
+  }
+  if (error instanceof TypeError) {
+    return 'Cannot reach the Pekwaab API. Check that the server is running.';
+  }
+  if (error instanceof Error && error.message !== '') {
+    return error.message;
+  }
+  return 'Something went wrong. Please try again.';
+}
+
+function isErrorBody(value: unknown): value is { error: string } {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  return typeof (value as Record<string, unknown>).error === 'string';
+}
+
+async function requestJson<T>(
+  path: string,
+  init: RequestInit = {},
+  signal?: AbortSignal,
+): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      ...init,
+      headers: {
+        Accept: 'application/json',
+        ...(init.body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...init.headers,
+      },
+      signal,
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw error;
+    }
+    throw new ApiError('Cannot reach the Pekwaab API. Check that the server is running.', 0);
+  }
+
+  if (!response.ok) {
+    let message = `Request failed with status ${response.status}.`;
+    try {
+      const body: unknown = await response.json();
+      if (isErrorBody(body)) {
+        message = body.error;
+      }
+    } catch {
+      // The API did not send a JSON error body; keep the status message.
+    }
+    throw new ApiError(message, response.status);
+  }
+
+  const text = await response.text();
+  if (text === '') {
+    return null as T;
+  }
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new ApiError('The API returned an invalid response.', response.status);
+  }
+}
+
+export type VehicleKind = 'electric' | 'combustion' | 'hybrid';
+
+export interface VehicleProfile {
+  kind: VehicleKind;
+  battery_kwh_usable: number | null;
+  reference_consumption_wh_per_km: number | null;
+  fuel_l_per_100km: number | null;
+  tank_liters: number | null;
+  mass_kg: number | null;
+  drag_area: number | null;
+  battery_soc_percent: number | null;
+}
+
+export async function getVehicle(signal?: AbortSignal): Promise<VehicleProfile | null> {
+  try {
+    return await requestJson<VehicleProfile>('/v1/vehicle', {}, signal);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+export function putVehicle(
+  profile: VehicleProfile,
+  signal?: AbortSignal,
+): Promise<VehicleProfile | null> {
+  return requestJson<VehicleProfile | null>(
+    '/v1/vehicle',
+    { method: 'PUT', body: JSON.stringify(profile) },
+    signal,
+  );
+}
+
+export interface TripPoint {
+  lat: number;
+  lon: number;
+  altitude_m: number;
+  timestamp_ms: number;
+}
+
+export interface EnergyBreakdown {
+  rolling_wh: number;
+  aero_wh: number;
+  grade_wh: number;
+  aux_wh: number;
+}
+
+export interface TripEstimate {
+  distance_m: number;
+  duration_s: number;
+  average_speed_kmh: number;
+  energy_wh: number;
+  fuel_liters: number | null;
+  breakdown: EnergyBreakdown;
+  altitude_gain_m: number;
+}
+
+export function estimateTrip(
+  points: readonly TripPoint[],
+  signal?: AbortSignal,
+): Promise<TripEstimate> {
+  return requestJson<TripEstimate>(
+    '/v1/trips/estimate',
+    { method: 'POST', body: JSON.stringify({ points }) },
+    signal,
+  );
+}
+
+export type HazardKind =
+  | 'accident'
+  | 'hazard'
+  | 'pothole'
+  | 'road_closure'
+  | 'construction'
+  | 'stopped_vehicle'
+  | 'flooding'
+  | 'debris'
+  | 'animal';
+
+export type HazardVote = 'confirm' | 'deny';
+
+export interface Hazard {
+  id: string;
+  kind: HazardKind;
+  lat: number;
+  lon: number;
+  reported_at_ms: number;
+  expires_at_ms: number;
+  confidence: number;
+  confirmations: number;
+  denials: number;
+}
+
+export interface HazardReportInput {
+  kind: HazardKind;
+  lat: number;
+  lon: number;
+}
+
+export function listHazards(bbox: string, signal?: AbortSignal): Promise<Hazard[]> {
+  return requestJson<Hazard[]>(
+    `/v1/hazards?bbox=${encodeURIComponent(bbox)}`,
+    {},
+    signal,
+  );
+}
+
+export interface ReportHazardOptions {
+  idempotencyKey?: string;
+  signal?: AbortSignal;
+}
+
+export function reportHazard(
+  input: HazardReportInput,
+  options: ReportHazardOptions = {},
+): Promise<Hazard | null> {
+  return requestJson<Hazard | null>(
+    '/v1/hazards',
+    {
+      method: 'POST',
+      body: JSON.stringify(input),
+      ...(options.idempotencyKey === undefined
+        ? {}
+        : { headers: { 'Idempotency-Key': options.idempotencyKey } }),
+    },
+    options.signal,
+  );
+}
+
+export async function voteHazard(
+  id: string,
+  vote: HazardVote,
+  signal?: AbortSignal,
+): Promise<void> {
+  await requestJson<unknown>(
+    `/v1/hazards/${encodeURIComponent(id)}/votes`,
+    { method: 'POST', body: JSON.stringify({ vote }) },
+    signal,
+  );
+}
