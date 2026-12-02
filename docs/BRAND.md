@@ -3,8 +3,9 @@
 ## Logo and icon
 
 - `brand/icon.svg` — the mark (forest pin, terracotta dot, winding road), transparent background.
-- `brand/icon-square.svg` — app/PWA icon on the sand background.
-- `scripts/render-brand.py` — regenerates the PNG icons from the mark for the PWA and iOS.
+- `brand/icon-square.svg` — rounded mark for the site/web header.
+- `brand/icon-app.svg` / `brand/icon-maskable.svg` — opaque app icons and the maskable PWA icon.
+- `web/scripts/render-brand.mjs` — rasterizes the official SVGs with resvg for the PWA and iOS.
 
 Wordmark: **Pekwaab** set in Montserrat 700/800. Do not redraw the mark by hand; edit the SVG in
 `brand/` and re-run the render script.
@@ -38,6 +39,6 @@ Wordmark: **Pekwaab** set in Montserrat 700/800. Do not redraw the mark by hand;
 ## Rules
 
 1. Never hardcode a brand hex in a component; use the token/scale.
-2. Regenerate PNG icons after changing `brand/icon.svg` (`python3 scripts/render-brand.py`).
+2. Regenerate PNG icons after changing the SVGs (`cd web && node scripts/render-brand.mjs`).
 3. Keep the wordmark in Montserrat 700/800; do not stretch or outline it.
 4. When adding a new platform, map the same tokens instead of inventing new colors.
