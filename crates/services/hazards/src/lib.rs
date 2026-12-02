@@ -13,7 +13,10 @@ use axum::{
 };
 use pekwaab_domain::entities::{GeoPoint, HazardKind};
 use pekwaab_domain::ports::{Clock, HazardRepository};
-use pekwaab_domain::use_cases::{HazardVote, ListHazards, ReportHazard, VoteHazard};
+use pekwaab_domain::use_cases::{
+    DrivingContext, EvaluateHazardAlerts, HazardVote, ListHazards, ReportHazard, VoteHazard,
+    DEFAULT_LOOKAHEAD_M, MAX_LOOKAHEAD_M,
+};
 use pekwaab_http::{error_response, health, parse_bbox, to_response, BboxQuery};
 use serde::Deserialize;
 
@@ -36,6 +39,7 @@ pub fn router(state: State) -> Router {
         .route("/health", get(health))
         .route("/v1/hazards", get(list_hazards).post(report_hazard))
         .route("/v1/hazards/{id}/votes", post(vote_hazard))
+        .route("/v1/alerts", get(alerts))
         .with_state(state)
 }
 
@@ -114,6 +118,47 @@ async fn vote_hazard(
     };
     match use_case.execute(id, vote) {
         Ok(hazard) => Json(hazard).into_response(),
+        Err(error) => to_response(error),
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct AlertQuery {
+    lat: f64,
+    lon: f64,
+    #[serde(default)]
+    heading: Option<f64>,
+    #[serde(default)]
+    speed_mps: Option<f64>,
+    #[serde(default)]
+    lookahead_m: Option<f64>,
+}
+
+/// Hazards ahead of a moving driver, filtered by the domain rule.
+async fn alerts(AxumState(state): AxumState<State>, Query(query): Query<AlertQuery>) -> Response {
+    let now = state.clock.now_ms();
+    let lookahead = query.lookahead_m.unwrap_or(DEFAULT_LOOKAHEAD_M);
+    let bounded = lookahead.clamp(1.0, MAX_LOOKAHEAD_M);
+    let lat_delta = bounded / 111_000.0;
+    let lon_delta = lat_delta / query.lat.to_radians().cos().abs().max(0.01);
+    let hazards = state.hazards.list_bbox(
+        query.lat - lat_delta,
+        query.lon - lon_delta,
+        query.lat + lat_delta,
+        query.lon + lon_delta,
+    );
+    let context = DrivingContext {
+        position: GeoPoint {
+            lat: query.lat,
+            lon: query.lon,
+            altitude_m: None,
+            timestamp_ms: now,
+        },
+        heading_deg: query.heading,
+        speed_mps: query.speed_mps,
+    };
+    match EvaluateHazardAlerts.execute(context, now, &hazards, lookahead) {
+        Ok(alerts) => Json(alerts).into_response(),
         Err(error) => to_response(error),
     }
 }

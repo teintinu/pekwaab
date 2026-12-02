@@ -15,6 +15,7 @@ All bodies are JSON. Errors use `{"error":"message"}` with HTTP 4xx/5xx.
 | POST | `/v1/hazards/{id}/votes` | `{"vote":"confirm"|"deny"}` |
 | GET | `/v1/charging/stations?bbox=...` | charging stations in the box |
 | GET | `/v1/traffic?bbox=...` | traffic incidents in the box |
+| GET | `/v1/alerts?lat=&lon=&heading=&speed_mps=` | hazards ahead of the driver |
 | POST | `/v1/route` | route through waypoints |
 | POST | `/v1/obd2/telemetry` | apply an OBD-II sample to the vehicle profile |
 | GET | `/v1/flags?user_id=...` | evaluate feature flags for one device |
@@ -219,3 +220,18 @@ curl -H 'x-owner-id: device-0001' http://localhost:8080/v1/kv
 `PUT` returns the stored entry, `GET` returns 404 when absent, `DELETE` returns `{"deleted":bool}` and
 `GET /v1/kv` returns quota usage. v0.0.1 has no authentication: the header is a device identifier, not
 a credential; a token-derived owner will replace it before multi-user use.
+
+
+## Hazard alerts
+
+`GET /v1/alerts?lat=-23.5&lon=-46.6&heading=90&speed_mps=13&lookahead_m=800`
+
+Returns at most five hazards ahead of the driver, nearest first:
+
+```json
+[{"hazard_id":"…","kind":"pothole","distance_m":220.0,"bearing_deg":90.2,"eta_s":16.9}]
+```
+
+The domain rule is shared with the web client: only visible hazards inside the look-ahead
+(1–5000 m, default 800), within a 60° cone when `heading` is present, with ETA from `speed_mps`.
+`heading` and `speed_mps` are optional; without a heading every hazard in range is returned.

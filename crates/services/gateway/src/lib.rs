@@ -82,6 +82,7 @@ pub fn router(state: State) -> Router {
         .route("/v1/charging/{*rest}", any(charging_proxy))
         .route("/v1/hazards", any(hazards_proxy))
         .route("/v1/hazards/{*rest}", any(hazards_proxy))
+        .route("/v1/alerts", any(hazards_proxy))
         .route("/v1/traffic", any(traffic_proxy))
         .route("/v1/route", any(routing_proxy))
         .route("/v1/search", any(search_proxy))

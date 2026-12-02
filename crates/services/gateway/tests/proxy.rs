@@ -504,3 +504,15 @@ async fn kv_is_proxied_with_the_owner_header() {
     let body: Value = get.json().await.expect("json");
     assert_eq!(body["value"], "dark");
 }
+
+#[tokio::test]
+async fn hazard_alerts_are_proxied() {
+    let base = stack(false).await;
+    let client = reqwest::Client::new();
+    let report = json!({"kind": "pothole", "lat": 0.0, "lon": 0.002});
+    let created = post(&client, &format!("{base}/v1/hazards"), &report).await;
+    assert_eq!(created.status, StatusCode::CREATED);
+    let reply = get(&client, &format!("{base}/v1/alerts?lat=0&lon=0&heading=90")).await;
+    assert_eq!(reply.status, StatusCode::OK);
+    assert_eq!(reply.body.as_array().unwrap().len(), 1);
+}

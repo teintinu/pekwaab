@@ -172,3 +172,31 @@ async fn voting_on_an_unknown_hazard_is_404() {
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert!(body["error"].as_str().unwrap().starts_with("not found:"));
 }
+
+#[tokio::test]
+async fn alerts_only_return_hazards_ahead() {
+    let app = router(state());
+    let report = json!({"kind": "pothole", "lat": 0.0, "lon": 0.002});
+    let (status, _) = call(app.clone(), json("POST", "/v1/hazards", report)).await;
+    assert_eq!(status, StatusCode::CREATED);
+
+    let (status, body) = call(
+        app.clone(),
+        get("/v1/alerts?lat=0&lon=0&heading=90&speed_mps=10"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let alerts = body.as_array().unwrap();
+    assert_eq!(alerts.len(), 1);
+    assert_eq!(alerts[0]["kind"], "pothole");
+    assert!(alerts[0]["distance_m"].as_f64().unwrap() > 100.0);
+
+    let (_, body) = call(app, get("/v1/alerts?lat=0&lon=0&heading=270")).await;
+    assert!(body.as_array().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn alerts_reject_invalid_headings() {
+    let (status, _) = call(router(state()), get("/v1/alerts?lat=0&lon=0&heading=400")).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+}
