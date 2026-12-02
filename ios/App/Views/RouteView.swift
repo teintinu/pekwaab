@@ -106,13 +106,17 @@ struct RouteView: View {
       HStack(spacing: 6) {
         if showsCachedRoute {
           StatusBadge(
-            text: "Cached \(PekwaabFormat.time(planner.savedAt))",
+            text: AppLocalization.string("Cached \(PekwaabFormat.time(planner.savedAt))"),
             systemImage: "clock.arrow.circlepath",
             tint: .orange
           )
         }
         if !state.isOnline {
-          StatusBadge(text: "Offline", systemImage: "wifi.slash", tint: .orange)
+          StatusBadge(
+            text: AppLocalization.string("Offline"),
+            systemImage: "wifi.slash",
+            tint: .orange
+          )
         }
       }
       .padding(10)
@@ -278,7 +282,11 @@ struct RouteView: View {
                 .controlSize(.small)
                 .tint(.white)
             }
-            Text(planner.isPlanning ? "Planning route…" : "Plan route")
+            Text(
+              verbatim: planner.isPlanning
+                ? AppLocalization.string("Planning route…")
+                : AppLocalization.string("Plan route")
+            )
               .font(.headline)
           }
           .frame(maxWidth: .infinity)
@@ -317,18 +325,18 @@ struct RouteView: View {
       HStack(spacing: 12) {
         MetricCard(
           icon: "map.fill",
-          title: "Distance",
+          title: AppLocalization.string("Distance"),
           value: PekwaabFormat.distance(route.distanceM)
         )
         MetricCard(
           icon: "clock.fill",
-          title: "Duration",
+          title: AppLocalization.string("Duration"),
           value: PekwaabFormat.duration(route.durationS)
         )
         MetricCard(
           icon: "speedometer",
-          title: "Avg speed",
-          value: String(format: "%.0f km/h", route.averageSpeedKmh)
+          title: AppLocalization.string("Avg speed"),
+          value: PekwaabFormat.speed(route.averageSpeedKmh)
         )
       }
 
@@ -354,7 +362,11 @@ struct RouteView: View {
           .font(.headline)
         Spacer()
         if showsCachedRoute {
-          StatusBadge(text: "Cached", systemImage: "clock.arrow.circlepath", tint: .orange)
+          StatusBadge(
+            text: AppLocalization.string("Cached"),
+            systemImage: "clock.arrow.circlepath",
+            tint: .orange
+          )
         }
       }
 
@@ -364,21 +376,20 @@ struct RouteView: View {
           MetricCard(icon: energy.icon, title: energy.title, value: energy.value)
           MetricCard(
             icon: "battery.75",
-            title: "SoC after",
+            title: AppLocalization.string("SoC after"),
             value: PekwaabFormat.percent(estimate.socAfterPercent)
           )
           MetricCard(
             icon: "arrow.up.forward",
-            title: "Climb",
-            value: String(format: "%.0f m", estimate.altitudeGainM)
+            title: AppLocalization.string("Climb"),
+            value: PekwaabFormat.meters(estimate.altitudeGainM)
           )
         }
 
         Text(
-          "Rolling \(Int(estimate.breakdown.rollingWh)) Wh · "
-            + "Aero \(Int(estimate.breakdown.aeroWh)) Wh · "
-            + "Grade \(Int(estimate.breakdown.gradeWh)) Wh · "
-            + "Aux \(Int(estimate.breakdown.auxWh)) Wh"
+          verbatim: AppLocalization.string(
+            "Rolling \(Int(estimate.breakdown.rollingWh)) Wh · Aero \(Int(estimate.breakdown.aeroWh)) Wh · Grade \(Int(estimate.breakdown.gradeWh)) Wh · Aux \(Int(estimate.breakdown.auxWh)) Wh"
+          )
         )
         .font(.caption2)
         .foregroundStyle(.secondary)
@@ -394,7 +405,10 @@ struct RouteView: View {
             .foregroundStyle(.secondary)
         }
       } else {
-        Text(planner.estimateNote ?? "No energy estimate is available for this route.")
+        Text(
+          planner.estimateNote
+            ?? AppLocalization.string("No energy estimate is available for this route.")
+        )
           .font(.footnote)
           .foregroundStyle(.secondary)
       }
@@ -413,7 +427,9 @@ struct RouteView: View {
         Spacer()
         if let plan = planner.chargingPlan {
           StatusBadge(
-            text: plan.feasible ? "Feasible" : "Not feasible",
+            text: plan.feasible
+              ? AppLocalization.string("Feasible")
+              : AppLocalization.string("Not feasible"),
             systemImage: plan.feasible ? "checkmark.circle.fill" : "exclamationmark.triangle.fill",
             tint: plan.feasible ? .green : .orange
           )
@@ -427,9 +443,13 @@ struct RouteView: View {
       } else if let plan = planner.chargingPlan {
         if plan.stops.isEmpty {
           Text(
-            plan.feasible
-              ? "No charging needed — the route is within the current range."
-              : "No charging stop could be reached with the current state of charge and reserve."
+            verbatim: plan.feasible
+              ? AppLocalization.string(
+                "No charging needed — the route is within the current range."
+              )
+              : AppLocalization.string(
+                "No charging stop could be reached with the current state of charge and reserve."
+              )
           )
           .font(.footnote)
           .foregroundStyle(plan.feasible ? .green : .orange)
@@ -437,12 +457,17 @@ struct RouteView: View {
           ForEach(plan.stops) { stop in
             chargingStopRow(stop)
           }
-          Text("Total charge time \(PekwaabFormat.duration(plan.totalChargeMinutes * 60)).")
+          Text(
+            "Total charge time \(PekwaabFormat.duration(plan.totalChargeMinutes * 60))."
+          )
             .font(.caption)
             .foregroundStyle(.secondary)
         }
       } else {
-        Text(planner.chargingNote ?? "No charging plan is available for this route.")
+        Text(
+          planner.chargingNote
+            ?? AppLocalization.string("No charging plan is available for this route.")
+        )
           .font(.footnote)
           .foregroundStyle(.secondary)
       }
@@ -463,10 +488,9 @@ struct RouteView: View {
           .foregroundStyle(.secondary)
       }
       Text(
-        "\(Int(stop.chargeMinutes.rounded())) min · "
-          + "\(PekwaabFormat.percent(stop.arrivalSocPercent)) → "
-          + "\(PekwaabFormat.percent(stop.departureSocPercent)) SoC · "
-          + String(format: "%.0f kW", stop.station.powerKw)
+        verbatim: AppLocalization.string(
+          "\(Int(stop.chargeMinutes.rounded())) min · \(PekwaabFormat.percent(stop.arrivalSocPercent)) → \(PekwaabFormat.percent(stop.departureSocPercent)) SoC · \(PekwaabFormat.power(stop.station.powerKw))"
+        )
       )
       .font(.caption)
       .foregroundStyle(.secondary)
@@ -482,7 +506,11 @@ struct RouteView: View {
           .font(.headline)
         Spacer()
         if showsCachedTraffic {
-          StatusBadge(text: "Cached", systemImage: "clock.arrow.circlepath", tint: .orange)
+          StatusBadge(
+            text: AppLocalization.string("Cached"),
+            systemImage: "clock.arrow.circlepath",
+            tint: .orange
+          )
         } else if !planner.traffic.isEmpty {
           Text("\(planner.traffic.count)")
             .font(.caption)
@@ -530,9 +558,7 @@ struct RouteView: View {
       Label("Plan once, keep it offline", systemImage: "arrow.down.circle")
         .font(.headline)
       Text(
-        "The last route, its energy estimate, charging stops and traffic snapshot are saved in "
-          + "Application Support. When the API is unreachable the Route tab and CarPlay fall back "
-          + "to that snapshot with a Cached badge and timestamp."
+        "The last route, its energy estimate, charging stops and traffic snapshot are saved in Application Support. When the API is unreachable the Route tab and CarPlay fall back to that snapshot with a Cached badge and timestamp."
       )
       .font(.footnote)
       .foregroundStyle(.secondary)
@@ -546,13 +572,13 @@ struct RouteView: View {
   private var freshnessBadge: some View {
     if showsCachedRoute {
       StatusBadge(
-        text: "Cached \(PekwaabFormat.time(planner.savedAt))",
+        text: AppLocalization.string("Cached \(PekwaabFormat.time(planner.savedAt))"),
         systemImage: "clock.arrow.circlepath",
         tint: .orange
       )
     } else if let savedAt = planner.savedAt {
       StatusBadge(
-        text: "Updated \(PekwaabFormat.time(savedAt))",
+        text: AppLocalization.string("Updated \(PekwaabFormat.time(savedAt))"),
         systemImage: "checkmark.circle.fill",
         tint: .green
       )
@@ -596,8 +622,8 @@ struct RouteView: View {
 
   private var originLabel: String {
     state.lastFix == nil
-      ? "Origin: waiting for a GPS fix"
-      : "Origin: current location"
+      ? AppLocalization.string("Origin: waiting for a GPS fix")
+      : AppLocalization.string("Origin: current location")
   }
 
   // MARK: - Map helpers
@@ -651,9 +677,13 @@ struct RouteView: View {
   private func trafficDetail(_ incident: TrafficIncident) -> String {
     var parts: [String] = []
     if let delay = incident.delayS {
-      parts.append(delay >= 60 ? "\(delay / 60) min delay" : "\(delay) s delay")
+      parts.append(
+        delay >= 60
+          ? AppLocalization.string("\(delay / 60) min delay")
+          : AppLocalization.string("\(delay) s delay")
+      )
     }
-    parts.append("Source: \(incident.source)")
+    parts.append(AppLocalization.string("Source: \(incident.source)"))
     return parts.joined(separator: " · ")
   }
 

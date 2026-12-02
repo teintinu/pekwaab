@@ -6,6 +6,8 @@ options:
   createIntermediateGroups: true
   groupSortPosition: top
   bundleIdPrefix: app.pekwaab
+  developmentLanguage: en
+  postGenCommand: scripts/set-known-regions.sh
 
 settings:
   base:

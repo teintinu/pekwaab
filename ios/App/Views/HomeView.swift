@@ -43,12 +43,18 @@ struct HomeView: View {
   private var header: some View {
     HStack(spacing: 8) {
       StatusBadge(
-        text: state.isTracking ? "Tracking" : "Idle",
+        text: state.isTracking
+          ? AppLocalization.string("Tracking")
+          : AppLocalization.string("Idle"),
         systemImage: state.isTracking ? "record.circle.fill" : "pause.circle.fill",
         tint: state.isTracking ? .green : .secondary
       )
       if !state.isOnline {
-        StatusBadge(text: "Offline", systemImage: "wifi.slash", tint: .orange)
+        StatusBadge(
+          text: AppLocalization.string("Offline"),
+          systemImage: "wifi.slash",
+          tint: .orange
+        )
       }
       Spacer()
       Text(locationSummary)
@@ -59,17 +65,22 @@ struct HomeView: View {
 
   private var locationSummary: String {
     switch state.locationStatus {
-    case .authorizedAlways, .authorizedWhenInUse: return "Location on"
-    case .notDetermined: return "Location not requested"
-    case .denied: return "Location denied"
-    case .restricted: return "Location restricted"
-    @unknown default: return "Location unknown"
+    case .authorizedAlways, .authorizedWhenInUse:
+      return AppLocalization.string("Location on")
+    case .notDetermined: return AppLocalization.string("Location not requested")
+    case .denied: return AppLocalization.string("Location denied")
+    case .restricted: return AppLocalization.string("Location restricted")
+    @unknown default: return AppLocalization.string("Location unknown")
     }
   }
 
   private var speedCard: some View {
     VStack(spacing: 2) {
-      Text(String(format: "%.0f", state.speedKmh))
+      Text(
+        state.speedKmh.formatted(
+          .number.precision(.fractionLength(0)).locale(AppLocalization.locale)
+        )
+      )
         .font(.system(size: 84, weight: .bold, design: .rounded))
         .monospacedDigit()
         .foregroundStyle(state.isTracking ? .primary : .secondary)
@@ -92,20 +103,20 @@ struct HomeView: View {
     ) {
       MetricCard(
         icon: "mountain.2.fill",
-        title: "Altitude",
-        value: state.altitudeM.map { String(format: "%.0f m", $0) } ?? "—"
+        title: AppLocalization.string("Altitude"),
+        value: state.altitudeM.map(PekwaabFormat.meters) ?? PekwaabFormat.dash
       )
       MetricCard(
         icon: "map.fill",
-        title: "Distance",
+        title: AppLocalization.string("Distance"),
         value: PekwaabFormat.distance(state.distanceM)
       )
       let energy = PekwaabFormat.energyMetric(state.estimate)
       MetricCard(icon: energy.icon, title: energy.title, value: energy.value)
       MetricCard(
         icon: "arrow.up.forward",
-        title: "Elevation gain",
-        value: state.estimate.map { String(format: "%.0f m", $0.altitudeGainM) } ?? "—"
+        title: AppLocalization.string("Elevation gain"),
+        value: state.estimate.map { PekwaabFormat.meters($0.altitudeGainM) } ?? PekwaabFormat.dash
       )
     }
   }
@@ -117,9 +128,17 @@ struct HomeView: View {
           .font(.headline)
         Spacer()
         if state.estimateIsCached {
-          StatusBadge(text: "Cached", systemImage: "clock.arrow.circlepath", tint: .orange)
+          StatusBadge(
+            text: AppLocalization.string("Cached"),
+            systemImage: "clock.arrow.circlepath",
+            tint: .orange
+          )
         } else if !state.isOnline {
-          StatusBadge(text: "Offline", systemImage: "wifi.slash", tint: .orange)
+          StatusBadge(
+            text: AppLocalization.string("Offline"),
+            systemImage: "wifi.slash",
+            tint: .orange
+          )
         }
       }
 
@@ -131,20 +150,31 @@ struct HomeView: View {
         }
 
         HStack {
-          labelledValue("Average speed", String(format: "%.0f km/h", estimate.averageSpeedKmh))
+          labelledValue(
+            AppLocalization.string("Average speed"),
+            PekwaabFormat.speed(estimate.averageSpeedKmh)
+          )
           Spacer()
-          labelledValue("Climb", String(format: "%.0f m", estimate.altitudeGainM))
+          labelledValue(
+            AppLocalization.string("Climb"),
+            PekwaabFormat.meters(estimate.altitudeGainM)
+          )
         }
 
         Text(
-          "Rolling \(Int(estimate.breakdown.rollingWh)) Wh · Aero \(Int(estimate.breakdown.aeroWh)) Wh · "
-            + "Grade \(Int(estimate.breakdown.gradeWh)) Wh · Aux \(Int(estimate.breakdown.auxWh)) Wh"
+          verbatim: AppLocalization.string(
+            "Rolling \(Int(estimate.breakdown.rollingWh)) Wh · Aero \(Int(estimate.breakdown.aeroWh)) Wh · Grade \(Int(estimate.breakdown.gradeWh)) Wh · Aux \(Int(estimate.breakdown.auxWh)) Wh"
+          )
         )
         .font(.caption2)
         .foregroundStyle(.secondary)
 
         if let updated = state.estimateUpdatedAt {
-          Text("Updated \(PekwaabFormat.time(updated)) · sent every 10 s")
+          Text(
+            verbatim: AppLocalization.string(
+              "Updated \(PekwaabFormat.time(updated)) · sent every 10 s"
+            )
+          )
             .font(.caption2)
             .foregroundStyle(.secondary)
         }
@@ -154,9 +184,9 @@ struct HomeView: View {
           .foregroundStyle(.red)
       } else {
         Text(
-          state.isTracking
-            ? "Collecting GPS fixes… the first estimate needs two points."
-            : "Start tracking to get an energy estimate."
+          verbatim: state.isTracking
+            ? AppLocalization.string("Collecting GPS fixes… the first estimate needs two points.")
+            : AppLocalization.string("Start tracking to get an energy estimate.")
         )
         .font(.footnote)
         .foregroundStyle(.secondary)
@@ -176,7 +206,7 @@ struct HomeView: View {
       VStack(alignment: .leading, spacing: 6) {
         HStack {
           Label(
-            "\(state.pendingReportCount) report\(state.pendingReportCount == 1 ? "" : "s") waiting to upload",
+            "\(state.pendingReportCount) reports waiting to upload",
             systemImage: "tray.and.arrow.up.fill"
           )
           Spacer()
@@ -188,7 +218,9 @@ struct HomeView: View {
         .font(.footnote.weight(.medium))
 
         if state.exhaustedReportCount > 0 {
-          Text("\(state.exhaustedReportCount) reached the retry limit. Retry or discard them in Settings.")
+          Text(
+            "\(state.exhaustedReportCount) reports reached the retry limit. Retry or discard them in Settings."
+          )
             .font(.caption)
             .foregroundStyle(.orange)
         }
@@ -214,7 +246,9 @@ struct HomeView: View {
       }
     } label: {
       Label(
-        state.isTracking ? "Stop tracking" : "Start tracking",
+        state.isTracking
+          ? AppLocalization.string("Stop tracking")
+          : AppLocalization.string("Start tracking"),
         systemImage: state.isTracking ? "stop.fill" : "play.fill"
       )
       .font(.headline)

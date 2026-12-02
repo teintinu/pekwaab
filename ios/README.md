@@ -29,20 +29,26 @@ ios/
 ├─ PekwaabClient/               Swift Package: models, API client, offline store, retry queue, OBD-II
 │  ├─ Package.swift
 │  ├─ Sources/PekwaabClient/
+│  │  ├─ Localization.swift     AppLanguage + system/stored/base language resolution
 │  │  └─ OBD2/                  transport seam, ELM327 parser/client, CoreBluetooth link, telemetry throttle
-│  └─ Tests/PekwaabClientTests/
+│  └─ Tests/PekwaabClientTests/ (includes LocalizationTests.swift)
 ├─ App/                         SwiftUI app + CarPlay
 │  ├─ PekwaabApp.swift
 │  ├─ AppState.swift
 │  ├─ BackendSettings.swift
+│  ├─ Localization.swift        LanguageStore, AppLocalization, typed error localization
 │  ├─ LocationTracker.swift
 │  ├─ NetworkMonitor.swift
 │  ├─ OBD2State.swift
 │  ├─ Presentation.swift
 │  ├─ Views/
 │  ├─ CarPlay/
-│  ├─ Resources/Info.plist
+│  ├─ Resources/
+│  │  ├─ Info.plist
+│  │  ├─ Localizable.xcstrings  String Catalog: 276 keys × 8 languages
+│  │  └─ InfoPlist.xcstrings    localized location/Bluetooth permission prompts
 │  └─ Pekwaab.entitlements
+├─ scripts/set-known-regions.sh XcodeGen post-generation knownRegions patch
 └─ README.md
 ```
 
@@ -66,7 +72,7 @@ formatting, route/place/traffic/charging decoding, route thinning, route-snapsho
 offline JSON store, retry backoff, the five-attempt upload limit, the OBD-II parser/client (echo,
 `SEARCHING...`, `NO DATA`, `?`, multi-line frames, PIDs, DTCs, command deadlines and serialized
 commands), the `TelemetryThrottle` send policy and `POST /v1/obd2/telemetry` request encoding and
-404 handling — 95 tests.
+404 handling, plus language resolution (stored choice → system preference → English base) — 103 tests.
 
 If SwiftPM is run inside a restricted sandbox that blocks its own nested sandbox or module cache,
 prefix the command with `--disable-sandbox` and point caches inside the checkout:
@@ -143,6 +149,72 @@ unreachable the last persisted estimate is shown with a **Cached** badge and its
 serialises the domain field as `soc_percent`. `PekwaabClient` decodes either name and sends both when
 encoding, so the app works against the documented contract and the running service. This is isolated
 in `PekwaabClient/Sources/PekwaabClient/PekwaabModels.swift`.
+
+## Localization and the language setting
+
+The app ships eight UI languages: English (base), Português, Español, Français, Deutsch, Nederlands,
+Русский and 中文 (Simplified Chinese, `zh-Hans`). Proper nouns such as **Pekwaab**, **CarPlay**,
+**OBD-II**, **Android Auto** and **OpenStreetMap** are intentionally not translated.
+
+### Catalog layout and key style
+
+- `App/Resources/Localizable.xcstrings` — every user-visible app string, including CarPlay templates,
+  alerts, buttons, accessibility labels and error prefixes. It has 276 keys; each key has all eight
+  localizations, and the five count strings use String Catalog plural variations.
+- `App/Resources/InfoPlist.xcstrings` — the location and Bluetooth permission prompts from
+  `Info.plist`, which iOS reads from `InfoPlist.strings` rather than `Localizable.strings`.
+- Keys are the English source strings (`"Start tracking"`, `"No places found for “%@”."`). This keeps
+  the SwiftUI call sites readable and lets Xcode's String Catalog editor show the source text beside
+  each translation.
+
+**Adding a string:**
+
+1. Use it in code as a `LocalizedStringKey` (`Text`, `Label`, `Button`, `navigationTitle`, `Section`,
+   `TextField`, `accessibilityLabel`) or, outside SwiftUI, through
+   `AppLocalization.string("…")`.
+2. Build once (`xcodebuild … build`) so Xcode emits the `LocalizedStringKey`/`String(localized:)`
+   extraction data.
+3. Open `Localizable.xcstrings` in Xcode, click **+** (or use *Editor → Add Localization*), paste the
+   exact source string, and fill in the seven translations. In a text editor the same entry is a
+   `"strings"` object with `localizations` for `en`, `pt`, `es`, `fr`, `de`, `nl`, `ru`, `zh-Hans`.
+4. Keep every format specifier (`%@`, `%lld`, `%.0f`, `%%`) in the translation. For a count, add
+   *Vary by Plural* in the Xcode inspector (or a `variations.plural` object with CLDR categories
+   `one`/`few`/`many`/`other` in JSON); Russian uses `one`/`few`/`many`, Chinese only `other`.
+5. Build and run `swift test`/`xcodebuild` again. `App/Resources/InfoPlist.xcstrings` follows the same
+   workflow for permission prompts.
+
+Source strings and call sites stay in sync through `AppLocalization`: it is a thin wrapper around
+`String(localized:bundle:locale:)` that applies the user's selected language. SwiftUI view text uses
+`LocalizedStringKey` and the environment locale; `String`-typed labels, state/error messages,
+formatters and CarPlay use `AppLocalization` because they are rendered outside a view body.
+
+### Language picker and runtime switching
+
+**Settings → Language** offers *System default* plus the eight endonyms. The choice is stored in
+`UserDefaults` under `pekwaab.language` (`LanguageStore`); `nil`/absent means follow the system
+language. `AppLanguage.resolve(stored:systemPreferred:)` in `PekwaabClient` resolves:
+
+1. the persisted choice, when supported (regional variants such as `pt-BR` match `pt`);
+2. the first supported system preferred language;
+3. English, so the UI never falls back to a key.
+
+The app root applies the result with `.environment(\.locale, language.locale)` and rebuilds the tab
+tree with `.id(language.reloadToken)`, so navigation titles and view bodies update immediately.
+Messages produced outside SwiftUI (backend/OBD-II errors, notes) are already-localized strings; they
+are cleared on a language change and appear in the new language on the next request rather than
+remaining in the previous one. Date and decimal formatting use the same locale through
+`PekwaabFormat`.
+
+CarPlay has no SwiftUI environment. `AppLocalization` therefore reads the same `LanguageStore` value
+and loads the matching compiled `.lproj` bundle from the app bundle (`pt.lproj`, `zh-Hans.lproj`, …)
+with `String(localized:bundle:locale:)`. The coordinator's one-second refresh includes the language
+code in its template signature, so bar buttons, information templates and alerts switch language
+without restarting CarPlay. The built app contains `Localizable.strings`,
+`Localizable.stringsdict` and `InfoPlist.strings` in all eight `.lproj` directories.
+
+`project.yml` sets `developmentLanguage: en` and runs `scripts/set-known-regions.sh` after XcodeGen;
+the script writes `Base, en, pt, es, fr, de, nl, ru, zh-Hans` into `knownRegions`, because XcodeGen
+cannot infer the languages inside a `.xcstrings` file.
 
 ## Route planning, place search and traffic
 
@@ -320,11 +392,16 @@ queued count and "Offline — cached".
 6. **OBD-II:** Bluetooth LE adapter scan/connect, saved-adapter reconnect, live speed/RPM/fuel/
    coolant/voltage/SoC and stored DTCs, with throttled server-side profile sync and an explicit
    BLE-only caveat.
-7. **Settings:** backend URL, connection test, queue retry/discard, offline cache and CarPlay notes.
+7. **Settings:** language picker (System default + 8 languages, applied at runtime to the app and
+   CarPlay), backend URL, connection test, queue retry/discard, offline cache and CarPlay notes.
 
 ## Known limitations / not verified here
 
 - **CarPlay runtime** cannot be tested without Apple's entitlement approval and a real head unit.
+- **Backend-provided error text** is shown as received (for example a 400 message from the charging
+  service); the client only translates its own transport/decoding/OBD-II prefixes.
+- **Translations were authored for this task** and are not professionally reviewed. Native-speaker
+  proofreading is recommended before release; the catalog is the single place to change wording.
 - **Backend integration** could not be exercised in this environment because no service was listening
   on `127.0.0.1:8080`; the client was verified with unit tests and mocked `URLSession` responses.
   The API contract used is `docs/API.md` plus the current axum service's idempotency handling and its

@@ -52,7 +52,7 @@ final class LocationTracker: NSObject {
     case .authorizedAlways, .authorizedWhenInUse:
       manager.startUpdatingLocation()
     default:
-      onError?("Location access is denied. Enable it in iOS Settings to track a trip.")
+      onError?(AppLocalization.string("Location access is denied. Enable it in iOS Settings to track a trip."))
     }
   }
 
@@ -193,7 +193,7 @@ extension LocationTracker: CLLocationManagerDelegate {
         case .authorizedAlways, .authorizedWhenInUse:
           self.manager.startUpdatingLocation()
         case .denied, .restricted:
-          onError?("Location access is denied. Enable it in iOS Settings to track a trip.")
+          onError?(AppLocalization.string("Location access is denied. Enable it in iOS Settings to track a trip."))
         default:
           break
         }
@@ -208,7 +208,7 @@ extension LocationTracker: CLLocationManagerDelegate {
     MainActor.assumeIsolated {
       finishOneShot(with: nil)
       if (error as? CLError)?.code != .locationUnknown {
-        onError?("Location error: \(error.localizedDescription)")
+        onError?(AppLocalization.string("Location error: \(AppLocalization.errorText(error))"))
       }
     }
   }

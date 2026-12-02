@@ -1,0 +1,112 @@
+{
+  "sourceLanguage": "en",
+  "version": "1.0",
+  "strings": {
+    "Pekwaab connects to a Bluetooth LE OBD-II adapter to show live speed, RPM, fuel, coolant, voltage and diagnostic trouble codes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pekwaab connects to a Bluetooth LE OBD-II adapter to show live speed, RPM, fuel, coolant, voltage and diagnostic trouble codes."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Pekwaab liga-se a um adaptador OBD-II Bluetooth LE para mostrar velocidade, RPM, combustível, refrigerante, tensão e códigos de avaria em direto."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pekwaab se conecta a un adaptador OBD-II Bluetooth LE para mostrar velocidad, RPM, combustible, refrigerante, voltaje y códigos de avería en directo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pekwaab se connecte à un adaptateur OBD-II Bluetooth LE pour afficher en direct la vitesse, le régime, le carburant, le liquide de refroidissement, la tension et les codes de panne."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pekwaab verbindet sich mit einem OBD-II-Adapter über Bluetooth LE, um Geschwindigkeit, Drehzahl, Kraftstoff, Kühlmittel, Spannung und Fehlercodes live anzuzeigen."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pekwaab maakt verbinding met een OBD-II-adapter via bluetooth le om live snelheid, toerental, brandstof, koelvloeistof, spanning en storingscodes te tonen."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pekwaab подключается к адаптеру OBD-II по Bluetooth LE, чтобы показывать скорость, обороты, топливо, охлаждающую жидкость, напряжение и коды неисправностей в реальном времени."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pekwaab 连接低功耗蓝牙 OBD-II 适配器，以显示实时速度、转速、燃油、冷却液、电压和故障码。"
+          }
+        }
+      }
+    },
+    "Pekwaab uses your location to measure speed, altitude and distance, estimate trip energy, plan routes from your current position and find hazards and traffic nearby.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pekwaab uses your location to measure speed, altitude and distance, estimate trip energy, plan routes from your current position and find hazards and traffic nearby."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Pekwaab usa a sua localização para medir velocidade, altitude e distância, estimar a energia da viagem, planear rotas a partir da posição atual e encontrar perigos e trânsito por perto."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pekwaab usa tu ubicación para medir velocidad, altitud y distancia, estimar la energía del viaje, planificar rutas desde tu posición actual y encontrar peligros y tráfico cerca."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pekwaab utilise votre position pour mesurer la vitesse, l’altitude et la distance, estimer l’énergie du trajet, calculer des itinéraires depuis votre position et trouver les dangers et le trafic à proximité."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pekwaab verwendet Ihren Standort, um Geschwindigkeit, Höhe und Entfernung zu messen, den Energieverbrauch der Fahrt zu schätzen, Routen ab Ihrem aktuellen Standort zu planen und Gefahren sowie Verkehr in der Nähe zu finden."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pekwaab gebruikt je locatie om snelheid, hoogte en afstand te meten, het energieverbruik van de rit te schatten, routes vanaf je huidige locatie te plannen en gevaren en verkeer in de buurt te vinden."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pekwaab использует геопозицию для измерения скорости, высоты и расстояния, оценки энергии поездки, построения маршрутов от текущего местоположения и поиска опасностей и пробок поблизости."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pekwaab 使用你的定位来测量速度、海拔和距离，估算行程能量，从当前位置规划路线，并查找附近的危险和交通状况。"
+          }
+        }
+      }
+    }
+  }
+}

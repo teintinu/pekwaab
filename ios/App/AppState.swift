@@ -267,7 +267,7 @@ final class AppState: ObservableObject {
   func refreshEstimate() async {
     guard isTracking, recentPoints.count >= 2 else { return }
     guard let client = settings.client else {
-      estimateError = "Set a valid backend URL in Settings."
+      estimateError = AppLocalization.string("Set a valid backend URL in Settings.")
       return
     }
 
@@ -285,7 +285,7 @@ final class AppState: ObservableObject {
         estimateIsCached = true
         estimateError = nil
       } else {
-        estimateError = error.localizedDescription
+        estimateError = AppLocalization.errorText(error)
       }
     }
   }
@@ -306,11 +306,11 @@ final class AppState: ObservableObject {
   private func locationHint() -> String {
     switch locationStatus {
     case .notDetermined:
-      return "Allow location access to find hazards nearby."
+      return AppLocalization.string("Allow location access to find hazards nearby.")
     case .denied, .restricted:
-      return "Location access is denied. Enable it in iOS Settings to find hazards nearby."
+      return AppLocalization.string("Location access is denied. Enable it in iOS Settings to find hazards nearby.")
     default:
-      return "Waiting for a GPS fix…"
+      return AppLocalization.string("Waiting for a GPS fix…")
     }
   }
 
@@ -321,7 +321,7 @@ final class AppState: ObservableObject {
       if vehicle != nil {
         vehicleIsCached = true
       } else {
-        vehicleError = "Set a valid backend URL in Settings."
+        vehicleError = AppLocalization.string("Set a valid backend URL in Settings.")
       }
       return
     }
@@ -344,7 +344,7 @@ final class AppState: ObservableObject {
         vehicleIsCached = true
         vehicleError = nil
       } else {
-        vehicleError = error.localizedDescription
+        vehicleError = AppLocalization.errorText(error)
       }
     }
   }
@@ -380,7 +380,7 @@ final class AppState: ObservableObject {
     defer { isRefreshingHazards = false }
 
     guard let client = settings.client else {
-      hazardsError = "Set a valid backend URL in Settings."
+      hazardsError = AppLocalization.string("Set a valid backend URL in Settings.")
       return
     }
     guard let fix = await currentLocation() else {
@@ -406,7 +406,7 @@ final class AppState: ObservableObject {
       await cache(hazards, as: CacheFile.hazards)
     } catch {
       if hazards.isEmpty {
-        hazardsError = error.localizedDescription
+        hazardsError = AppLocalization.errorText(error)
       } else {
         hazardsIsCached = true
         hazardsError = nil
@@ -453,22 +453,22 @@ final class AppState: ObservableObject {
     do {
       try await reportQueue.enqueue(report, idempotencyKey: key)
     } catch {
-      hazardsError = "Could not save the report for later: \(error.localizedDescription)"
+      hazardsError = AppLocalization.string("Could not save the report for later: \(AppLocalization.errorText(error))")
       return false
     }
     await updateQueueCounts()
 
     guard isOnline, settings.client != nil else {
-      hazardNotice = "\(kind.title) saved offline. It will upload when the backend is reachable."
+      hazardNotice = AppLocalization.string("\(kind.title) saved offline. It will upload when the backend is reachable.")
       return true
     }
 
     await flushPendingReports()
     let pending = await reportQueue.pending()
     if pending.contains(where: { $0.idempotencyKey == key }) {
-      hazardNotice = "\(kind.title) saved. It will be retried automatically."
+      hazardNotice = AppLocalization.string("\(kind.title) saved. It will be retried automatically.")
     } else {
-      hazardNotice = "\(kind.title) reported."
+      hazardNotice = AppLocalization.string("\(kind.title) reported.")
     }
     return true
   }
@@ -476,11 +476,11 @@ final class AppState: ObservableObject {
   func vote(_ hazard: Hazard, _ vote: HazardVote) async {
     guard !votingHazardIDs.contains(hazard.id) else { return }
     guard isOnline else {
-      hazardsError = "Voting needs a connection. The hazard list stays available offline."
+      hazardsError = AppLocalization.string("Voting needs a connection. The hazard list stays available offline.")
       return
     }
     guard let client = settings.client else {
-      hazardsError = "Set a valid backend URL in Settings."
+      hazardsError = AppLocalization.string("Set a valid backend URL in Settings.")
       return
     }
 
@@ -497,7 +497,7 @@ final class AppState: ObservableObject {
       }
       hazardsError = nil
     } catch {
-      hazardsError = error.localizedDescription
+      hazardsError = AppLocalization.errorText(error)
     }
   }
 
@@ -530,10 +530,10 @@ final class AppState: ObservableObject {
         // the report is kept for a manual retry or discard.
         try? await reportQueue.markFailed(
           entry.idempotencyKey,
-          error: error.localizedDescription,
+          error: AppLocalization.errorText(error),
           at: Self.currentTimeMs()
         )
-        syncError = error.localizedDescription
+        syncError = AppLocalization.errorText(error)
       }
     }
 
@@ -607,15 +607,30 @@ final class AppState: ObservableObject {
     guard let client = PekwaabClient(baseURLString: raw) else {
       return ConnectionCheck(
         succeeded: false,
-        message: "Enter a full http:// or https:// URL."
+        message: AppLocalization.string("Enter a full http:// or https:// URL.")
       )
     }
     do {
       let health = try await client.health()
-      return ConnectionCheck(succeeded: true, message: "Connected — API \(health.version)")
+      return ConnectionCheck(
+        succeeded: true,
+        message: AppLocalization.string("Connected — API \(health.version)")
+      )
     } catch {
-      return ConnectionCheck(succeeded: false, message: error.localizedDescription)
+      return ConnectionCheck(succeeded: false, message: AppLocalization.errorText(error))
     }
+  }
+
+  /// Clears transient, already-localized messages when the user changes the app language. Static
+  /// UI text updates through the SwiftUI environment; this prevents a stale banner in the previous
+  /// language from surviving until the next request.
+  func localizationDidChange() {
+    locationMessage = nil
+    estimateError = nil
+    vehicleError = nil
+    hazardsError = nil
+    hazardNotice = nil
+    syncError = nil
   }
 
   // MARK: - Cache helpers

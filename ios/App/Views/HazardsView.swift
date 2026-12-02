@@ -11,7 +11,7 @@ struct HazardsView: View {
           Section {
             HStack {
               Label(
-                "\(state.pendingReportCount) report\(state.pendingReportCount == 1 ? "" : "s") queued",
+                "\(state.pendingReportCount) reports queued",
                 systemImage: "tray.and.arrow.up.fill"
               )
               Spacer()
@@ -43,9 +43,9 @@ struct HazardsView: View {
         Section {
           if state.hazards.isEmpty {
             Text(
-              state.isRefreshingHazards
-                ? "Looking for hazards nearby…"
-                : "No hazards reported within 2 km."
+              verbatim: state.isRefreshingHazards
+                ? AppLocalization.string("Looking for hazards nearby…")
+                : AppLocalization.string("No hazards reported within 2 km.")
             )
             .foregroundStyle(.secondary)
           } else {
@@ -137,8 +137,9 @@ private struct HazardRow: View {
         }
 
         Text(
-          "\(Int((hazard.confidence * 100).rounded()))% confidence · "
-            + "\(hazard.confirmations) confirm · \(hazard.denials) deny"
+          verbatim: AppLocalization.string(
+            "Confidence \(PekwaabFormat.percent(hazard.confidence * 100)) · \(hazard.confirmations) confirm · \(hazard.denials) deny"
+          )
         )
         .font(.caption)
         .foregroundStyle(.secondary)

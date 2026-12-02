@@ -3,17 +3,18 @@ import SwiftUI
 
 /// Display-only presentation for API enums. Business rules stay in the domain/API.
 extension HazardKind {
+  @MainActor
   var title: String {
     switch self {
-    case .accident: return "Accident"
-    case .hazard: return "Hazard"
-    case .pothole: return "Pothole"
-    case .roadClosure: return "Road closure"
-    case .construction: return "Construction"
-    case .stoppedVehicle: return "Stopped vehicle"
-    case .flooding: return "Flooding"
-    case .debris: return "Debris"
-    case .animal: return "Animal"
+    case .accident: return AppLocalization.string("Accident")
+    case .hazard: return AppLocalization.string("Hazard")
+    case .pothole: return AppLocalization.string("Pothole")
+    case .roadClosure: return AppLocalization.string("Road closure")
+    case .construction: return AppLocalization.string("Construction")
+    case .stoppedVehicle: return AppLocalization.string("Stopped vehicle")
+    case .flooding: return AppLocalization.string("Flooding")
+    case .debris: return AppLocalization.string("Debris")
+    case .animal: return AppLocalization.string("Animal")
     }
   }
 
@@ -51,11 +52,12 @@ extension HazardKind {
 }
 
 extension VehicleKind {
+  @MainActor
   var title: String {
     switch self {
-    case .electric: return "Electric"
-    case .combustion: return "Combustion"
-    case .hybrid: return "Hybrid"
+    case .electric: return AppLocalization.string("Electric")
+    case .combustion: return AppLocalization.string("Combustion")
+    case .hybrid: return AppLocalization.string("Hybrid")
     }
   }
 
@@ -69,16 +71,17 @@ extension VehicleKind {
 }
 
 extension PlaceKind {
+  @MainActor
   var title: String {
     switch self {
-    case .fuel: return "Fuel"
-    case .charging: return "Charging"
-    case .food: return "Food"
-    case .parking: return "Parking"
-    case .lodging: return "Lodging"
-    case .shop: return "Shop"
-    case .attraction: return "Attraction"
-    case .other: return "Place"
+    case .fuel: return AppLocalization.string("Fuel")
+    case .charging: return AppLocalization.string("Charging")
+    case .food: return AppLocalization.string("Food")
+    case .parking: return AppLocalization.string("Parking")
+    case .lodging: return AppLocalization.string("Lodging")
+    case .shop: return AppLocalization.string("Shop")
+    case .attraction: return AppLocalization.string("Attraction")
+    case .other: return AppLocalization.string("Place")
     }
   }
 
@@ -110,14 +113,15 @@ extension PlaceKind {
 }
 
 extension TrafficKind {
+  @MainActor
   var title: String {
     switch self {
-    case .jam: return "Traffic jam"
-    case .accident: return "Accident"
-    case .construction: return "Construction"
-    case .roadClosure: return "Road closure"
-    case .hazard: return "Hazard"
-    case .weather: return "Weather"
+    case .jam: return AppLocalization.string("Traffic jam")
+    case .accident: return AppLocalization.string("Accident")
+    case .construction: return AppLocalization.string("Construction")
+    case .roadClosure: return AppLocalization.string("Road closure")
+    case .hazard: return AppLocalization.string("Hazard")
+    case .weather: return AppLocalization.string("Weather")
     }
   }
 
@@ -142,52 +146,84 @@ extension TrafficKind {
   }
 }
 
+/// Locale-aware display formatting shared by the SwiftUI screens and CarPlay.
+@MainActor
 enum PekwaabFormat {
+  /// The dash shown when a value is unavailable. Punctuation, not prose; kept in the catalog so all
+  /// languages can change it if they prefer a different placeholder.
+  static var dash: String { AppLocalization.string("—") }
+
   static func distance(_ meters: Double) -> String {
     if meters < 1_000 {
-      return String(format: "%.0f m", meters)
+      return format("%.0f m", meters)
     }
-    return String(format: "%.1f km", meters / 1_000)
+    return format("%.1f km", meters / 1_000)
+  }
+
+  static func meters(_ value: Double) -> String {
+    format("%.0f m", value)
+  }
+
+  static func speed(_ value: Double) -> String {
+    format("%.0f km/h", value)
+  }
+
+  static func power(_ value: Double) -> String {
+    format("%.0f kW", value)
   }
 
   static func time(_ date: Date?) -> String {
-    guard let date else { return "—" }
-    return date.formatted(date: .omitted, time: .shortened)
+    guard let date else { return dash }
+    return date.formatted(
+      Date.FormatStyle(date: .omitted, time: .shortened).locale(AppLocalization.locale)
+    )
   }
 
   /// Human duration for a route or a charging stop.
   static func duration(_ seconds: Double) -> String {
-    guard seconds.isFinite, seconds > 0 else { return "—" }
+    guard seconds.isFinite, seconds > 0 else { return dash }
     if seconds < 60 {
-      return "< 1 min"
+      return AppLocalization.string("< 1 min")
     }
     let totalMinutes = Int((seconds / 60).rounded())
     let hours = totalMinutes / 60
     let minutes = totalMinutes % 60
     if hours == 0 {
-      return "\(minutes) min"
+      return AppLocalization.string("\(minutes) min")
     }
-    return minutes == 0 ? "\(hours) h" : "\(hours) h \(minutes) min"
+    return minutes == 0
+      ? AppLocalization.string("\(hours) h")
+      : AppLocalization.string("\(hours) h \(minutes) min")
   }
 
   static func percent(_ value: Double?) -> String {
-    guard let value else { return "—" }
-    return "\(Int(value.rounded()))%"
+    guard let value else { return dash }
+    return String(
+      format: AppLocalization.string("%lld%%"),
+      locale: AppLocalization.locale,
+      Int(value.rounded())
+    )
   }
 
-  static func energyMetric(_ estimate: TripEstimate?) -> (title: String, value: String, icon: String) {
+  static func energyMetric(
+    _ estimate: TripEstimate?
+  ) -> (title: String, value: String, icon: String) {
     guard let estimate else {
-      return ("Energy", "—", "bolt.fill")
+      return (AppLocalization.string("Energy"), dash, "bolt.fill")
     }
     if let wattHours = estimate.energyWh {
       let value = wattHours >= 1_000
-        ? String(format: "%.2f kWh", wattHours / 1_000)
-        : String(format: "%.0f Wh", wattHours)
-      return ("Energy", value, "bolt.fill")
+        ? format("%.2f kWh", wattHours / 1_000)
+        : format("%.0f Wh", wattHours)
+      return (AppLocalization.string("Energy"), value, "bolt.fill")
     }
     if let liters = estimate.fuelLiters {
-      return ("Fuel", String(format: "%.2f L", liters), "fuelpump.fill")
+      return (AppLocalization.string("Fuel"), format("%.2f L", liters), "fuelpump.fill")
     }
-    return ("Energy", "—", "bolt.fill")
+    return (AppLocalization.string("Energy"), dash, "bolt.fill")
+  }
+
+  private static func format(_ pattern: String.LocalizationValue, _ value: Double) -> String {
+    String(format: AppLocalization.string(pattern), locale: AppLocalization.locale, value)
   }
 }

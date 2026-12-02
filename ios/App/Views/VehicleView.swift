@@ -86,7 +86,9 @@ struct VehicleView: View {
               .foregroundStyle(.red)
           }
         } footer: {
-          Text("GET and PUT /v1/vehicle. The cached copy is kept in Application Support.")
+          Text(
+            "GET and PUT /v1/vehicle. The cached copy is kept in Application Support."
+          )
         }
       }
       .navigationTitle("Vehicle")
@@ -99,7 +101,7 @@ struct VehicleView: View {
     }
   }
 
-  private func numberField(_ title: String, text: Binding<String>) -> some View {
+  private func numberField(_ title: LocalizedStringKey, text: Binding<String>) -> some View {
     TextField(title, text: text)
       .keyboardType(.decimalPad)
       .textInputAutocapitalization(.never)
@@ -139,7 +141,7 @@ struct VehicleView: View {
 
   private func format(_ value: Double?) -> String {
     guard let value else { return "" }
-    return String(format: "%g", value)
+    return String(format: "%g", locale: AppLocalization.locale, value)
   }
 
   private func parse(_ text: String) -> Double? {
@@ -156,7 +158,7 @@ struct VehicleView: View {
     ]
     for field in fields where !field.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
       if parse(field) == nil {
-        message = "Enter numbers using digits, a dot or a comma."
+        message = AppLocalization.string("Enter numbers using digits, a dot or a comma.")
         isError = true
         return nil
       }
@@ -184,10 +186,10 @@ struct VehicleView: View {
         if let saved = state.vehicle {
           populate(saved)
         }
-        message = "Profile saved."
+        message = AppLocalization.string("Profile saved.")
         isError = false
       } catch {
-        message = error.localizedDescription
+        message = AppLocalization.errorText(error)
         isError = true
       }
       isSaving = false

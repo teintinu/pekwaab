@@ -22,7 +22,34 @@ final class OBD2State: ObservableObject {
   @Published private(set) var adapters: [OBD2Adapter] = []
   @Published private(set) var lastPeripheralIdentifier: UUID?
   @Published private(set) var lastAdapterName: String?
-  @Published private(set) var statusMessage = "Not connected"
+  private enum LinkStatus: Equatable {
+    case notConnected
+    case scanning
+    case found(Int)
+    case noAdapters
+    case ready
+    case connecting(String)
+    case connected
+    case disconnected
+    case connectionLost
+  }
+
+  @Published private var linkStatus: LinkStatus = .notConnected
+
+  /// Human-readable link status, rebuilt in the current app language.
+  var statusMessage: String {
+    switch linkStatus {
+    case .notConnected: return AppLocalization.string("Not connected")
+    case .scanning: return AppLocalization.string("Scanning for Bluetooth LE adapters…")
+    case .found(let count): return AppLocalization.string("\(count) adapters found")
+    case .noAdapters: return AppLocalization.string("No adapters found")
+    case .ready: return AppLocalization.string("Ready to connect")
+    case .connecting(let name): return AppLocalization.string("Connecting to \(name)…")
+    case .connected: return AppLocalization.string("Connected")
+    case .disconnected: return AppLocalization.string("Disconnected")
+    case .connectionLost: return AppLocalization.string("Connection lost")
+    }
+  }
 
   // Live telemetry
   @Published private(set) var speedKmh: Double?
@@ -72,7 +99,7 @@ final class OBD2State: ObservableObject {
     isScanning = true
     adapters = []
     errorMessage = nil
-    statusMessage = "Scanning for Bluetooth LE adapters…"
+    linkStatus = .scanning
 
     scanTask?.cancel()
     scanTask = Task { @MainActor [weak self] in
@@ -81,21 +108,21 @@ final class OBD2State: ObservableObject {
         try await self.transport.startScan()
       } catch {
         self.isScanning = false
-        self.errorMessage = error.localizedDescription
-        self.statusMessage = "Not connected"
+        self.errorMessage = AppLocalization.errorText(error)
+        self.linkStatus = .notConnected
         return
       }
 
       for await found in self.transport.adapterStream() {
         self.adapters = found
         if !found.isEmpty {
-          self.statusMessage = "Found \(found.count) adapter\(found.count == 1 ? "" : "s")"
+          self.linkStatus = .found(found.count)
         }
       }
 
       self.isScanning = false
       if !self.isConnected && !self.isConnecting {
-        self.statusMessage = self.adapters.isEmpty ? "No adapters found" : "Ready to connect"
+        self.linkStatus = self.adapters.isEmpty ? .noAdapters : .ready
       }
     }
   }
@@ -106,7 +133,7 @@ final class OBD2State: ObservableObject {
     transport.stopScan()
     isScanning = false
     if !isConnected && !isConnecting {
-      statusMessage = adapters.isEmpty ? "Not connected" : "Ready to connect"
+      linkStatus = adapters.isEmpty ? .notConnected : .ready
     }
   }
 
@@ -118,7 +145,7 @@ final class OBD2State: ObservableObject {
 
   func reconnectLastAdapter() {
     guard let identifier = lastPeripheralIdentifier else { return }
-    beginConnect(identifier: identifier, name: lastAdapterName ?? "Last adapter")
+    beginConnect(identifier: identifier, name: lastAdapterName ?? AppLocalization.string("Last adapter"))
   }
 
   private func beginConnect(identifier: UUID, name: String) {
@@ -126,7 +153,7 @@ final class OBD2State: ObservableObject {
     stopScan()
     isConnecting = true
     errorMessage = nil
-    statusMessage = "Connecting to \(name)…"
+    linkStatus = .connecting(name)
 
     Task { @MainActor [weak self] in
       guard let self else { return }
@@ -137,7 +164,7 @@ final class OBD2State: ObservableObject {
         self.adapterName = name
         self.isConnected = true
         self.isConnecting = false
-        self.statusMessage = "Connected"
+        self.linkStatus = .connected
         self.lastPeripheralIdentifier = identifier
         self.lastAdapterName = name
         self.defaults.set(identifier.uuidString, forKey: Self.lastPeripheralKey)
@@ -159,7 +186,7 @@ final class OBD2State: ObservableObject {
     isConnecting = false
     adapterName = nil
     clearTelemetry()
-    statusMessage = lastPeripheralIdentifier == nil ? "Not connected" : "Disconnected"
+    linkStatus = lastPeripheralIdentifier == nil ? .notConnected : .disconnected
   }
 
   private func finishWithError(_ error: Error) {
@@ -169,8 +196,8 @@ final class OBD2State: ObservableObject {
     isConnecting = false
     isConnected = false
     adapterName = nil
-    statusMessage = "Not connected"
-    errorMessage = error.localizedDescription
+    linkStatus = .notConnected
+    errorMessage = AppLocalization.errorText(error)
   }
 
   private func handleLinkLoss() {
@@ -179,8 +206,8 @@ final class OBD2State: ObservableObject {
     pollTask = nil
     isConnected = false
     adapterName = nil
-    statusMessage = "Connection lost"
-    errorMessage = Elm327Error.notConnected.localizedDescription
+    linkStatus = .connectionLost
+    errorMessage = AppLocalization.errorText(Elm327Error.notConnected)
   }
 
   private func clearTelemetry() {
@@ -308,10 +335,15 @@ final class OBD2State: ObservableObject {
   }
 
   private func record(_ error: Error) {
-    let message = error.localizedDescription
+    let message = AppLocalization.errorText(error)
     if errorMessage != message {
       errorMessage = message
     }
+  }
+
+  /// Clears the last error (already localized) when the app language changes.
+  func localizationDidChange() {
+    errorMessage = nil
   }
 
   // MARK: - Diagnostics
@@ -331,7 +363,7 @@ final class OBD2State: ObservableObject {
       case .noData, .unsupportedCommand:
         dtcs = []
         hasReadDTCs = true
-        errorMessage = "This vehicle does not report stored trouble codes."
+        errorMessage = AppLocalization.string("This vehicle does not report stored trouble codes.")
       case .notConnected:
         handleLinkLoss()
       default:

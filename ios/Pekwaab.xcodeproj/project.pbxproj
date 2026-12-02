@@ -11,6 +11,7 @@
 		01EAFCBA9A314102821CC780 /* PekwaabModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E062CD2835A7F57A9A6D8D1 /* PekwaabModels.swift */; };
 		025A53AF60FF853499EDAFDE /* OBD2View.swift in Sources */ = {isa = PBXBuildFile; fileRef = 707B054778B053A3392BC0C5 /* OBD2View.swift */; };
 		1015C43732AA43BEA4A285C1 /* OfflineSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C475EEAD24BF8DB1CB6DE44 /* OfflineSupport.swift */; };
+		11B064C1048D75D8587E0F1A /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = A06BCD3EA2BF3375E6BE68A1 /* Localization.swift */; };
 		16309D31795B9B415B6EBDF9 /* RouteCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9303051130326B413584E36F /* RouteCache.swift */; };
 		17B22F218D535968F6F2AA6E /* CarPlaySceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F7E337F044A67191C188F04 /* CarPlaySceneDelegate.swift */; };
 		22B8CD92056DCDC4E7A3BFE0 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBA512514CBC7825E23FFBBD /* SettingsView.swift */; };
@@ -21,11 +22,13 @@
 		5ECADE27E35D082CF76468C3 /* OBD2Transport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92BF51249ED3B75E5E6027C2 /* OBD2Transport.swift */; };
 		61AC362C09475D5D954E9669 /* CoreBluetoothTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01B9FD2024505372A3F3F4F5 /* CoreBluetoothTransport.swift */; };
 		6794DA5F9FDE69B212D5A140 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = D83E2085BD6F93BF09BD65C1 /* Components.swift */; };
+		6C2ABBDAD53669848A04DF03 /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA0FF505C3E87361B0A0E865 /* Localization.swift */; };
 		767D0B022A8A6AF5A30B890C /* BackendSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 108A4200B03A6DD1F8303CAF /* BackendSettings.swift */; };
 		77A11CB6128EAE4AD6B0982D /* PekwaabApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F975EC9100FBBDAE10E651D /* PekwaabApp.swift */; };
 		8A223669625CCF7C97BDFF39 /* HazardsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF81A0FE60F90B7927DD6070 /* HazardsView.swift */; };
 		95769D74EA88EF94FC552E24 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 068D3E1D138B650A7AEC30F8 /* RootView.swift */; };
 		9C2D621133B328B382FB2D6D /* LocationTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFF38738FC63950993CDC6AA /* LocationTracker.swift */; };
+		9C46B08DD14EE7D64D02EB7F /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 3B05736B8441D96A61F93BF5 /* Localizable.xcstrings */; };
 		9DFC687D09D584E6C4A7521B /* OBD2State.swift in Sources */ = {isa = PBXBuildFile; fileRef = D431D822EA78B0DC035EA74E /* OBD2State.swift */; };
 		A22414083F6A75253B11E5F2 /* RouteModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 670EC8DA7B4AC91B44F1FC35 /* RouteModels.swift */; };
 		A5117B6847993180987A819B /* BoundingBox.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2E00418D9199D991E2A880E /* BoundingBox.swift */; };
@@ -34,6 +37,7 @@
 		E081933E7ACB6AB2DA62FFEE /* Elm327Response.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6E2060A00F1A732C0879785 /* Elm327Response.swift */; };
 		E81A6D11A6E7F845FF8D5D32 /* RoutePlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96A319F30E8DFFE7D18F6767 /* RoutePlanner.swift */; };
 		E9F07AFE09B114D69AFD01CE /* Elm327Client.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE4682628811749AD436DC6A /* Elm327Client.swift */; };
+		EC14C6AF1D17397F0FB6377B /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0436F69D5384A0E3929795A8 /* InfoPlist.xcstrings */; };
 		ED6E91CAA9B4D935598C3054 /* PekwaabClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83089F5050148C34C766A4FB /* PekwaabClient.swift */; };
 		EF4263253338A22A0AFA0C40 /* Presentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DB3C43D9E0EABEE2B6E147D /* Presentation.swift */; };
 		F188E03A449A2A69B0DB80FC /* Telemetry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FAAF991EF2ED8340D86317D /* Telemetry.swift */; };
@@ -66,10 +70,12 @@
 
 /* Begin PBXFileReference section */
 		01B9FD2024505372A3F3F4F5 /* CoreBluetoothTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreBluetoothTransport.swift; sourceTree = "<group>"; };
+		0436F69D5384A0E3929795A8 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		068D3E1D138B650A7AEC30F8 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		0DB3C43D9E0EABEE2B6E147D /* Presentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Presentation.swift; sourceTree = "<group>"; };
 		108A4200B03A6DD1F8303CAF /* BackendSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackendSettings.swift; sourceTree = "<group>"; };
 		325DEAA797D22B4C9B02271B /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		3B05736B8441D96A61F93BF5 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		3C475EEAD24BF8DB1CB6DE44 /* OfflineSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineSupport.swift; sourceTree = "<group>"; };
 		3F4E0711CA058D1F133EE03B /* Pekwaab.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Pekwaab.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		469E27674C9DE1993D1B924B /* NetworkMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkMonitor.swift; sourceTree = "<group>"; };
@@ -84,6 +90,7 @@
 		9303051130326B413584E36F /* RouteCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteCache.swift; sourceTree = "<group>"; };
 		96A319F30E8DFFE7D18F6767 /* RoutePlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutePlanner.swift; sourceTree = "<group>"; };
 		9F7E337F044A67191C188F04 /* CarPlaySceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlaySceneDelegate.swift; sourceTree = "<group>"; };
+		A06BCD3EA2BF3375E6BE68A1 /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
 		AF81A0FE60F90B7927DD6070 /* HazardsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HazardsView.swift; sourceTree = "<group>"; };
 		AFF38738FC63950993CDC6AA /* LocationTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationTracker.swift; sourceTree = "<group>"; };
 		CBA512514CBC7825E23FFBBD /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
@@ -91,6 +98,7 @@
 		D431D822EA78B0DC035EA74E /* OBD2State.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OBD2State.swift; sourceTree = "<group>"; };
 		D83E2085BD6F93BF09BD65C1 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
 		E2E00418D9199D991E2A880E /* BoundingBox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoundingBox.swift; sourceTree = "<group>"; };
+		EA0FF505C3E87361B0A0E865 /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
 		EBB5164413BADD03E9F3C839 /* PekwaabClient.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = PekwaabClient.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		EF26CEEB2E22B17CFC916EC1 /* CarPlayCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlayCoordinator.swift; sourceTree = "<group>"; };
 		F6E2060A00F1A732C0879785 /* Elm327Response.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Elm327Response.swift; sourceTree = "<group>"; };
@@ -133,6 +141,7 @@
 			children = (
 				9D9F50AD59A9F7D99F8AEACF /* OBD2 */,
 				E2E00418D9199D991E2A880E /* BoundingBox.swift */,
+				EA0FF505C3E87361B0A0E865 /* Localization.swift */,
 				3C475EEAD24BF8DB1CB6DE44 /* OfflineSupport.swift */,
 				83089F5050148C34C766A4FB /* PekwaabClient.swift */,
 				5E062CD2835A7F57A9A6D8D1 /* PekwaabModels.swift */,
@@ -154,9 +163,11 @@
 			isa = PBXGroup;
 			children = (
 				396E8F339D14946EA48E7CD3 /* CarPlay */,
+				AE066F7935635DC35AE58AF4 /* Resources */,
 				E2B5E274E526504BF89F84B9 /* Views */,
 				325DEAA797D22B4C9B02271B /* AppState.swift */,
 				108A4200B03A6DD1F8303CAF /* BackendSettings.swift */,
+				A06BCD3EA2BF3375E6BE68A1 /* Localization.swift */,
 				AFF38738FC63950993CDC6AA /* LocationTracker.swift */,
 				469E27674C9DE1993D1B924B /* NetworkMonitor.swift */,
 				D431D822EA78B0DC035EA74E /* OBD2State.swift */,
@@ -177,6 +188,15 @@
 				5FAAF991EF2ED8340D86317D /* Telemetry.swift */,
 			);
 			path = OBD2;
+			sourceTree = "<group>";
+		};
+		AE066F7935635DC35AE58AF4 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				0436F69D5384A0E3929795A8 /* InfoPlist.xcstrings */,
+				3B05736B8441D96A61F93BF5 /* Localizable.xcstrings */,
+			);
+			path = Resources;
 			sourceTree = "<group>";
 		};
 		B376384E8FB21550E3C43634 /* Sources */ = {
@@ -219,6 +239,7 @@
 			buildConfigurationList = 34977D1A0B58116F256687D5 /* Build configuration list for PBXNativeTarget "Pekwaab" */;
 			buildPhases = (
 				10CCBA9D7838991616D2CE96 /* Sources */,
+				8E9D9459A718265F4699FA13 /* Resources */,
 				067E13168001AC3AD30231F2 /* Frameworks */,
 				675175E596C5F74B71293EC3 /* Embed Frameworks */,
 			);
@@ -271,6 +292,13 @@
 			knownRegions = (
 				Base,
 				en,
+				pt,
+				es,
+				fr,
+				de,
+				nl,
+				ru,
+				zh-Hans,
 			);
 			mainGroup = 0EE7F813CF01B8D1BCE4C49E;
 			minimizedProjectReferenceProxies = 1;
@@ -285,6 +313,18 @@
 		};
 /* End PBXProject section */
 
+/* Begin PBXResourcesBuildPhase section */
+		8E9D9459A718265F4699FA13 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EC14C6AF1D17397F0FB6377B /* InfoPlist.xcstrings in Resources */,
+				9C46B08DD14EE7D64D02EB7F /* Localizable.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		10CCBA9D7838991616D2CE96 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -297,6 +337,7 @@
 				6794DA5F9FDE69B212D5A140 /* Components.swift in Sources */,
 				8A223669625CCF7C97BDFF39 /* HazardsView.swift in Sources */,
 				3E52F2B16C99D091CE54E6F8 /* HomeView.swift in Sources */,
+				11B064C1048D75D8587E0F1A /* Localization.swift in Sources */,
 				9C2D621133B328B382FB2D6D /* LocationTracker.swift in Sources */,
 				C4AACFF70891BDEDC5C677B0 /* NetworkMonitor.swift in Sources */,
 				9DFC687D09D584E6C4A7521B /* OBD2State.swift in Sources */,
@@ -319,6 +360,7 @@
 				61AC362C09475D5D954E9669 /* CoreBluetoothTransport.swift in Sources */,
 				E9F07AFE09B114D69AFD01CE /* Elm327Client.swift in Sources */,
 				E081933E7ACB6AB2DA62FFEE /* Elm327Response.swift in Sources */,
+				6C2ABBDAD53669848A04DF03 /* Localization.swift in Sources */,
 				5ECADE27E35D082CF76468C3 /* OBD2Transport.swift in Sources */,
 				1015C43732AA43BEA4A285C1 /* OfflineSupport.swift in Sources */,
 				ED6E91CAA9B4D935598C3054 /* PekwaabClient.swift in Sources */,

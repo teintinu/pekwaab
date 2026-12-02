@@ -55,7 +55,7 @@ struct OBD2View: View {
           Text("Saved adapter for reconnect")
             .font(.caption2)
             .foregroundStyle(.secondary)
-          Text(obd2.lastAdapterName ?? "Unknown adapter")
+          Text(obd2.lastAdapterName ?? AppLocalization.string("Unknown adapter"))
             .font(.caption)
           Text(identifier.uuidString)
             .font(.caption2.monospaced())
@@ -78,21 +78,28 @@ struct OBD2View: View {
   @ViewBuilder
   private var stateBadge: some View {
     if obd2.isConnected {
-      StatusBadge(text: "Connected", systemImage: "checkmark.circle.fill", tint: .green)
+      StatusBadge(
+        text: AppLocalization.string("Connected"),
+        systemImage: "checkmark.circle.fill",
+        tint: .green
+      )
     } else if obd2.isConnecting {
       StatusBadge(
-        text: "Connecting",
+        text: AppLocalization.string("Connecting"),
         systemImage: "arrow.triangle.2.circlepath",
         tint: .orange
       )
     } else if obd2.isScanning {
       StatusBadge(
-        text: "Scanning",
+        text: AppLocalization.string("Scanning"),
         systemImage: "antenna.radiowaves.left.and.right",
         tint: .blue
       )
     } else {
-      StatusBadge(text: "Not connected", systemImage: "bolt.slash.fill")
+      StatusBadge(
+        text: AppLocalization.string("Not connected"),
+        systemImage: "bolt.slash.fill"
+      )
     }
   }
 
@@ -105,7 +112,11 @@ struct OBD2View: View {
       .buttonStyle(.bordered)
     } else {
       HStack(spacing: 10) {
-        Button(obd2.isScanning ? "Stop scan" : "Scan") {
+        Button(
+          obd2.isScanning
+            ? AppLocalization.string("Stop scan")
+            : AppLocalization.string("Scan")
+        ) {
           if obd2.isScanning {
             obd2.stopScan()
           } else {
@@ -133,9 +144,11 @@ struct OBD2View: View {
 
       if obd2.adapters.isEmpty {
         Text(
-          obd2.isScanning
-            ? "Searching for ELM327, OBD and V-Link Bluetooth LE adapters…"
-            : "Scan to find a Bluetooth LE OBD-II adapter."
+          verbatim: obd2.isScanning
+            ? AppLocalization.string(
+              "Searching for ELM327, OBD and V-Link Bluetooth LE adapters…"
+            )
+            : AppLocalization.string("Scan to find a Bluetooth LE OBD-II adapter.")
         )
         .font(.footnote)
         .foregroundStyle(.secondary)
@@ -212,38 +225,40 @@ struct OBD2View: View {
       ) {
         MetricCard(
           icon: "speedometer",
-          title: "Speed",
+          title: AppLocalization.string("Speed"),
           value: format(obd2.speedKmh, "%.0f km/h")
         )
         MetricCard(
           icon: "gauge.with.dots.needle.67percent",
-          title: "Engine speed",
+          title: AppLocalization.string("Engine speed"),
           value: format(obd2.rpm, "%.0f rpm")
         )
         MetricCard(
           icon: "fuelpump.fill",
-          title: "Fuel level",
+          title: AppLocalization.string("Fuel level"),
           value: format(obd2.fuelPercent, "%.0f %%")
         )
         MetricCard(
           icon: "thermometer.medium",
-          title: "Coolant",
+          title: AppLocalization.string("Coolant"),
           value: format(obd2.coolantC, "%.0f °C")
         )
         MetricCard(
           icon: "bolt.car.fill",
-          title: "Battery",
+          title: AppLocalization.string("Battery"),
           value: format(obd2.voltage, "%.1f V")
         )
         MetricCard(
           icon: "battery.75",
-          title: "Battery SoC",
+          title: AppLocalization.string("Battery SoC"),
           value: format(obd2.batterySocPercent, "%.0f %%")
         )
         MetricCard(
           icon: "car.fill",
-          title: "Adapter",
-          value: obd2.isConnected ? "Live" : "—"
+          title: AppLocalization.string("Adapter"),
+          value: obd2.isConnected
+            ? AppLocalization.string("Live")
+            : PekwaabFormat.dash
         )
       }
 
@@ -313,8 +328,7 @@ struct OBD2View: View {
       Label("Bluetooth LE only", systemImage: "info.circle")
         .font(.footnote.weight(.medium))
       Text(
-        "Pekwaab talks to Bluetooth LE (4.0+) ELM327 adapters. Classic ELM327 adapters use Bluetooth "
-          + "SPP, which iOS apps can only reach through an MFi-certified accessory."
+        "Pekwaab talks to Bluetooth LE (4.0+) ELM327 adapters. Classic ELM327 adapters use Bluetooth SPP, which iOS apps can only reach through an MFi-certified accessory."
       )
       .font(.caption2)
       .foregroundStyle(.secondary)
@@ -335,8 +349,12 @@ struct OBD2View: View {
       .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 16))
   }
 
-  private func format(_ value: Double?, _ format: String) -> String {
-    guard let value else { return "—" }
-    return String(format: format, value)
+  private func format(_ value: Double?, _ pattern: String.LocalizationValue) -> String {
+    guard let value else { return PekwaabFormat.dash }
+    return String(
+      format: AppLocalization.string(pattern),
+      locale: AppLocalization.locale,
+      value
+    )
   }
 }

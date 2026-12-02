@@ -66,7 +66,7 @@ final class RoutePlanner: ObservableObject {
     }
     guard let client = settings.client else {
       searchResults = []
-      searchError = "Set a valid backend URL in Settings."
+      searchError = AppLocalization.string("Set a valid backend URL in Settings.")
       return
     }
 
@@ -84,11 +84,13 @@ final class RoutePlanner: ObservableObject {
       let results = try await client.searchPlaces(query: trimmed, bbox: bbox, limit: 10)
       guard token == searchToken, !Task.isCancelled else { return }
       searchResults = results
-      searchError = results.isEmpty ? "No places found for “\(trimmed)”." : nil
+      searchError = results.isEmpty
+        ? AppLocalization.string("No places found for “\(trimmed)”.")
+        : nil
     } catch {
       guard token == searchToken, !Task.isCancelled else { return }
       searchResults = []
-      searchError = error.localizedDescription
+      searchError = AppLocalization.errorText(error)
     }
   }
 
@@ -119,11 +121,11 @@ final class RoutePlanner: ObservableObject {
   func plan(to place: Place) async {
     guard !isPlanning else { return }
     guard let client = settings.client else {
-      routeError = "Set a valid backend URL in Settings."
+      routeError = AppLocalization.string("Set a valid backend URL in Settings.")
       return
     }
     guard let fix = await AppState.shared.currentLocation() else {
-      routeError = "Waiting for a GPS fix. Allow location access, then try again."
+      routeError = AppLocalization.string("Waiting for a GPS fix. Allow location access, then try again.")
       return
     }
 
@@ -157,10 +159,10 @@ final class RoutePlanner: ObservableObject {
         do {
           estimate = try await client.estimate(points: thinned.map(\.tripPoint))
         } catch {
-          estimateNote = error.localizedDescription
+          estimateNote = AppLocalization.errorText(error)
         }
       } else {
-        estimateNote = "The route is too short to estimate energy."
+        estimateNote = AppLocalization.string("The route is too short to estimate energy.")
       }
 
       if estimate != nil && thinned.count >= 2 {
@@ -178,10 +180,10 @@ final class RoutePlanner: ObservableObject {
             startSocPercent: profile?.socPercent
           )
         } catch {
-          chargingNote = error.localizedDescription
+          chargingNote = AppLocalization.errorText(error)
         }
       } else if estimate == nil {
-        chargingNote = "Charging stops need a route energy estimate."
+        chargingNote = AppLocalization.string("Charging stops need a route energy estimate.")
       }
 
       var incidents: [TrafficIncident] = []
@@ -194,7 +196,7 @@ final class RoutePlanner: ObservableObject {
             incidents = cached.traffic
             incidentsAreCached = true
           } else {
-            routeError = "Traffic unavailable: \(error.localizedDescription)"
+            routeError = AppLocalization.string("Traffic unavailable: \(AppLocalization.errorText(error))")
           }
         }
       }
@@ -214,10 +216,11 @@ final class RoutePlanner: ObservableObject {
     } catch {
       if let cached = await cache?.load() {
         apply(cached, cached: true)
-        routeError = "\(error.localizedDescription) Showing the cached route saved at "
-          + "\(PekwaabFormat.time(cached.savedAt))."
+        routeError = AppLocalization.string(
+          "\(AppLocalization.errorText(error)) Showing the cached route saved at \(PekwaabFormat.time(cached.savedAt))."
+        )
       } else {
-        routeError = error.localizedDescription
+        routeError = AppLocalization.errorText(error)
         if route != nil {
           isCached = true
         }
@@ -265,8 +268,17 @@ final class RoutePlanner: ObservableObject {
   /// One-line summary shared with CarPlay.
   var summaryLine: String? {
     guard let route else { return nil }
-    return "\(PekwaabFormat.distance(route.distanceM)) · "
-      + "\(PekwaabFormat.duration(route.durationS)) · ETA \(PekwaabFormat.time(etaDate))"
+    return AppLocalization.string(
+      "\(PekwaabFormat.distance(route.distanceM)) · \(PekwaabFormat.duration(route.durationS)) · ETA \(PekwaabFormat.time(etaDate))"
+    )
+  }
+
+  /// Clears transient, already-localized notes when the app language changes.
+  func localizationDidChange() {
+    searchError = nil
+    routeError = nil
+    estimateNote = nil
+    chargingNote = nil
   }
 
   // MARK: - Helpers
@@ -281,10 +293,10 @@ final class RoutePlanner: ObservableObject {
     isCached = cached
     trafficIsCached = cached && !snapshot.traffic.isEmpty
     estimateNote = snapshot.estimate == nil
-      ? "No energy estimate was saved with this route."
+      ? AppLocalization.string("No energy estimate was saved with this route.")
       : nil
     chargingNote = snapshot.chargingPlan == nil
-      ? "No charging plan was saved with this route."
+      ? AppLocalization.string("No charging plan was saved with this route.")
       : nil
   }
 
