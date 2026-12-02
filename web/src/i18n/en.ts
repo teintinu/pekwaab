@@ -346,6 +346,12 @@ const simpleMessages = {
   'upcoming.add': 'Add {name} as the next stop',
   'upcoming.added': '{name} is now your next stop.',
   'common.loading': 'Loading…',
+  'map.locationUnavailable': 'Location unavailable',
+  'map.locationDeniedHelp': "Location is blocked for this site. Open the browser's site settings (lock icon) → Location → Allow, then try again.",
+  'map.locationWaiting': 'Waiting for a GPS fix…',
+  'map.locationAria': 'Show my location or explain why it is unavailable',
+  'map.tryAgain': 'Try again',
+  'map.close': 'Close',
 } as const;
 
 export const PLURAL_BASES = [

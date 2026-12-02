@@ -323,6 +323,9 @@ export default function App() {
           focus={focus}
           latest={tracker.latest}
           tracking={tracker.tracking}
+          locationPermission={tracker.permission}
+          locationError={tracker.error}
+          onRequestLocation={tracker.start}
           reportPoint={reportPoint}
           onBoundsChange={handleBoundsChange}
           onMapClick={handleMapClick}

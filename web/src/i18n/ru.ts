@@ -386,6 +386,12 @@ const ru = {
   'upcoming.add': 'Добавить {name} как следующую остановку',
   'upcoming.added': '{name} теперь ваша следующая остановка.',
   'common.loading': 'Загрузка…',
+  'map.locationUnavailable': 'Местоположение недоступно',
+  'map.locationDeniedHelp': 'Геолокация заблокирована для этого сайта. Откройте настройки сайта (значок замка) → Геолокация → Разрешить и повторите попытку.',
+  'map.locationWaiting': 'Ожидание сигнала GPS…',
+  'map.locationAria': 'Показать моё местоположение или объяснить, почему оно недоступно',
+  'map.tryAgain': 'Повторить',
+  'map.close': 'Закрыть',
 } satisfies LocaleMessages;
 
 export default ru;

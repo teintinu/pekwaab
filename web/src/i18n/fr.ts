@@ -377,6 +377,12 @@ const fr = {
   'upcoming.add': 'Ajouter {name} comme prochain arrêt',
   'upcoming.added': '{name} est maintenant votre prochain arrêt.',
   'common.loading': 'Chargement…',
+  'map.locationUnavailable': 'Position indisponible',
+  'map.locationDeniedHelp': 'La localisation est bloquée pour ce site. Ouvrez les réglages du site (icône cadenas) → Localisation → Autoriser, puis réessayez.',
+  'map.locationWaiting': 'En attente du signal GPS…',
+  'map.locationAria': 'Afficher ma position ou expliquer pourquoi elle est indisponible',
+  'map.tryAgain': 'Réessayer',
+  'map.close': 'Fermer',
 } satisfies LocaleMessages;
 
 export default fr;

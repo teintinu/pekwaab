@@ -361,6 +361,12 @@ const pt = {
   'upcoming.add': 'Adicionar {name} como próxima parada',
   'upcoming.added': '{name} agora é sua próxima parada.',
   'common.loading': 'Carregando…',
+  'map.locationUnavailable': 'Localização indisponível',
+  'map.locationDeniedHelp': 'A localização está bloqueada para este site. Abra as configurações do site (ícone do cadeado) → Localização → Permitir e tente novamente.',
+  'map.locationWaiting': 'Aguardando sinal de GPS…',
+  'map.locationAria': 'Mostrar minha localização ou explicar por que está indisponível',
+  'map.tryAgain': 'Tentar novamente',
+  'map.close': 'Fechar',
 } satisfies LocaleMessages;
 
 export default pt;

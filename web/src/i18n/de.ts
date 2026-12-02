@@ -386,6 +386,12 @@ const de = {
   'upcoming.add': '{name} als nächsten Stopp hinzufügen',
   'upcoming.added': '{name} ist jetzt Ihr nächster Stopp.',
   'common.loading': 'Wird geladen…',
+  'map.locationUnavailable': 'Standort nicht verfügbar',
+  'map.locationDeniedHelp': 'Der Standort ist für diese Website blockiert. Öffnen Sie die Website-Einstellungen (Schloss-Symbol) → Standort → Zulassen und versuchen Sie es erneut.',
+  'map.locationWaiting': 'Warte auf GPS-Signal…',
+  'map.locationAria': 'Meinen Standort anzeigen oder erklären, warum er nicht verfügbar ist',
+  'map.tryAgain': 'Erneut versuchen',
+  'map.close': 'Schließen',
 } satisfies LocaleMessages;
 
 export default de;

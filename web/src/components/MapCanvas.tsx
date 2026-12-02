@@ -1,6 +1,6 @@
 import L from 'leaflet';
 import { Crosshair } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef , useState} from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type {
   Hazard,
@@ -63,6 +63,9 @@ interface MapCanvasProps {
   focus: { lat: number; lon: number; label: string } | null;
   latest: TrackPoint | null;
   tracking: boolean;
+  locationPermission: 'granted' | 'denied' | 'prompt' | 'unknown';
+  locationError: string | null;
+  onRequestLocation: () => void;
   reportPoint: LatLon | null;
   onBoundsChange: (bbox: Bbox) => void;
   onMapClick: (point: LatLon) => void;
@@ -77,6 +80,9 @@ export function MapCanvas({
   focus,
   latest,
   tracking,
+  locationPermission,
+  locationError,
+  onRequestLocation,
   reportPoint,
   onBoundsChange,
   onMapClick,
@@ -416,13 +422,37 @@ export function MapCanvas({
     };
   }, [reportPoint]);
 
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+
+  useEffect(() => {
+    if (latest !== null) {
+      setWaiting(false);
+      setHelpOpen(false);
+    }
+  }, [latest]);
+
   const handleRecenter = () => {
     const map = mapRef.current;
-    if (map === null || latest === null) {
+    if (map !== null && latest !== null) {
+      map.setView([latest.lat, latest.lon], Math.max(map.getZoom(), RECENTER_ZOOM));
       return;
     }
-    map.setView([latest.lat, latest.lon], Math.max(map.getZoom(), RECENTER_ZOOM));
+    if (locationPermission === 'denied') {
+      setHelpOpen(true);
+      return;
+    }
+    onRequestLocation();
+    setWaiting(true);
+    setHelpOpen(true);
   };
+
+  const locationHelp =
+    locationPermission === 'denied'
+      ? t('map.locationDeniedHelp')
+      : locationError !== null
+        ? locationError
+        : t('map.locationWaiting');
 
   return (
     <div className="relative h-full w-full">
@@ -430,13 +460,58 @@ export function MapCanvas({
       <button
         type="button"
         onClick={handleRecenter}
-        disabled={latest === null}
-        aria-label={t('map.recenterAria')}
-        title={t('map.recenter')}
-        className="absolute bottom-6 left-3 z-[900] grid size-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-md transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+        aria-label={t('map.locationAria')}
+        title={latest === null ? t('map.locationAria') : t('map.recenter')}
+        className="absolute bottom-6 left-3 z-[900] grid size-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-md transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
       >
         <Crosshair className="size-5" aria-hidden="true" />
       </button>
+      {helpOpen ? (
+        <div
+          className="absolute inset-0 z-[1000] grid place-items-center bg-slate-950/40 p-4"
+          onClick={() => setHelpOpen(false)}
+          role="presentation"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="location-help-title"
+            className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-4 shadow-xl dark:border-slate-700 dark:bg-slate-900"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2
+              id="location-help-title"
+              className="text-sm font-semibold text-slate-900 dark:text-slate-100"
+            >
+              {t('map.locationUnavailable')}
+            </h2>
+            <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+              {waiting && locationPermission !== 'denied' && locationError === null
+                ? t('map.locationWaiting')
+                : locationHelp}
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setHelpOpen(false)}
+                className="rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                {t('map.close')}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onRequestLocation();
+                  setWaiting(true);
+                }}
+                className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+              >
+                {t('map.tryAgain')}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

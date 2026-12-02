@@ -377,6 +377,12 @@ const nl = {
   'upcoming.add': '{name} als volgende stop toevoegen',
   'upcoming.added': '{name} is nu je volgende stop.',
   'common.loading': 'Laden…',
+  'map.locationUnavailable': 'Locatie niet beschikbaar',
+  'map.locationDeniedHelp': 'Locatie is geblokkeerd voor deze site. Open de site-instellingen (slotje) → Locatie → Toestaan en probeer opnieuw.',
+  'map.locationWaiting': 'Wachten op gps-signaal…',
+  'map.locationAria': 'Mijn locatie tonen of uitleggen waarom die niet beschikbaar is',
+  'map.tryAgain': 'Opnieuw proberen',
+  'map.close': 'Sluiten',
 } satisfies LocaleMessages;
 
 export default nl;

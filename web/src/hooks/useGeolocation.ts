@@ -11,8 +11,11 @@ export interface TrackPoint extends LatLon {
   speedKmh: number | null;
 }
 
+export type LocationPermission = PermissionState | 'unknown';
+
 export interface GeolocationTracker {
   tracking: boolean;
+  permission: LocationPermission;
   points: TrackPoint[];
   latest: TrackPoint | null;
   error: string | null;
@@ -56,7 +59,33 @@ export function useGeolocation(): GeolocationTracker {
   const [points, setPoints] = useState<TrackPoint[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState(0);
+  const [permission, setPermission] = useState<LocationPermission>('unknown');
   const watchIdRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!('permissions' in navigator)) {
+      return;
+    }
+    let active = true;
+    let status: PermissionStatus | null = null;
+    navigator.permissions
+      .query({ name: 'geolocation' })
+      .then((result) => {
+        if (!active) {
+          return;
+        }
+        status = result;
+        setPermission(result.state);
+        result.onchange = () => setPermission(result.state);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+      if (status !== null) {
+        status.onchange = null;
+      }
+    };
+  }, []);
 
   const clearWatch = useCallback(() => {
     if (watchIdRef.current !== null) {
@@ -139,6 +168,7 @@ export function useGeolocation(): GeolocationTracker {
     points,
     latest: points.length === 0 ? null : points[points.length - 1],
     error,
+    permission,
     sessionId,
     start,
     stop,

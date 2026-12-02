@@ -1,0 +1,62 @@
+# Product requirements log
+
+This is the durable record of what was asked, what is done and what is still open. It exists so no
+prompt is lost between sessions and so the user can answer open questions by section id.
+
+Status legend: **done** · **partial** · **planned** · **blocked**.
+
+## Core product
+
+| # | Requirement | Status | Where |
+| --- | --- | --- | --- |
+| R1 | Rust multi-service backend with clean architecture; domain entities + use cases are the specification | done | `crates/domain`, `crates/services/*` |
+| R2 | Web frontend (TypeScript/Tailwind) with browser GPS tracking | done | `web/` |
+| R3 | Native Android app with Android Auto and voice conversation | done (no device test) | `android/` |
+| R4 | iPhone app with CarPlay | done (no device test) | `ios/` |
+| R5 | Bluetooth OBD-II support | done | `android/`, `ios/`, `crates/adapters/obd2` |
+| R6 | Altimetry in fuel/battery consumption | done | `crates/domain/src/use_cases/estimate_energy.rs` |
+| R7 | `AGENTS.md` spec-first rule and newcomer build rules | done | `AGENTS.md` |
+| R8 | Free icon sources | done | lucide (web), Material (Android), SF Symbols (iOS) |
+| R9 | Version 0.0.1 until the user validates it as v1 | done | workspace/version files |
+| R10 | English identifiers and documentation | done, enforced | `scripts/check-language.sh`, CI |
+| R11 | Alpha environment for post-push versions | done | `deploy/k8s-app/alpha.yaml`, `scripts/deploy-alpha.sh` |
+| R12 | A/B deployment with individual user selection | done | flags allowlist/rollout, `deploy/k8s-app/README.md` |
+| R13 | Offline download manager: description, size, last use, dependencies, removal warning and total bytes | done on web; apps planned | `web/src/offline/library.ts`, `OfflineLibraryPanel.tsx` |
+| R14 | HTTPS for pekwaab.com/.org/.net/.info | done | BIND zones, cert-manager, `deploy/dns/README.md` |
+| R15 | Sygic-style next stops: fuel/charging by vehicle, sleep, food, restroom, planned stop, max 4 ordered by distance, tap adds next stop without clearing the route | done on backend + web; apps planned | `/v1/route/upcoming`, `/v1/route/insert-stop` |
+| R16 | Proximity hazard alerts with spoken warnings | done web/Android/iOS | `/v1/alerts`, `EvaluateHazardAlerts` |
+| R17 | Personal key-value store with quotas | done | `crates/services/kv` |
+| R18 | Durable SQLite persistence for vehicle, hazards, flags, kv | done | `crates/adapters/sqlite` |
+| R19 | Peer-to-peer WebRTC swarm for hazards/traffic with torrent-like discovery and density-adaptive regions | partial: domain policy, signaling service, web client | `crates/services/swarm`, `docs/adr/0002-p2p-swarm.md` |
+| R20 | Location button must explain failures and help grant permission instead of being disabled | done | `MapCanvas.tsx` location dialog |
+
+## Peer-to-peer swarm (R19)
+
+- Domain: geohash cells (`encode`, `bounds`, precision 4–7) and `AdaptiveSwarmRegion`: target 8 peers
+  per cell, split at 16, merge at 4, 60 s hysteresis.
+- Signaling: `crates/services/swarm` on port 8089, WebSocket `/swarm/ws`; rooms are geohash cells,
+  SDP/ICE relayed, no hazard/traffic payload stored. The ingress exposes `/swarm` on `app.pekwaab.com`.
+- Client: `web/src/swarm/PeerSwarm.ts` (WebRTC DataChannels, 6-peer cap, deterministic offerer,
+  dedupe, reconnect, STUN).
+- Research and trade-offs: `docs/adr/0002-p2p-swarm.md`.
+
+Remaining work for R19:
+
+1. Wire the web client into tracking and the hazard map (broadcast local reports, merge peer reports).
+2. Sign peer payloads with a device key and verify before display/re-gossip.
+3. Add a TURN pool for symmetric mobile NATs; measure with real devices.
+4. Split/merge metric based on opted-in peers, plus a minimum room lifetime.
+5. Android/iOS WebRTC clients (they need native WebRTC; not started).
+
+## Open questions for the user
+
+| # | Question | Why it matters |
+| --- | --- | --- |
+| Q1 | Should P2P be opt-in (default off) or opt-out? | Privacy, battery and mobile data; opt-in is safer for v1. |
+| Q2 | Is a paid TURN relay acceptable for users behind symmetric NAT? | Without it some mobile networks cannot connect P2P; cost per GB. |
+| Q3 | Should traffic/hazard messages be signed by a device key, and may we store that key locally? | Prevents forged reports; affects account recovery. |
+| Q4 | For next stops, is the demo amenity list acceptable until a self-hosted OSM extract exists? | Overpass is unreachable from the cluster; real data needs a local import. |
+| Q5 | Do you want the offline manager on Android/iOS before PMTiles? | Both are pending; apps currently cannot list/delete downloads. |
+| Q6 | Should the alpha deploy run automatically on every push (requires a GitHub runner/SSH secret) or stay manual via `scripts/deploy-alpha.sh`? | Automatic needs cluster credentials in GitHub. |
+
+Reply with the ids, for example: `Q1 opt-in; Q2 yes up to X GB; Q4 local import`.

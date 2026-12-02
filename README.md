@@ -42,6 +42,8 @@ make demo     # builds backend + web, starts compose, runs scripts/smoke.sh
 `scripts/smoke.sh` exercises health, vehicle, energy with altitude, route, search, traffic,
 hazard report/vote, charging plan and OBD-II telemetry against a running gateway.
 
+Requirements, decisions and open questions are tracked in [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
+
 ## Quick start
 
 ```bash

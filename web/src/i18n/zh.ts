@@ -336,6 +336,12 @@ const zh = {
   'upcoming.add': '将 {name} 添加为下一个停靠点',
   'upcoming.added': '{name} 现在是您的下一个停靠点。',
   'common.loading': '加载中…',
+  'map.locationUnavailable': '无法获取位置',
+  'map.locationDeniedHelp': '此站点已被禁止使用定位。打开浏览器站点设置（锁形图标）→ 位置 → 允许，然后重试。',
+  'map.locationWaiting': '正在等待 GPS 信号…',
+  'map.locationAria': '显示我的位置或说明为何无法获取',
+  'map.tryAgain': '重试',
+  'map.close': '关闭',
 } satisfies LocaleMessages;
 
 export default zh;
