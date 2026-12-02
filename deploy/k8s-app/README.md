@@ -107,6 +107,34 @@ curl -s https://app.pekwaab.com/health
 BASE=https://app.pekwaab.com scripts/smoke.sh
 ```
 
+## Alpha and A/B releases
+
+`alpha.yaml` is rendered from `app.yaml` with `./deploy/k8s-app/render-alpha.sh`; the alpha namespace
+uses the `pekwaab-backend:alpha` image, `alpha.*` hosts and its own TLS secret.
+
+Every push to `main` builds a fresh backend image artifact. To deploy the latest successful artifact to
+alpha:
+
+```bash
+CONTROL_HOST=root@187.124.248.88 WORKER_HOST=root@187.41.110.244 scripts/deploy-alpha.sh
+```
+
+Feature flags are the A/B mechanism. Fetch the admin token and target a user explicitly:
+
+```bash
+TOKEN=$(kubectl -n pekwaab get secret pekwaab-admin -o jsonpath='{.data.flags-admin-token}' | base64 -d)
+kubectl -n pekwaab port-forward svc/flags 8087:8087 &
+curl -X PUT localhost:8087/v1/admin/flags/beta_ui \
+  -H "x-admin-token: $TOKEN" -H 'content-type: application/json' \
+  -d '{"key":"beta_ui","description":"Experimental interface","enabled":true,
+       "rollout_percent":0,"allowlist":["user-123"]}'
+curl 'localhost:8087/v1/flags?user_id=user-123'   # enabled=true for user-123
+curl 'localhost:8087/v1/flags?user_id=user-999'   # enabled=false for everyone else
+```
+
+`rollout_percent` gives a deterministic percentage rollout; `allowlist` selects individual users
+before the main release. The same controls exist in alpha (`pekwaab-alpha` namespace).
+
 ## Alpha environment
 
 `alpha.yaml` mirrors the production app in namespace `pekwaab-alpha`, using the `pekwaab-backend:alpha`

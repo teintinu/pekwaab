@@ -215,6 +215,9 @@ cargo test --workspace
 - [x] Offline: idempotent report queue, route coverage, sync rules in the domain.
 - [x] Eight languages (en, pt, es, fr, de, nl, ru, zh) on the site, the web app, Android and iOS,
       with in-app language pickers.
+- [x] Turn-by-turn and “next stops” (fuel/charging, sleep, food, restroom, planned stop) with click-to-add stop.
+- [x] Offline library with sizes, last use and dependency-aware deletion (web).
+- [x] Alpha namespace, per-user A/B feature flags and HTTPS on pekwaab.com/.org/.net/.info.
 - [x] Personal key-value store with quotas (SQLite, 64 KiB values, 1 MiB per owner).
 - [x] Feature flags service for A/B rollouts (deterministic per device, allowlist) and alpha namespace.
 - [x] OBD-II telemetry ingestion (`POST /v1/obd2/telemetry`) updates the vehicle SoC server-side.
