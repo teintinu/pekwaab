@@ -35,3 +35,23 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm build
+
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build -p pekwaab-app
+      - name: Start the backend
+        run: |
+          ./target/debug/pekwaab > /tmp/pekwaab.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8080/health >/dev/null 2>&1 && break
+            sleep 1
+          done
+      - run: ./scripts/smoke.sh
+        env:
+          BASE: http://127.0.0.1:8080
+      - name: Backend log on failure
+        if: failure()
+        run: cat /tmp/pekwaab.log
