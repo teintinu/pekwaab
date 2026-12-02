@@ -1,8 +1,8 @@
 # Pekwaab Android
 
 Native Android client for [Pekwaab](../../README.md) v0.0.1: energy-aware trip tracking,
-vehicle profile, community road hazards, voice interaction ("Conversar") and an Android Auto
-placeholder screen. Offline is a first-class mode.
+vehicle profile, community road hazards, voice interaction ("Conversar"), live Bluetooth OBD-II
+telemetry and an Android Auto placeholder screen. Offline is a first-class mode.
 
 ## Requirements
 
@@ -55,7 +55,8 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -n com.pekwaab.app/.MainActivity
 ```
 
-The app requests location, microphone (only when you use "Conversar") and network access at runtime.
+The app requests location, microphone (only when you use "Conversar"), Bluetooth (only when you
+open the OBD-II tab) and network access at runtime.
 
 ## Tests
 
@@ -68,9 +69,16 @@ Currently covered on the JVM:
 * `VoiceCommandParserTest` — every spoken command, accents/case, word-boundary false positives,
   unknown phrases, custom keyword sets (12 tests).
 * `GeoTest` — haversine distance, bbox query formatting, bbox padding (5 tests).
+* `Elm327ClientTest` — ELM327 parsing with a fake transport: echo, `SEARCHING...`/`BUS INIT`,
+  `NO DATA`, `?`, prompts, multi-line frames, CAN headers, packed replies, all six readings and DTC
+  decoding (17 tests).
+* `SerialCommandChannelTest` — one command at a time, FIFO order, timeout of a hung command and the
+  channel still being usable afterwards (3 tests).
 
-The parser (`voice/VoiceCommandParser.kt`) has no Android dependency on purpose, so the voice
-behaviour is tested without a device or the `SpeechRecognizer` API.
+`VoiceCommandParser`, `Elm327Client` and `SerialCommandChannel` have no Android dependency on
+purpose, so their behaviour is tested without a device, Bluetooth or the `SpeechRecognizer` API:
+`Elm327Client` only talks to an `Obd2Transport`, and `BleObd2Transport` is a separate implementation
+of that interface.
 
 ## Architecture
 
@@ -83,11 +91,12 @@ app/src/main/java/com/pekwaab/app/
 │  ├─ model/Models.kt           # API DTOs mirroring docs/API.md
 │  ├─ local/                    # Room: cached vehicle, cached hazards, cached estimate, pending reports
 │  ├─ repo/                     # VehicleRepository, HazardsRepository, TrackingRepository
+│  ├─ obd2/                     # Bluetooth LE OBD-II: transport, ELM327 client, repository
 │  ├─ sync/HazardSyncWorker.kt  # WorkManager flush of the offline queue
 │  └─ ConnectivityMonitor.kt    # online/offline banner state
 ├─ util/                        # Geo helpers, permission helpers
 ├─ voice/                       # VoiceCommand, VoiceCommandParser, VoiceReplies, VoiceAssistant
-├─ ui/                          # Compose screens (Dirigir, Veículo, Riscos, Conversar)
+├─ ui/                          # Compose screens (Dirigir, Veículo, Riscos, Conversar, OBD-II)
 └─ car/                         # Car App Library: CarAppService, Session, placeholder Screen
 ```
 
@@ -130,6 +139,68 @@ decides, the action runs and `TextToSpeech` answers. Recognized commands:
 | Stop tracking | "parar", "encerrar", "finalizar", "stop" |
 | Read status | "status", "como estou", "situação", "resumo" |
 
+
+### Bluetooth OBD-II ("OBD-II" tab)
+
+The tab talks to an ELM327-class **Bluetooth LE** adapter and shows live speed, RPM, fuel level,
+coolant temperature, battery voltage and stored trouble codes (DTCs). All new UI copy is English
+(the older screens are still inline pt-BR).
+
+**Supported adapters** — ELM327-compatible BLE dongles that expose the usual UART service:
+
+* service `FFE0` with characteristic `FFE1` (most common), or service `FFF0` with `FFF1`;
+* an advertised name containing `ELM`, `OBD` or `V-Link` (Vgate iCar Pro, V-Link, ...);
+* the ELM327 AT command set and the standard PIDs `01 05`, `01 0C`, `01 0D`, `01 2F`, plus `AT RV`
+  and mode `03` for DTCs.
+
+Classic Bluetooth (SPP) dongles are **not** supported: this implementation uses
+`BluetoothLeScanner`/`BluetoothGatt`, not `BluetoothSocket`.
+
+**Permissions**
+
+| Android | Requested at runtime | Why |
+|---|---|---|
+| 12+ (API 31+) | `BLUETOOTH_SCAN`, `BLUETOOTH_CONNECT` | scan for and talk to the adapter |
+| 8–11 (API 26–30) | `ACCESS_FINE_LOCATION` | BLE scans require location below Android 12; `BLUETOOTH`/`BLUETOOTH_ADMIN` are install-time |
+
+`BLUETOOTH_SCAN` is declared with `neverForLocation`; the app never derives location from scan
+results. The screen requests the permissions when you press "Scan" or "Reconnect", and shows an
+error card when they are denied or Bluetooth is off.
+
+**How it works** (`data/obd2/`):
+
+| File | Responsibility |
+|---|---|
+| `Obd2Transport.kt` | `Obd2Transport` interface (`connect`, `disconnect`, `command`, `state: Flow<LinkState>`), `LinkState`, `Obd2Exception` |
+| `SerialCommandChannel.kt` | mutex + 2 s `withTimeout` per command; ELM327 clones are half duplex |
+| `Elm327Client.kt` | `ATZ`/`ATE0`/`ATL0`/`ATSP0`, PID reads, `AT RV`, DTC decoding; strips echo, `SEARCHING...`, prompt, handles `NO DATA`/`?` |
+| `BleObd2Transport.kt` | scan (name or `FFE0`/`FFF0` service), GATT connect, `FFE1`/`FFF1` discovery, notifications, serialized writes |
+| `Obd2Repository.kt` | owns the link, polls every second, keeps the last DTC list, persists the last adapter |
+
+The last adapter address/name is stored in `SharedPreferences` (`obd2`), so the screen offers
+"Reconnect" after a restart; there is no need for a DataStore dependency for two values. While the
+adapter is connected, the Drive screen prefers the OBD speed over GPS speed and labels the source.
+
+**Limitations**
+
+* **EV state of charge is not a standard OBD-II PID.** There is no generic way to read a traction
+  battery percentage over OBD-II; the fuel PID (`01 2F`) reports the tank level on combustion cars
+  and is usually unsupported on EVs, where the field stays "—". Manufacturer-specific modes are out
+  of scope for v0.0.1.
+* Commands time out after **2 s** (`SerialCommandChannel.DEFAULT_TIMEOUT_MS`). `ATZ` on slow clones
+  can occasionally exceed that; the client then reports a clear timeout and the user can reconnect.
+* A response ends at the ELM327 `>` prompt. A clone that never sends the prompt times out on every
+  command; the app surfaces that as an error instead of hanging.
+* Live values are polled every second and DTCs roughly every 20 s. Polling stops after three
+  consecutive command failures and the screen offers Reconnect.
+* PID support varies by vehicle: unsupported PIDs show "—" instead of failing the whole session.
+* The app is read-only: it reads DTCs and never clears them, and it does not send arbitrary
+  diagnostic or coding commands.
+* Polling runs while the app process is alive (same limitation as GPS tracking): there is no
+  foreground service yet, so Android may stop it in the background.
+* Scanning is unfiltered for 8 s and matches on the advertised name or service UUID. Some clones
+  advertise neither before pairing; if no adapter is found, pair it in Android settings and retry.
+
 ### Android Auto
 
 The manifest declares a navigation-category `CarAppService` with
@@ -158,8 +229,10 @@ allow-list before any Play Store release.
 * **Tracking lifetime**: location updates run while the app process is alive; there is no foreground
   service in v0.0.1, so Android may stop them in the background.
 * **Hazard votes and profile saves** require connectivity; they are not queued.
-* **Charging stations, OBD-II, fuel planning**: not implemented (not part of the v0.0.1 feature set).
+* **Charging stations and fuel planning**: not implemented (not part of the v0.0.1 feature set).
+  OBD-II covers the standard PIDs listed above only; EV battery SoC is not one of them.
 * **Authentication**: none, matching the API contract. Cleartext HTTP is enabled
   (`android:usesCleartextTraffic="true"`) for local development; use HTTPS for any real deployment.
-* **Localization**: UI strings are pt-BR and inline; move them to `res/values/strings.xml` before 1.0.
+* **Localization**: older UI strings are pt-BR and inline; the OBD-II screen is English and inline.
+  Move everything to `res/values/strings.xml` before 1.0.
 * **Launcher icon**: simple vector placeholder, no paid assets.

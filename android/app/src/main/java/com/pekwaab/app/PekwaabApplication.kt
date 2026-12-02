@@ -5,6 +5,7 @@ import android.content.Context
 import com.pekwaab.app.data.ConnectivityMonitor
 import com.pekwaab.app.data.api.PekwaabApi
 import com.pekwaab.app.data.local.PekwaabDatabase
+import com.pekwaab.app.data.obd2.Obd2Repository
 import com.pekwaab.app.data.repo.HazardsRepository
 import com.pekwaab.app.data.repo.TrackingRepository
 import com.pekwaab.app.data.repo.VehicleRepository
@@ -29,6 +30,7 @@ class AppContainer(context: Context) {
         HazardsRepository(appContext, api, database.cacheDao())
     val trackingRepository: TrackingRepository =
         TrackingRepository(appContext, api, database.cacheDao(), PekwaabApi.PekwaabJson)
+    val obd2Repository: Obd2Repository = Obd2Repository(appContext)
     val voiceCommandParser: VoiceCommandParser = VoiceCommandParser()
 
     init {

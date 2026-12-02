@@ -24,9 +24,10 @@ No external Swift dependencies. Icons are SF Symbols only; no paid assets.
 ios/
 ├─ project.yml                  XcodeGen source for Pekwaab.xcodeproj
 ├─ Pekwaab.xcodeproj            generated project (open this in Xcode)
-├─ PekwaabClient/               Swift Package: models, API client, offline store, retry queue
+├─ PekwaabClient/               Swift Package: models, API client, offline store, retry queue, OBD-II
 │  ├─ Package.swift
 │  ├─ Sources/PekwaabClient/
+│  │  └─ OBD2/                  transport seam, ELM327 parser/client, CoreBluetooth link
 │  └─ Tests/PekwaabClientTests/
 ├─ App/                         SwiftUI app + CarPlay
 │  ├─ PekwaabApp.swift
@@ -34,6 +35,7 @@ ios/
 │  ├─ BackendSettings.swift
 │  ├─ LocationTracker.swift
 │  ├─ NetworkMonitor.swift
+│  ├─ OBD2State.swift
 │  ├─ Presentation.swift
 │  ├─ Views/
 │  ├─ CarPlay/
@@ -58,7 +60,9 @@ swift test
 ```
 
 `swift test` covers hazard/model decoding, `Idempotency-Key` request headers, bounding-box query
-formatting, the offline JSON store, retry backoff and the five-attempt upload limit (39 tests).
+formatting, the offline JSON store, retry backoff, the five-attempt upload limit and the OBD-II
+parser/client (echo, `SEARCHING...`, `NO DATA`, `?`, multi-line frames, PIDs, DTCs, command deadlines
+and serialized commands) — 60 tests.
 
 If SwiftPM is run inside a restricted sandbox that blocks its own nested sandbox or module cache,
 prefix the command with `--disable-sandbox` and point caches inside the checkout:
@@ -164,6 +168,41 @@ domain/WASM use case without an HTTP endpoint. The iOS client therefore preloads
 current position instead of duplicating the domain's coverage rule in Swift. When an endpoint exposes
 `PlanOfflineCoverage`, the app should cache that area through the API rather than reimplementing it.
 
+## OBD-II over Bluetooth LE
+
+The **OBD-II** tab talks to an ELM327-class Bluetooth LE adapter and shows live telemetry.
+
+- **Scan and connect.** `CoreBluetoothTransport` scans for peripherals whose name contains `ELM327`,
+  `OBD` or `V-Link`/`VLINK`, or that advertise the `FFE0` service. It connects, discovers the
+  `FFE0`/`FFE1` UART pair (falling back to `FFF0`/`FFF1`), enables notifications and writes commands
+  with response. The last peripheral identifier and adapter name are stored in `UserDefaults`
+  (`pekwaab.obd2.lastPeripheralIdentifier`, `pekwaab.obd2.lastAdapterName`) so **Reconnect last**
+  works after an app restart; iOS can retrieve a known peripheral UUID without scanning.
+- **Command layer.** `Elm327Client` is an actor: `connect()` opens the link and sends `ATZ`, `ATE0`,
+  `ATL0`, `ATSP0`. Every command has a 2-second deadline and commands are serialized, so the 1-second
+  gauge poll and a DTC read can never overlap on the UART.
+- **Live values.** Speed (`010D`), RPM (`010C`), fuel level (`012F`), coolant (`0105`) and voltage
+  (standard `0142`, or the adapter's `ATRV` when the vehicle answers `NO DATA`). A dash means the
+  vehicle does not expose that PID.
+- **Diagnostics.** **Read stored trouble codes** sends mode `03` and lists codes such as `P0133`.
+  The parser also normalizes echo, `SEARCHING...`, `NO DATA`, `?`, lowercase/compact hex, a stray
+  `>` prompt and numbered multi-frame lines.
+- **Permissions.** `Info.plist` declares `NSBluetoothAlwaysUsageDescription`. There is **no**
+  background Bluetooth mode: telemetry runs only while the app is open.
+- **Tests.** The transport seam (`OBD2Transport`) is implemented by an in-memory fake in
+  `Tests/PekwaabClientTests/OBD2Tests.swift`, so the parser and serialization are verified without
+  Bluetooth hardware (`swift test`).
+
+### iOS caveat: BLE only, classic SPP needs MFi
+
+CoreBluetooth has **no** SPP/RFCOMM API. A Bluetooth **LE** adapter (4.0+) works as described above.
+A classic Bluetooth ELM327 dongle (Bluetooth 3.0 SPP) cannot be opened from an iPhone app: iOS only
+exposes it through `ExternalAccessory` with an **MFi-certified** accessory, the vendor's protocol
+string and the corresponding MFi entitlement (plus App Store review). Many inexpensive ELM327 clones
+are SPP-only and therefore unusable on iPhone; check the adapter's BLE support before promising
+telemetry. The iOS Simulator has no Bluetooth radio, so the screen can only be compiled there, not
+exercised; use a physical iPhone for a live test.
+
 ## CarPlay
 
 The app ships:
@@ -197,7 +236,9 @@ queued count and "Offline — cached".
 3. **Hazards:** nearby list within 2 km with confidence and vote counts; report any documented kind at
    the current position; confirm/deny; offline report queue.
 4. **CarPlay:** start/stop, report pothole, live trip status template.
-5. **Settings:** backend URL, connection test, queue retry/discard, offline cache and CarPlay notes.
+5. **OBD-II:** Bluetooth LE adapter scan/connect, saved-adapter reconnect, live speed/RPM/fuel/
+   coolant/voltage and stored DTCs, with an explicit BLE-only caveat.
+6. **Settings:** backend URL, connection test, queue retry/discard, offline cache and CarPlay notes.
 
 ## Known limitations / not verified here
 
@@ -216,3 +257,12 @@ queued count and "Offline — cached".
   reports do work offline).
 - **No app icon or launch artwork** is included. SF Symbols are used throughout; add an AppIcon
   asset (unpaid/original artwork) before distribution.
+- **OBD-II hardware was not available here.** The package parser/client is covered by the fake
+  transport, and the app builds for the Simulator, but no real adapter or vehicle was exercised.
+  The Simulator has no Bluetooth radio.
+- **OBD-II protocol coverage** is the standard emissions set above. Manufacturer-specific PIDs
+  (including EV state of charge) are not implemented, and mode `03` layout is disambiguated by the
+  response length; unusual adapters that pad or reshape DTC frames may need a client tweak.
+- **No background BLE mode** is enabled. Connecting, polling and reconnecting stop when the app is
+  suspended; background CoreBluetooth would need `UIBackgroundModes` (`bluetooth-central`) and a
+  state-restoration identifier.

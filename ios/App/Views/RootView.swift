@@ -9,6 +9,9 @@ struct RootView: View {
       HazardsView()
         .tabItem { Label("Hazards", systemImage: "exclamationmark.triangle.fill") }
 
+      OBD2View()
+        .tabItem { Label("OBD-II", systemImage: "car.side.fill") }
+
       VehicleView()
         .tabItem { Label("Vehicle", systemImage: "car.fill") }
 

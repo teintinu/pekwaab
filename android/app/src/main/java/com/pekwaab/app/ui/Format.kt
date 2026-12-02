@@ -5,10 +5,15 @@ import java.util.Date
 import java.util.Locale
 
 private val PT_BR: Locale = Locale.forLanguageTag("pt-BR")
+private val EN: Locale = Locale.US
 
 /** One decimal place, pt-BR separators: `42,0`. */
 fun formatNumber(value: Double, decimals: Int = 1): String =
     String.format(PT_BR, "%.${decimals}f", value)
+
+/** English formatting for the OBD-II screen, which uses `.` decimals: `42.0`. */
+fun formatEnglishNumber(value: Double, decimals: Int = 1): String =
+    String.format(EN, "%.${decimals}f", value)
 
 /** Distance adapts the unit: `850 m`, `3,21 km`. */
 fun formatDistance(meters: Double): String =

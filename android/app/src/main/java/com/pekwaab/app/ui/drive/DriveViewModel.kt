@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.pekwaab.app.AppContainer
+import com.pekwaab.app.data.obd2.Obd2Repository
+import com.pekwaab.app.data.obd2.Obd2State
 import com.pekwaab.app.data.repo.HazardsRepository
 import com.pekwaab.app.data.repo.HazardsSnapshot
 import com.pekwaab.app.data.repo.TrackingRepository
@@ -24,10 +26,14 @@ import kotlinx.coroutines.launch
 class DriveViewModel(
     private val tracking: TrackingRepository,
     private val hazards: HazardsRepository,
+    obd2: Obd2Repository,
 ) : ViewModel() {
 
     val state: StateFlow<TrackingState> = tracking.state
     val hazardsSnapshot: StateFlow<HazardsSnapshot> = hazards.snapshot
+
+    /** Live OBD-II values; the Drive screen prefers the adapter speed over GPS while connected. */
+    val obd2State: StateFlow<Obd2State> = obd2.state
 
     init {
         viewModelScope.launch {
@@ -80,7 +86,11 @@ class DriveViewModel(
 
         fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                DriveViewModel(container.trackingRepository, container.hazardsRepository)
+                DriveViewModel(
+                    container.trackingRepository,
+                    container.hazardsRepository,
+                    container.obd2Repository,
+                )
             }
         }
     }

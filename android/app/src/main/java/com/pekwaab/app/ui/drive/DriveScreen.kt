@@ -51,6 +51,8 @@ fun DriveScreen() {
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
     val hazards by viewModel.hazardsSnapshot.collectAsStateWithLifecycle()
+    val obd2 by viewModel.obd2State.collectAsStateWithLifecycle()
+    val obdSpeed = obd2.telemetry.speedKmh?.takeIf { obd2.connected }
     val context = LocalContext.current
     var permissionMessage by remember { mutableStateOf<String?>(null) }
 
@@ -107,9 +109,13 @@ fun DriveScreen() {
                     )
                 }
                 Text(
-                    "${formatNumber(state.speedKmh)} km/h",
+                    "${formatNumber(obdSpeed ?: state.speedKmh)} km/h",
                     style = MaterialTheme.typography.displaySmall,
                     fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    if (obdSpeed != null) "Velocidade do OBD-II" else "Velocidade do GPS",
+                    style = MaterialTheme.typography.bodySmall,
                 )
                 Text(
                     "Altitude ${state.altitudeM?.let { "${formatNumber(it)} m" } ?: "—"}  •  " +

@@ -24,6 +24,8 @@
   <true/>
   <key>NSLocationWhenInUseUsageDescription</key>
   <string>Pekwaab uses your location to measure speed, altitude and distance, estimate trip energy and find hazards nearby.</string>
+  <key>NSBluetoothAlwaysUsageDescription</key>
+  <string>Pekwaab connects to a Bluetooth LE OBD-II adapter to show live speed, RPM, fuel, coolant, voltage and diagnostic trouble codes.</string>
   <key>NSAppTransportSecurity</key>
   <dict>
     <key>NSAllowsArbitraryLoads</key>

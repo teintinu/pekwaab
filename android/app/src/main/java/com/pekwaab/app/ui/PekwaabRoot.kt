@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
@@ -28,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.pekwaab.app.ui.drive.DriveScreen
 import com.pekwaab.app.ui.hazards.HazardsScreen
+import com.pekwaab.app.ui.obd2.Obd2Screen
 import com.pekwaab.app.ui.vehicle.VehicleScreen
 import com.pekwaab.app.ui.voice.ConversarScreen
 
@@ -38,9 +40,10 @@ private val tabs = listOf(
     PekwaabTab("Veículo", Icons.Filled.Settings),
     PekwaabTab("Riscos", Icons.Filled.Warning),
     PekwaabTab("Conversar", Icons.Filled.Call),
+    PekwaabTab("OBD-II", Icons.Filled.Build),
 )
 
-/** App shell: four tabs over the shared repositories. */
+/** App shell: five tabs over the shared repositories. */
 @Composable
 fun PekwaabRoot() {
     var selected by rememberSaveable { mutableIntStateOf(0) }
@@ -80,7 +83,8 @@ fun PekwaabRoot() {
                     0 -> DriveScreen()
                     1 -> VehicleScreen()
                     2 -> HazardsScreen()
-                    else -> ConversarScreen()
+                    3 -> ConversarScreen()
+                    else -> Obd2Screen()
                 }
             }
         }
