@@ -371,6 +371,10 @@ const ru = {
   'route.direction.uTurn': 'разворот',
   'route.step.onto': 'на {road}',
   'route.step.none': 'На этом маршруте нет указаний поворотов.',
+  'alerts.ahead': '{kind} впереди · {distance}',
+  'alerts.mute': 'Отключить предупреждения об опасности',
+  'alerts.unmute': 'Включить предупреждения об опасности',
+  'alerts.aria': 'Предупреждение об опасности',
 } satisfies LocaleMessages;
 
 export default ru;

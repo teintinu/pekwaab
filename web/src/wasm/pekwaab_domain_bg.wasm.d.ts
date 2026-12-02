@@ -2,6 +2,7 @@
 /* eslint-disable */
 export const memory: WebAssembly.Memory;
 export const estimate_energy: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+export const evaluate_hazard_alerts: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
 export const max_upload_attempts: () => number;
 export const offline_coverage: (a: number, b: number, c: number) => [number, number, number, number];
 export const plan_offline_removal: (a: number, b: number, c: number, d: number) => [number, number, number, number];

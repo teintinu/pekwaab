@@ -362,6 +362,10 @@ const fr = {
   'route.direction.uTurn': 'demi-tour',
   'route.step.onto': 'sur {road}',
   'route.step.none': 'Cet itinéraire n’a pas d’instructions de virage.',
+  'alerts.ahead': '{kind} devant · {distance}',
+  'alerts.mute': 'Couper les alertes de danger',
+  'alerts.unmute': 'Réactiver les alertes de danger',
+  'alerts.aria': 'Alerte de danger',
 } satisfies LocaleMessages;
 
 export default fr;

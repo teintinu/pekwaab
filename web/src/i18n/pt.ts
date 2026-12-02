@@ -346,6 +346,10 @@ const pt = {
   'route.direction.uTurn': 'retorno',
   'route.step.onto': 'para {road}',
   'route.step.none': 'Esta rota não tem instruções de conversão.',
+  'alerts.ahead': '{kind} à frente · {distance}',
+  'alerts.mute': 'Silenciar alertas de perigo',
+  'alerts.unmute': 'Ativar alertas de perigo',
+  'alerts.aria': 'Alerta de perigo',
 } satisfies LocaleMessages;
 
 export default pt;

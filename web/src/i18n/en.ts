@@ -331,6 +331,10 @@ const simpleMessages = {
   'route.direction.uTurn': 'U-turn',
   'route.step.onto': 'onto {road}',
   'route.step.none': 'This route has no turn instructions.',
+  'alerts.ahead': '{kind} ahead · {distance}',
+  'alerts.mute': 'Mute hazard alerts',
+  'alerts.unmute': 'Unmute hazard alerts',
+  'alerts.aria': 'Hazard alert',
 } as const;
 
 export const PLURAL_BASES = [

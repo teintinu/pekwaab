@@ -362,6 +362,10 @@ const nl = {
   'route.direction.uTurn': 'keren',
   'route.step.onto': 'naar {road}',
   'route.step.none': 'Deze route heeft geen afslaginstructies.',
+  'alerts.ahead': '{kind} vooruit · {distance}',
+  'alerts.mute': 'Gevarenwaarschuwingen dempen',
+  'alerts.unmute': 'Gevarenwaarschuwingen aanzetten',
+  'alerts.aria': 'Gevarenwaarschuwing',
 } satisfies LocaleMessages;
 
 export default nl;

@@ -165,3 +165,52 @@ impl GeoBox {
         )
     }
 }
+
+/// Initial bearing from `from` to `to`, in degrees clockwise from north.
+pub fn initial_bearing_deg(from: GeoPoint, to: GeoPoint) -> f64 {
+    let lat1 = from.lat.to_radians();
+    let lat2 = to.lat.to_radians();
+    let d_lon = (to.lon - from.lon).to_radians();
+    let y = d_lon.sin() * lat2.cos();
+    let x = lat1.cos() * lat2.sin() - lat1.sin() * lat2.cos() * d_lon.cos();
+    (y.atan2(x).to_degrees() + 360.0) % 360.0
+}
+
+/// Smallest absolute difference between two bearings, in degrees (0..=180).
+pub fn bearing_delta_deg(a: f64, b: f64) -> f64 {
+    let diff = (a - b).rem_euclid(360.0);
+    if diff > 180.0 {
+        360.0 - diff
+    } else {
+        diff
+    }
+}
+
+#[cfg(test)]
+mod bearing_tests {
+    use super::*;
+
+    fn point(lat: f64, lon: f64) -> GeoPoint {
+        GeoPoint {
+            lat,
+            lon,
+            altitude_m: None,
+            timestamp_ms: 0,
+        }
+    }
+
+    #[test]
+    fn bearing_points_north_and_east() {
+        assert!((initial_bearing_deg(point(0.0, 0.0), point(1.0, 0.0)) - 0.0).abs() < 1e-6);
+        assert!((initial_bearing_deg(point(0.0, 0.0), point(0.0, 1.0)) - 90.0).abs() < 1e-6);
+        assert!((initial_bearing_deg(point(0.0, 0.0), point(-1.0, 0.0)) - 180.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn delta_handles_the_wrap_around() {
+        assert_eq!(bearing_delta_deg(350.0, 10.0), 20.0);
+        assert_eq!(bearing_delta_deg(10.0, 350.0), 20.0);
+        assert_eq!(bearing_delta_deg(0.0, 180.0), 180.0);
+        assert_eq!(bearing_delta_deg(90.0, 90.0), 0.0);
+    }
+}

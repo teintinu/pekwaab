@@ -37,6 +37,46 @@ export function estimate_energy(vehicle_json, points_json) {
 }
 
 /**
+ * Filters hazards to the ones ahead of the driver.
+ * @param {string} context_json
+ * @param {number} now_ms
+ * @param {string} hazards_json
+ * @param {number} lookahead_m
+ * @returns {string}
+ */
+export function evaluate_hazard_alerts(context_json, now_ms, hazards_json, lookahead_m) {
+    let deferred6_0;
+    let deferred6_1;
+    try {
+        const val3 = +now_ms;
+        const val4 = +lookahead_m;
+        let ptr0, len0, ptr1, len1;
+        try {
+            ptr0 = passStringToWasm0(context_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(hazards_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.evaluate_hazard_alerts(ptr0, len0, val3, ptr1, len1, val4);
+        var ptr5 = ret[0];
+        var len5 = ret[1];
+        if (ret[3]) {
+            ptr5 = 0; len5 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred6_0 = ptr5;
+        deferred6_1 = len5;
+        return getStringFromWasm0(ptr5, len5);
+    } finally {
+        wasm.__wbindgen_free(deferred6_0, deferred6_1, 1);
+    }
+}
+
+/**
  * Maximum automatic upload attempts for an offline report.
  * @returns {number}
  */

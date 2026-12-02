@@ -321,6 +321,10 @@ const zh = {
   'route.direction.uTurn': '掉头',
   'route.step.onto': '进入 {road}',
   'route.step.none': '此路线没有转弯指引。',
+  'alerts.ahead': '前方 {kind} · {distance}',
+  'alerts.mute': '静音危险提醒',
+  'alerts.unmute': '开启危险提醒',
+  'alerts.aria': '危险提醒',
 } satisfies LocaleMessages;
 
 export default zh;

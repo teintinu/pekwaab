@@ -6,6 +6,7 @@
  */
 import init, {
   estimate_energy,
+  evaluate_hazard_alerts,
   max_upload_attempts,
   offline_coverage,
   plan_offline_removal,
@@ -149,4 +150,35 @@ export async function planOfflineRemoval(
 
 export function domainVersion(): string {
   return version();
+}
+
+
+export interface DrivingContext {
+  position: { lat: number; lon: number; altitude_m: number | null; timestamp_ms: number };
+  heading_deg: number | null;
+  speed_mps: number | null;
+}
+
+export interface HazardAlert {
+  hazard_id: string;
+  kind: string;
+  distance_m: number;
+  bearing_deg: number;
+  eta_s: number | null;
+}
+
+/** Filters hazards to the ones ahead of the driver using the Rust domain (WASM). */
+export async function evaluateHazardAlerts(
+  context: DrivingContext,
+  hazards: readonly unknown[],
+  lookaheadM = 800,
+): Promise<HazardAlert[]> {
+  await ensureReady();
+  const raw = evaluate_hazard_alerts(
+    JSON.stringify(context),
+    Date.now(),
+    JSON.stringify(hazards),
+    lookaheadM,
+  );
+  return JSON.parse(raw) as HazardAlert[];
 }

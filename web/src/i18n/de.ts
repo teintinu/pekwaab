@@ -371,6 +371,10 @@ const de = {
   'route.direction.uTurn': 'Wenden',
   'route.step.onto': 'auf {road}',
   'route.step.none': 'Diese Route hat keine Abbiegehinweise.',
+  'alerts.ahead': '{kind} voraus · {distance}',
+  'alerts.mute': 'Gefahrenwarnungen stumm schalten',
+  'alerts.unmute': 'Gefahrenwarnungen einschalten',
+  'alerts.aria': 'Gefahrenwarnung',
 } satisfies LocaleMessages;
 
 export default de;

@@ -350,6 +350,10 @@ const es = {
   'route.direction.uTurn': 'cambio de sentido',
   'route.step.onto': 'hacia {road}',
   'route.step.none': 'Esta ruta no tiene indicaciones de giro.',
+  'alerts.ahead': '{kind} más adelante · {distance}',
+  'alerts.mute': 'Silenciar alertas de peligro',
+  'alerts.unmute': 'Activar alertas de peligro',
+  'alerts.aria': 'Alerta de peligro',
 } satisfies LocaleMessages;
 
 export default es;

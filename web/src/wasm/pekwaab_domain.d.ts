@@ -7,6 +7,11 @@
 export function estimate_energy(vehicle_json: string, points_json: string): string;
 
 /**
+ * Filters hazards to the ones ahead of the driver.
+ */
+export function evaluate_hazard_alerts(context_json: string, now_ms: number, hazards_json: string, lookahead_m: number): string;
+
+/**
  * Maximum automatic upload attempts for an offline report.
  */
 export function max_upload_attempts(): number;
@@ -28,6 +33,7 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly estimate_energy: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly evaluate_hazard_alerts: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly max_upload_attempts: () => number;
     readonly offline_coverage: (a: number, b: number, c: number) => [number, number, number, number];
     readonly plan_offline_removal: (a: number, b: number, c: number, d: number) => [number, number, number, number];

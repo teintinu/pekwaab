@@ -3,8 +3,10 @@
 //! The browser must use the same rules as the backend, especially offline where no API call is
 //! possible. These exports are thin JSON adapters over `pekwaab-domain`; no rule lives here.
 
-use pekwaab_domain::entities::{GeoPoint, OfflineAsset, VehicleProfile};
-use pekwaab_domain::use_cases::{EstimateEnergy, PlanOfflineCoverage, PlanOfflineRemoval};
+use pekwaab_domain::entities::{GeoPoint, Hazard, OfflineAsset, VehicleProfile};
+use pekwaab_domain::use_cases::{
+    DrivingContext, EstimateEnergy, EvaluateHazardAlerts, PlanOfflineCoverage, PlanOfflineRemoval,
+};
 use wasm_bindgen::prelude::*;
 
 fn js_error(error: impl std::fmt::Display) -> JsValue {
@@ -59,4 +61,20 @@ pub fn plan_offline_removal(assets_json: &str, target_id: &str) -> Result<String
         .execute(&assets, target_id)
         .map_err(js_error)?;
     serde_json::to_string(&plan).map_err(js_error)
+}
+
+/// Filters hazards to the ones ahead of the driver.
+#[wasm_bindgen]
+pub fn evaluate_hazard_alerts(
+    context_json: &str,
+    now_ms: f64,
+    hazards_json: &str,
+    lookahead_m: f64,
+) -> Result<String, JsValue> {
+    let context: DrivingContext = serde_json::from_str(context_json).map_err(js_error)?;
+    let hazards: Vec<Hazard> = serde_json::from_str(hazards_json).map_err(js_error)?;
+    let alerts = EvaluateHazardAlerts
+        .execute(context, now_ms as u64, &hazards, lookahead_m)
+        .map_err(js_error)?;
+    serde_json::to_string(&alerts).map_err(js_error)
 }

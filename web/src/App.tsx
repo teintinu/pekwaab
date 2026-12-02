@@ -21,6 +21,7 @@ import { LanguageSelector } from './components/LanguageSelector';
 import { MapCanvas } from './components/MapCanvas';
 import { OfflineLibraryPanel } from './components/OfflineLibraryPanel';
 import { OfflinePanel } from './components/OfflinePanel';
+import { HazardAlertBanner } from './components/HazardAlertBanner';
 import { RoutePlannerPanel } from './components/RoutePlannerPanel';
 import { SearchPanel } from './components/SearchPanel';
 import { Toast, type ToastTone } from './components/Toast';
@@ -36,6 +37,7 @@ import { useGeolocation } from './hooks/useGeolocation';
 import { useI18n } from './i18n/useI18n';
 import { useHazardQueue } from './hooks/useHazardQueue';
 import { useFeatureFlags } from './hooks/useFeatureFlags';
+import { useHazardAlerts } from './hooks/useHazardAlerts';
 import { useHazards } from './hooks/useHazards';
 import { useTraffic } from './hooks/useTraffic';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
@@ -69,6 +71,7 @@ export default function App() {
     reload: reloadHazards,
   } = useHazards(bbox, online);
   const traffic = useTraffic(bbox, online);
+  const hazardAlerts = useHazardAlerts(hazards, tracker.points, tracker.latest, tracker.tracking);
 
   const [reportPoint, setReportPoint] = useState<LatLon | null>(null);
   const [plannedRoute, setPlannedRoute] = useState<Route | null>(null);
@@ -271,6 +274,11 @@ export default function App() {
             sessionId={tracker.sessionId}
             onStart={tracker.start}
             onStop={tracker.stop}
+          />
+          <HazardAlertBanner
+            alert={hazardAlerts.alert}
+            muted={hazardAlerts.muted}
+            onMutedChange={hazardAlerts.setMuted}
           />
           <SearchPanel bbox={bbox} onSelect={(place) => setFocus({ lat: place.lat, lon: place.lon, label: place.name })} />
           <RoutePlannerPanel
