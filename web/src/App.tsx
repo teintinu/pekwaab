@@ -31,10 +31,11 @@ import {
 import { useGeolocation } from './hooks/useGeolocation';
 import { useHazardQueue } from './hooks/useHazardQueue';
 import { useHazards } from './hooks/useHazards';
+import { useTraffic } from './hooks/useTraffic';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { clearCachedData } from './offline/clearCachedData';
 import { createIdempotencyKey } from './offline/idempotency';
-import { preloadRouteHazards } from './offline/preload';
+import { preloadRoute } from './offline/preload';
 
 const ROUTE_PRELOAD_BUCKET = 20;
 
@@ -57,6 +58,7 @@ export default function App() {
     updatedAt: hazardsUpdatedAt,
     reload: reloadHazards,
   } = useHazards(bbox, online);
+  const traffic = useTraffic(bbox, online);
 
   const [reportPoint, setReportPoint] = useState<LatLon | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -191,14 +193,14 @@ export default function App() {
       return;
     }
     lastRouteBucketRef.current = routeBucket;
-    void preloadRouteHazards(tracker.points);
+    void preloadRoute(tracker.points);
   }, [online, routeBbox, routeBucket, tracker.points, tracker.tracking]);
 
   useEffect(() => {
     if (!online || tracker.tracking || routeBbox === null) {
       return;
     }
-    void preloadRouteHazards(tracker.points);
+    void preloadRoute(tracker.points);
   }, [online, routeBbox, tracker.points, tracker.tracking]);
 
   const hazardsBusy = hazardsStatus === 'idle' || hazardsStatus === 'loading';
@@ -278,6 +280,7 @@ export default function App() {
       <main className="relative order-1 h-[60dvh] min-h-[360px] w-full md:order-2 md:h-full md:min-h-0 md:flex-1">
         <MapCanvas
           hazards={hazards}
+          traffic={traffic.incidents}
           track={tracker.points}
           latest={tracker.latest}
           tracking={tracker.tracking}

@@ -88,6 +88,7 @@ cargo test --workspace
 - [x] Android app: Compose UI, Android Auto templates, voice commands, Room cache + WorkManager sync.
 - [x] iOS app: SwiftUI, CarPlay templates, offline JSON store and queue (39 package tests, simulator build).
 - [x] Offline: idempotent report queue, route coverage, sync rules in the domain.
+- [x] Traffic: incidents in the domain/API, cached and drawn on the web map, preloaded with the route corridor.
 - [ ] Auth, multi-user, push, offline maps.
 
 ## Open questions for the owner

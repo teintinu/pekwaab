@@ -229,3 +229,31 @@ export async function voteHazard(
     signal,
   );
 }
+
+export type TrafficKind =
+  | 'jam'
+  | 'accident'
+  | 'construction'
+  | 'road_closure'
+  | 'hazard'
+  | 'weather';
+
+export interface TrafficIncident {
+  id: string;
+  kind: TrafficKind;
+  lat: number;
+  lon: number;
+  severity: 1 | 2 | 3;
+  delay_s: number | null;
+  reported_at_ms: number;
+  expires_at_ms: number;
+  source: string;
+}
+
+export function listTraffic(bbox: string, signal?: AbortSignal): Promise<TrafficIncident[]> {
+  return requestJson<TrafficIncident[]>(
+    `/v1/traffic?bbox=${encodeURIComponent(bbox)}`,
+    {},
+    signal,
+  );
+}

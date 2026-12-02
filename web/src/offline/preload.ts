@@ -1,8 +1,9 @@
-import { listHazards } from '../api';
+import { listHazards, listTraffic } from '../api';
 import { formatBbox, padBbox, pointsBbox, type Bbox } from '../geo';
 import type { TrackPoint } from '../hooks/useGeolocation';
 import { coverageForRoute } from '../wasm';
 import { cacheHazards } from './hazardCache';
+import { cacheTraffic } from './trafficCache';
 
 const inFlight = new Map<string, Promise<void>>();
 
@@ -64,6 +65,51 @@ export async function preloadRouteHazards(points: readonly TrackPoint[]): Promis
     const bbox = pointsBbox(points);
     if (bbox !== null) {
       await preloadHazards(padBbox(bbox, 3_000));
+    }
+  }
+}
+
+
+/** Caches hazards and traffic for an area; both are needed before going offline. */
+function preloadArea(bbox: Bbox): Promise<void> {
+  const bboxKey = formatBbox(bbox);
+  const traffic = listTraffic(bboxKey)
+    .then((incidents) => {
+      cacheTraffic(bboxKey, incidents);
+    })
+    .catch(() => {
+      // Best-effort; cached traffic stays available.
+    });
+  return Promise.all([preloadHazards(bbox), traffic]).then(() => undefined);
+}
+
+/** Preloads everything a route needs, using the domain coverage rule. */
+export async function preloadRoute(points: readonly TrackPoint[]): Promise<void> {
+  if (points.length < 2) {
+    const bbox = pointsBbox(points);
+    if (bbox !== null) {
+      await preloadArea(padBbox(bbox, 3_000));
+    }
+    return;
+  }
+  const trip = points.map((point) => ({
+    lat: point.lat,
+    lon: point.lon,
+    altitude_m: point.altitudeM ?? 0,
+    timestamp_ms: point.timestampMs,
+  }));
+  try {
+    const coverage = await coverageForRoute(trip);
+    await preloadArea({
+      minLat: coverage.minLat,
+      minLon: coverage.minLon,
+      maxLat: coverage.maxLat,
+      maxLon: coverage.maxLon,
+    });
+  } catch {
+    const bbox = pointsBbox(points);
+    if (bbox !== null) {
+      await preloadArea(padBbox(bbox, 3_000));
     }
   }
 }

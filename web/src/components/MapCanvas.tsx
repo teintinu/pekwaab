@@ -2,7 +2,7 @@ import L from 'leaflet';
 import { Crosshair } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import type { Hazard, HazardKind, HazardVote } from '../api';
+import type { Hazard, HazardKind, HazardVote, TrafficIncident } from '../api';
 import { boundsToBbox, type Bbox, type LatLon } from '../geo';
 import { HAZARD_META } from '../hazards';
 import type { TrackPoint } from '../hooks/useGeolocation';
@@ -34,6 +34,7 @@ function reportIcon(): L.DivIcon {
 
 interface MapCanvasProps {
   hazards: readonly Hazard[];
+  traffic: readonly TrafficIncident[];
   track: readonly TrackPoint[];
   latest: TrackPoint | null;
   tracking: boolean;
@@ -45,6 +46,7 @@ interface MapCanvasProps {
 
 export function MapCanvas({
   hazards,
+  traffic,
   track,
   latest,
   tracking,
@@ -165,6 +167,33 @@ export function MapCanvas({
       layer.remove();
     };
   }, [hazards]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (map === null) {
+      return;
+    }
+    const layer = L.layerGroup().addTo(map);
+    for (const incident of traffic) {
+      const color =
+        incident.severity >= 3 ? '#dc2626' : incident.severity === 2 ? '#f97316' : '#eab308';
+      const label = incident.kind.replace('_', ' ');
+      const delay =
+        incident.delay_s === null ? '' : `<br/>+${Math.round(incident.delay_s / 60)} min`;
+      L.circleMarker([incident.lat, incident.lon], {
+        radius: 8,
+        color,
+        weight: 2,
+        fillColor: color,
+        fillOpacity: 0.3,
+      })
+        .bindPopup(`<strong>${label}</strong>${delay}`)
+        .addTo(layer);
+    }
+    return () => {
+      layer.remove();
+    };
+  }, [traffic]);
 
   useEffect(() => {
     const map = mapRef.current;
