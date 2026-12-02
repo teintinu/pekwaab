@@ -375,7 +375,7 @@ fn search_state() -> pekwaab_search::State {
 fn amenities_provider() -> Arc<dyn AmenityProvider> {
     if let Ok(url) = std::env::var("POSTGIS_URL") {
         if !url.trim().is_empty() {
-            match pekwaab_postgis::PostgisAmenities::new(&url) {
+            match tokio::task::block_in_place(|| pekwaab_postgis::PostgisAmenities::new(&url)) {
                 Ok(provider) => return Arc::new(provider),
                 Err(error) => {
                     eprintln!("POSTGIS_URL is set but unavailable ({error}); using demo amenities")
