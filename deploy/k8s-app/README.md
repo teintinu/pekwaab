@@ -40,7 +40,9 @@ nginx config in the manifest proxies those paths to the gateway service.
 
 ## 3. DNS
 
-At the registrar of each domain, point the names at the ingress addresses
+The domains are registered but currently parked at `91.195.240.94`, so DNS must be changed before
+cert-manager can issue certificates (HTTP-01 failures were observed until then). At the current DNS
+provider/registrar, replace the parking records with the ingress addresses
 (`187.124.248.88` and `187.41.110.244`):
 
 | Name | Type | Value |
@@ -49,9 +51,26 @@ At the registrar of each domain, point the names at the ingress addresses
 | `app.pekwaab.com` (and, if wanted, `app.` on the other TLDs) | A | both ingress IPs |
 | `www.*` (optional) | A | both ingress IPs, or CNAME to the apex |
 
+Alpha hosts (same addresses):
+
+| Name | Type | Value |
+|---|---|---|
+| `alpha.pekwaab.com`, `alpha.pekwaab.org`, `alpha.pekwaab.net`, `alpha.pekwaab.info` | A | both ingress IPs |
+| `alpha.app.pekwaab.com` | A | both ingress IPs |
+
 Do not use a wildcard unless every TLD is delegated to the same zone. If the domains are delegated to
 the project's own BIND (`ns1.hoda5.com`, `ns2.hoda5.com`), create the A records in the `pekwaab.*` zones
 instead of at the registrar.
+
+After the records propagate, cert-manager retries automatically; to force it:
+
+```bash
+kubectl -n pekwaab delete certificate pekwaab-tls
+kubectl -n pekwaab get certificate -w
+```
+
+The same applies to `pekwaab-alpha-tls` in the alpha namespace. Until then, `http://<ingress-ip>/`
+redirects to HTTPS, which has no certificate, and the ACME challenges stay pending.
 
 ## 4. Apply
 
