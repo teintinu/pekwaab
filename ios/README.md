@@ -3,7 +3,8 @@
 A native Swift 6 / SwiftUI client for the Pekwaab backend. It tracks a drive with CoreLocation,
 shows speed, altitude, distance and a live energy estimate from `POST /v1/trips/estimate`, edits the
 vehicle profile, lists and votes on nearby hazards, plans routes on a free MapKit map with place
-search and traffic, and exposes a CarPlay map template with the planned route summary.
+search and traffic, provides turn-by-turn steps with spoken guidance, and exposes a CarPlay map
+template with the planned route summary.
 
 Offline is a first-class mode: the last vehicle profile, hazard list, energy estimate and route plan
 (route, estimate, charging stops and traffic snapshot) are kept in Application Support, hazard
@@ -30,6 +31,7 @@ ios/
 │  ├─ Package.swift
 │  ├─ Sources/PekwaabClient/
 │  │  ├─ Localization.swift     AppLanguage + system/stored/base language resolution
+│  │  ├─ RouteGuidance.swift    RouteStep/RouteManeuver + pure projection and announcement engine
 │  │  └─ OBD2/                  transport seam, ELM327 parser/client, CoreBluetooth link, telemetry throttle
 │  └─ Tests/PekwaabClientTests/ (includes LocalizationTests.swift)
 ├─ App/                         SwiftUI app + CarPlay
@@ -41,11 +43,12 @@ ios/
 │  ├─ NetworkMonitor.swift
 │  ├─ OBD2State.swift
 │  ├─ Presentation.swift
+│  ├─ Guidance.swift            localized maneuver labels, AVSpeechSynthesizer, audio session
 │  ├─ Views/
 │  ├─ CarPlay/
 │  ├─ Resources/
 │  │  ├─ Info.plist
-│  │  ├─ Localizable.xcstrings  String Catalog: 276 keys × 8 languages
+│  │  ├─ Localizable.xcstrings  String Catalog: 306 keys × 8 languages
 │  │  └─ InfoPlist.xcstrings    localized location/Bluetooth permission prompts
 │  └─ Pekwaab.entitlements
 ├─ scripts/set-known-regions.sh XcodeGen post-generation knownRegions patch
@@ -72,7 +75,10 @@ formatting, route/place/traffic/charging decoding, route thinning, route-snapsho
 offline JSON store, retry backoff, the five-attempt upload limit, the OBD-II parser/client (echo,
 `SEARCHING...`, `NO DATA`, `?`, multi-line frames, PIDs, DTCs, command deadlines and serialized
 commands), the `TelemetryThrottle` send policy and `POST /v1/obd2/telemetry` request encoding and
-404 handling, plus language resolution (stored choice → system preference → English base) — 103 tests.
+404 handling, turn-by-turn step decoding (missing `steps`/`modifier`/`road_name` and unknown enum
+values), guidance math (polyline projection, step boundaries, the 300 m warning, arrival and the
+no-repeat announcement policy), plus language resolution (stored choice → system preference →
+English base) — 124 tests.
 
 If SwiftPM is run inside a restricted sandbox that blocks its own nested sandbox or module cache,
 prefix the command with `--disable-sandbox` and point caches inside the checkout:
@@ -134,7 +140,7 @@ API usage:
 | Report at current location | `POST /v1/hazards` with optional `Idempotency-Key` |
 | Vote | `POST /v1/hazards/{id}/votes` with `{"vote":"confirm"\|"deny"}` |
 | Destination search | `GET /v1/search?q=...&bbox=...&limit=...` |
-| Plan a route | `POST /v1/route` with `{"waypoints":[{...}, {...}]}` |
+| Plan a route (geometry, totals, steps) | `POST /v1/route` with `{"waypoints":[{...}, {...}]}` |
 | Traffic annotations | `GET /v1/traffic?bbox=minLon,minLat,maxLon,maxLat` |
 | Energy, SoC after | `POST /v1/trips/estimate` with the thinned route |
 | Charging stops | `POST /v1/charging/plan` with the thinned route |
@@ -159,7 +165,7 @@ The app ships eight UI languages: English (base), Português, Español, Françai
 ### Catalog layout and key style
 
 - `App/Resources/Localizable.xcstrings` — every user-visible app string, including CarPlay templates,
-  alerts, buttons, accessibility labels and error prefixes. It has 276 keys; each key has all eight
+  alerts, buttons, accessibility labels and error prefixes. It has 306 keys; each key has all eight
   localizations, and the five count strings use String Catalog plural variations.
 - `App/Resources/InfoPlist.xcstrings` — the location and Bluetooth permission prompts from
   `Info.plist`, which iOS reads from `InfoPlist.strings` rather than `Localizable.strings`.
@@ -227,6 +233,10 @@ annotations with a severity and provider source.
   destination. Results show the place kind, address and straight-line distance.
 - **Plan.** `POST /v1/route` is called with `[{origin}, {destination}]`. The map fits the polyline and
   the tab shows distance, duration, average speed and ETA.
+- **Turn-by-turn.** The route response may include `steps[]`; the tab lists them with localized
+  maneuver labels, road names and per-step distances, highlights the current step while guidance
+  runs, and offers **Start guidance** / **Stop guidance**. A route without steps shows a note instead
+  of an empty card.
 - **Energy and charging.** The route geometry is thinned to at most 120 points before
   `POST /v1/trips/estimate`, then `POST /v1/charging/plan` returns the charging stops (station,
   distance along the route, charge minutes, arrival → departure SoC) and whether the trip is
@@ -248,6 +258,55 @@ rejects segments above 90 m/s; the spacing is therefore widened to the route's o
 second would be too tight. The estimate service uses the timestamps only for sampling, so this keeps
 the physical check meaningful instead of failing long routes.
 
+### Turn-by-turn steps and spoken guidance
+
+`RouteStep` mirrors the API's `steps[]`: `instruction`, `maneuver`, optional `modifier` and
+`road_name`, `distance_m` and `duration_s`. Decoding tolerates a missing `steps` array, a missing
+`modifier` or `road_name`, missing instruction/distance/duration fields and unknown
+`maneuver`/`modifier` values, so an older or newer backend cannot make the whole route undecodable.
+`Route.steps` defaults to `[]`, and `route.json` snapshots written before steps existed still load.
+
+The steps list uses localized maneuver labels ("Turn right", "Keep left", "Roundabout", …) and the
+road name; the provider's free-form `instruction` is shown only for an `unknown` maneuver, so the UI
+follows the language picked in Settings instead of the backend's wording. The current row is
+highlighted with a **Now** badge and a banner above the list, derived from the last fix before Start
+and from the speaker's current step while guidance runs; the next row gets a **Next** badge.
+
+`RouteGuidance` (in `PekwaabClient`) is pure: no UIKit, audio or CoreLocation. It projects the current
+fix onto every polyline segment in a local metric plane, then reports the travelled distance, the
+current and next step, the distance to the next maneuver and arrival. It emits four triggers:
+
+- **guidance start** — the current step, on the first fix after Start;
+- **step change** — the step just entered;
+- **300 m before the next step** — an advance warning for that step (never for the final `arrive`
+  step, whose announcement is the arrival itself);
+- **arrival** — within 25 m of the route end, once.
+
+Each step is announced at most once. The 300 m advance warning consumes the step, so crossing the
+maneuver does not repeat the same instruction; a step entered without a preceding warning (a short
+step, a fix that jumps over the warning window, or guidance started mid-step) is announced by the
+step-change trigger instead. Repeated GPS fixes, standing still, reversing or re-entering an already
+announced step never repeat an announcement.
+
+`GuidanceSpeaker` consumes those announcements with `AVSpeechSynthesizer`:
+
+- the voice is `AVSpeechSynthesisVoice(language:)` for the selected `AppLanguage`, falling back to its
+  base language code when the regional identifier is not installed; the spoken text comes from
+  `AppLocalization`, so it matches the visible language;
+- the audio session uses `.ambient` with `.duckOthers` and the default mode, so music or a podcast
+  keeps playing and is only ducked while a prompt speaks. The session is deactivated when the speech
+  queue drains, on Stop, on leaving the Route tab and when the route is cleared or replaced, which
+  restores the other app's volume;
+- an interruption stops the current utterance and shows a localized status. If the system says the
+  session should resume, the speaker reactivates for the next prompt; otherwise it ends guidance
+  cleanly instead of speaking into a route owned by another app;
+- guidance also stops when the app language changes, so a prompt is never finished in the previous
+  language.
+
+`Tests/PekwaabClientTests/RouteGuidanceTests.swift` covers step decoding (including the tolerant
+cases), polyline projection including off-route fixes, step boundaries, the 300 m warning, arrival
+and the no-repeat policy by driving a full route forwards and backwards.
+
 ## Offline mode
 
 Everything in this section works with no network:
@@ -256,7 +315,8 @@ Everything in this section works with no network:
   - `vehicle.json` — last vehicle profile
   - `hazards.json` — last hazard list for the current area
   - `estimate.json` — last energy estimate
-  - `route.json` — last route with its estimate, charging plan and traffic snapshot
+  - `route.json` — last route (including its `steps`) with its estimate, charging plan and traffic
+    snapshot
   - `pending-hazard-reports.json` — queued hazard reports
 - **Indicators:** Home shows an **Offline** badge and a **Cached** badge on the estimate; Route shows
   a **Cached** badge with the snapshot timestamp on the map and the plan (also when connectivity is
@@ -380,9 +440,10 @@ queued count and "Offline — cached".
 1. **Drive:** start/stop CoreLocation tracking; large speed readout; altitude, distance and elevation
    gain; live energy estimate every ~10 s from the API; cached-estimate fallback.
 2. **Route:** MapKit map with current position, route polyline and traffic annotations; debounced
-   place search with `GET /v1/search`; route planning with `POST /v1/route`; energy/fuel, SoC after
-   and charging stops from `/v1/trips/estimate` and `/v1/charging/plan`; cached route snapshot and
-   clear action.
+   place search with `GET /v1/search`; route planning with `POST /v1/route`; turn-by-turn steps with
+   localized labels, current-step highlighting and spoken guidance; energy/fuel, SoC after and
+   charging stops from `/v1/trips/estimate` and `/v1/charging/plan`; cached route snapshot and clear
+   action.
 3. **Vehicle:** kind, battery capacity, reference consumption, fuel consumption, tank, mass, drag area
    and state of charge; GET/PUT against the backend; cached read-only when offline.
 4. **Hazards:** nearby list within 2 km with confidence and vote counts; report any documented kind at
@@ -413,6 +474,20 @@ queued count and "Offline — cached".
 - **Routing quality** depends on the backend. Without `OSRM_URL` the routing service uses the
   straight-line demo provider (70 km/h), so the drawn polyline is not a road network. The app labels
   nothing as road-quality data; configure OSRM for real routes.
+- **Turn-by-turn quality** is only as good as the backend's `steps[]`. When the routing provider
+  returns no steps the tab lists none, Start guidance stays hidden and the route is still fully
+  usable. The app assumes each `distance_m` is the length of that step (the distance until the next
+  maneuver), and it does not reroute when the driver leaves the route.
+- **Spoken guidance runs only while the Route tab is visible.** Leaving the tab, clearing or
+  replacing the route stops speech and releases the audio session; there is no background guidance
+  or CarPlay voice integration in v0.0.1, and no chime/ducking customization.
+- **Speech runtime was not exercised here.** There was no Simulator runtime or audio device in this
+  environment, so the app was compile-verified only. Prompt delivery, ducking, interruption behavior
+  and voice availability should be checked on a device; if the selected language has no installed
+  voice, the system falls back to a default voice while the prompt text stays localized.
+- **Announcement wording** is composed from localized maneuver labels plus the road name. The
+  backend's free-form `instruction` is used only when the maneuver is `unknown`, so provider-specific
+  phrasing such as "toward Centro" is not spoken.
 - **Traffic data** in v0.0.1 comes from the backend's static demo provider (`source:
   "static-demo"`). The app shows the provider's `source` string; it does not merge providers.
 - **Offline map tiles** are not cached by this app. The cached route line, destination marker and

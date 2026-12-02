@@ -10,6 +10,7 @@
 		00E696937B5D88E5DBA45BD4 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 325DEAA797D22B4C9B02271B /* AppState.swift */; };
 		01EAFCBA9A314102821CC780 /* PekwaabModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E062CD2835A7F57A9A6D8D1 /* PekwaabModels.swift */; };
 		025A53AF60FF853499EDAFDE /* OBD2View.swift in Sources */ = {isa = PBXBuildFile; fileRef = 707B054778B053A3392BC0C5 /* OBD2View.swift */; };
+		0C46C057AA180C3FFD2294EF /* RouteGuidance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C64E2F7234858F0F7DFE256 /* RouteGuidance.swift */; };
 		1015C43732AA43BEA4A285C1 /* OfflineSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C475EEAD24BF8DB1CB6DE44 /* OfflineSupport.swift */; };
 		11B064C1048D75D8587E0F1A /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = A06BCD3EA2BF3375E6BE68A1 /* Localization.swift */; };
 		16309D31795B9B415B6EBDF9 /* RouteCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9303051130326B413584E36F /* RouteCache.swift */; };
@@ -23,6 +24,7 @@
 		61AC362C09475D5D954E9669 /* CoreBluetoothTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01B9FD2024505372A3F3F4F5 /* CoreBluetoothTransport.swift */; };
 		6794DA5F9FDE69B212D5A140 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = D83E2085BD6F93BF09BD65C1 /* Components.swift */; };
 		6C2ABBDAD53669848A04DF03 /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA0FF505C3E87361B0A0E865 /* Localization.swift */; };
+		72EBCBC586D4CCC1F7891973 /* Guidance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 304FF508B9C1F46757194781 /* Guidance.swift */; };
 		767D0B022A8A6AF5A30B890C /* BackendSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 108A4200B03A6DD1F8303CAF /* BackendSettings.swift */; };
 		77A11CB6128EAE4AD6B0982D /* PekwaabApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F975EC9100FBBDAE10E651D /* PekwaabApp.swift */; };
 		8A223669625CCF7C97BDFF39 /* HazardsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF81A0FE60F90B7927DD6070 /* HazardsView.swift */; };
@@ -74,6 +76,8 @@
 		068D3E1D138B650A7AEC30F8 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		0DB3C43D9E0EABEE2B6E147D /* Presentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Presentation.swift; sourceTree = "<group>"; };
 		108A4200B03A6DD1F8303CAF /* BackendSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackendSettings.swift; sourceTree = "<group>"; };
+		2C64E2F7234858F0F7DFE256 /* RouteGuidance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteGuidance.swift; sourceTree = "<group>"; };
+		304FF508B9C1F46757194781 /* Guidance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Guidance.swift; sourceTree = "<group>"; };
 		325DEAA797D22B4C9B02271B /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
 		3B05736B8441D96A61F93BF5 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		3C475EEAD24BF8DB1CB6DE44 /* OfflineSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineSupport.swift; sourceTree = "<group>"; };
@@ -146,6 +150,7 @@
 				83089F5050148C34C766A4FB /* PekwaabClient.swift */,
 				5E062CD2835A7F57A9A6D8D1 /* PekwaabModels.swift */,
 				9303051130326B413584E36F /* RouteCache.swift */,
+				2C64E2F7234858F0F7DFE256 /* RouteGuidance.swift */,
 				670EC8DA7B4AC91B44F1FC35 /* RouteModels.swift */,
 			);
 			path = PekwaabClient;
@@ -167,6 +172,7 @@
 				E2B5E274E526504BF89F84B9 /* Views */,
 				325DEAA797D22B4C9B02271B /* AppState.swift */,
 				108A4200B03A6DD1F8303CAF /* BackendSettings.swift */,
+				304FF508B9C1F46757194781 /* Guidance.swift */,
 				A06BCD3EA2BF3375E6BE68A1 /* Localization.swift */,
 				AFF38738FC63950993CDC6AA /* LocationTracker.swift */,
 				469E27674C9DE1993D1B924B /* NetworkMonitor.swift */,
@@ -335,6 +341,7 @@
 				CEC0426BD25A7CBD599DA3B4 /* CarPlayCoordinator.swift in Sources */,
 				17B22F218D535968F6F2AA6E /* CarPlaySceneDelegate.swift in Sources */,
 				6794DA5F9FDE69B212D5A140 /* Components.swift in Sources */,
+				72EBCBC586D4CCC1F7891973 /* Guidance.swift in Sources */,
 				8A223669625CCF7C97BDFF39 /* HazardsView.swift in Sources */,
 				3E52F2B16C99D091CE54E6F8 /* HomeView.swift in Sources */,
 				11B064C1048D75D8587E0F1A /* Localization.swift in Sources */,
@@ -366,6 +373,7 @@
 				ED6E91CAA9B4D935598C3054 /* PekwaabClient.swift in Sources */,
 				01EAFCBA9A314102821CC780 /* PekwaabModels.swift in Sources */,
 				16309D31795B9B415B6EBDF9 /* RouteCache.swift in Sources */,
+				0C46C057AA180C3FFD2294EF /* RouteGuidance.swift in Sources */,
 				A22414083F6A75253B11E5F2 /* RouteModels.swift in Sources */,
 				F188E03A449A2A69B0DB80FC /* Telemetry.swift in Sources */,
 			);

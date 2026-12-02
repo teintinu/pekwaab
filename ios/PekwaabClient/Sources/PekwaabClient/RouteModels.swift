@@ -60,7 +60,9 @@ public struct GeoPoint: Codable, Equatable, Sendable {
 /// A planned route returned by `POST /v1/route`.
 ///
 /// `geometry` is the polyline the app draws. `distanceM` and `durationS` are the provider's totals;
-/// `averageSpeedKmh` is derived for display only.
+/// `averageSpeedKmh` is derived for display only. `steps` is optional in the payload: backends that
+/// do not provide turn-by-turn guidance, and route snapshots cached before steps existed, decode as
+/// an empty list instead of failing.
 public struct Route: Codable, Equatable, Sendable {
   /// The estimate service accepts a bounded number of points; clients thin longer polylines before
   /// sending them.
@@ -69,17 +71,33 @@ public struct Route: Codable, Equatable, Sendable {
   public let geometry: [GeoPoint]
   public let distanceM: Double
   public let durationS: Double
+  public let steps: [RouteStep]
 
-  public init(geometry: [GeoPoint], distanceM: Double, durationS: Double) {
+  public init(
+    geometry: [GeoPoint],
+    distanceM: Double,
+    durationS: Double,
+    steps: [RouteStep] = []
+  ) {
     self.geometry = geometry
     self.distanceM = distanceM
     self.durationS = durationS
+    self.steps = steps
   }
 
   private enum CodingKeys: String, CodingKey {
     case geometry
     case distanceM = "distance_m"
     case durationS = "duration_s"
+    case steps
+  }
+
+  public init(from decoder: Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    geometry = try container.decode([GeoPoint].self, forKey: .geometry)
+    distanceM = try container.decode(Double.self, forKey: .distanceM)
+    durationS = try container.decode(Double.self, forKey: .durationS)
+    steps = try container.decodeIfPresent([RouteStep].self, forKey: .steps) ?? []
   }
 
   public var averageSpeedKmh: Double {

@@ -7,6 +7,7 @@ import SwiftUI
 struct RouteView: View {
   @EnvironmentObject private var state: AppState
   @EnvironmentObject private var planner: RoutePlanner
+  @EnvironmentObject private var guidance: GuidanceSpeaker
 
   @State private var query = ""
   @State private var camera: MapCameraPosition = .userLocation(fallback: .automatic)
@@ -28,6 +29,7 @@ struct RouteView: View {
             }
             if let route = planner.route {
               routeSummary(route)
+              turnByTurnCard(route)
               estimateCard
               chargingCard
               trafficCard
@@ -62,10 +64,22 @@ struct RouteView: View {
       .task(id: query) {
         await debouncedSearch()
       }
-      .onChange(of: planner.route) { _, newRoute in
+      .onChange(of: planner.route) { oldRoute, newRoute in
         if let newRoute {
           fitMap(to: newRoute)
         }
+        // A new plan, a restore or the trash button invalidates the active guidance session.
+        if oldRoute != newRoute {
+          guidance.stop()
+        }
+      }
+      .onChange(of: state.lastFix?.timestamp) { _, _ in
+        guard let fix = state.lastFix else { return }
+        guidance.update(location: geoPoint(of: fix))
+      }
+      .onDisappear {
+        // Leaving the Route tab must not keep talking in the background.
+        guidance.stop()
       }
     }
   }
@@ -352,6 +366,172 @@ struct RouteView: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding()
     .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
+  }
+
+  /// Turn-by-turn list and the Start/Stop control for spoken guidance.
+  private func turnByTurnCard(_ route: Route) -> some View {
+    let currentIndex = highlightedStepIndex(for: route)
+    return VStack(alignment: .leading, spacing: 12) {
+      HStack(spacing: 8) {
+        Label("Turn-by-turn", systemImage: "arrow.triangle.turn.up.right.diamond.fill")
+          .font(.headline)
+        Spacer()
+        if !route.steps.isEmpty {
+          if guidance.isActive {
+            Button {
+              guidance.stop()
+            } label: {
+              Label("Stop guidance", systemImage: "speaker.slash.fill")
+            }
+            .buttonStyle(.bordered)
+            .tint(.red)
+            .controlSize(.small)
+          } else {
+            Button {
+              guidance.start(route: route, location: currentGeoPoint)
+            } label: {
+              Label("Start guidance", systemImage: "speaker.wave.2.fill")
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
+          }
+        }
+      }
+
+      if let message = guidance.statusMessage {
+        Label(message, systemImage: "exclamationmark.triangle.fill")
+          .font(.footnote)
+          .foregroundStyle(.orange)
+      }
+
+      if route.steps.isEmpty {
+        Text("No turn-by-turn steps are available for this route.")
+          .font(.footnote)
+          .foregroundStyle(.secondary)
+      } else {
+        if let currentIndex, route.steps.indices.contains(currentIndex) {
+          currentStepBanner(route.steps[currentIndex])
+        }
+
+        VStack(spacing: 0) {
+          ForEach(route.steps.indices, id: \.self) { index in
+            stepRow(
+              route.steps[index],
+              index: index,
+              isCurrent: currentIndex == index,
+              isNext: currentIndex.map { $0 + 1 } == index
+            )
+            if index < route.steps.count - 1 {
+              Divider()
+                .padding(.leading, 44)
+            }
+          }
+        }
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding()
+    .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
+  }
+
+  /// The instruction being driven right now, shown above the full list while guidance runs.
+  private func currentStepBanner(_ step: RouteStep) -> some View {
+    HStack(spacing: 12) {
+      Image(systemName: step.symbolName)
+        .font(.headline)
+        .foregroundStyle(.white)
+        .frame(width: 38, height: 38)
+        .background(Color.accentColor, in: Circle())
+
+      VStack(alignment: .leading, spacing: 3) {
+        Text("Now")
+          .font(.caption2.weight(.bold))
+          .foregroundStyle(Color.accentColor)
+        Text(step.localizedInstruction)
+          .font(.subheadline.weight(.semibold))
+          .fixedSize(horizontal: false, vertical: true)
+      }
+
+      Spacer(minLength: 0)
+    }
+    .padding(12)
+    .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
+    .accessibilityElement(children: .combine)
+  }
+
+  private func stepRow(
+    _ step: RouteStep,
+    index: Int,
+    isCurrent: Bool,
+    isNext: Bool
+  ) -> some View {
+    HStack(alignment: .top, spacing: 12) {
+      Image(systemName: step.symbolName)
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(isCurrent ? Color.white : Color.accentColor)
+        .frame(width: 30, height: 30)
+        .background(
+          isCurrent ? Color.accentColor : Color.accentColor.opacity(0.12),
+          in: Circle()
+        )
+
+      VStack(alignment: .leading, spacing: 3) {
+        HStack(spacing: 6) {
+          Text(step.localizedManeuverTitle)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.primary)
+
+          if isCurrent {
+            Text("Now")
+              .font(.caption2.weight(.bold))
+              .foregroundStyle(.white)
+              .padding(.horizontal, 7)
+              .padding(.vertical, 2)
+              .background(Color.accentColor, in: Capsule())
+          } else if isNext {
+            Text("Next")
+              .font(.caption2.weight(.semibold))
+              .foregroundStyle(.secondary)
+              .padding(.horizontal, 7)
+              .padding(.vertical, 2)
+              .background(Color.secondary.opacity(0.12), in: Capsule())
+          }
+        }
+
+        if let detail = step.roadName ?? step.providerDetail {
+          Text(detail)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .lineLimit(2)
+        }
+      }
+
+      Spacer(minLength: 8)
+
+      if step.distanceM > 0 {
+        Text(PekwaabFormat.distance(step.distanceM))
+          .font(.caption.monospacedDigit())
+          .foregroundStyle(.secondary)
+      }
+    }
+    .padding(.vertical, 9)
+    .padding(.horizontal, 8)
+    .background(
+      isCurrent ? Color.accentColor.opacity(0.10) : Color.clear,
+      in: RoundedRectangle(cornerRadius: 12)
+    )
+    .accessibilityElement(children: .combine)
+    .accessibilityLabel(step.localizedInstruction)
+  }
+
+  /// The step highlighted in the list. While guidance runs this is the speaker's current step;
+  /// before Start it is still derived from the last fix, so the list shows where the driver is.
+  private func highlightedStepIndex(for route: Route) -> Int? {
+    if guidance.isActive {
+      return guidance.currentStepIndex
+    }
+    guard let location = currentGeoPoint else { return nil }
+    return RouteGuidance(route: route).progress(at: location).currentStepIndex
   }
 
   @ViewBuilder
@@ -655,6 +835,20 @@ struct RouteView: View {
 
   private func coordinate(of point: GeoPoint) -> CLLocationCoordinate2D {
     coordinate(latitude: point.lat, longitude: point.lon)
+  }
+
+  /// The last CoreLocation fix converted to the API's point type.
+  private var currentGeoPoint: GeoPoint? {
+    state.lastFix.map(geoPoint(of:))
+  }
+
+  private func geoPoint(of fix: CLLocation) -> GeoPoint {
+    GeoPoint(
+      lat: fix.coordinate.latitude,
+      lon: fix.coordinate.longitude,
+      altitudeM: fix.verticalAccuracy >= 0 ? fix.altitude : nil,
+      timestampMs: Int64((fix.timestamp.timeIntervalSince1970 * 1000).rounded())
+    )
   }
 
   private func coordinate(latitude: Double, longitude: Double) -> CLLocationCoordinate2D {
