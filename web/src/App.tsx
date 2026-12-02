@@ -2,7 +2,7 @@ import {
   CloudUpload,
   LoaderCircle,
   RefreshCw,
-  Route,
+  Route as RouteIcon,
   TriangleAlert,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -13,11 +13,13 @@ import {
   voteHazard,
   type HazardKind,
   type HazardVote,
+  type Route,
 } from './api';
 import { ConnectionBadge } from './components/ConnectionBadge';
 import { HazardReportPanel } from './components/HazardReportPanel';
 import { MapCanvas } from './components/MapCanvas';
 import { OfflinePanel } from './components/OfflinePanel';
+import { RoutePlannerPanel } from './components/RoutePlannerPanel';
 import { Toast, type ToastTone } from './components/Toast';
 import { TrackerPanel } from './components/TrackerPanel';
 import { VehicleForm } from './components/VehicleForm';
@@ -61,6 +63,8 @@ export default function App() {
   const traffic = useTraffic(bbox, online);
 
   const [reportPoint, setReportPoint] = useState<LatLon | null>(null);
+  const [plannedRoute, setPlannedRoute] = useState<Route | null>(null);
+  const [cacheEpoch, setCacheEpoch] = useState(0);
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -114,6 +118,9 @@ export default function App() {
   const handleBoundsChange = useCallback((next: Bbox) => setBbox(next), []);
   const handleMapClick = useCallback((point: LatLon) => setReportPoint(point), []);
   const handleCloseReport = useCallback(() => setReportPoint(null), []);
+  const handleRouteChange = useCallback((route: Route | null) => {
+    setPlannedRoute(route);
+  }, []);
 
   const handleVote = useCallback(
     async (id: string, vote: HazardVote) => {
@@ -169,6 +176,7 @@ export default function App() {
     void clearCachedData()
       .then(() => {
         reloadHazards();
+        setCacheEpoch((current) => current + 1);
         showToast('Cached data cleared. Pending hazard reports were kept.');
       })
       .catch(() => showToast('Could not clear all cached data.', 'error'));
@@ -221,7 +229,7 @@ export default function App() {
       <aside className="order-2 w-full shrink-0 border-t border-slate-200 bg-slate-50 px-4 py-5 md:order-1 md:h-full md:w-[360px] md:overflow-y-auto md:border-t-0 md:border-r lg:w-[400px] dark:border-slate-800 dark:bg-slate-900/70">
         <header className="mb-5 flex items-center gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-emerald-700 text-white shadow-sm dark:bg-emerald-500 dark:text-emerald-950">
-            <Route className="size-5" aria-hidden="true" />
+            <RouteIcon className="size-5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -257,6 +265,13 @@ export default function App() {
             onStart={tracker.start}
             onStop={tracker.stop}
           />
+          <RoutePlannerPanel
+            online={online}
+            tracking={tracker.tracking}
+            latest={tracker.latest}
+            cacheEpoch={cacheEpoch}
+            onRouteChange={handleRouteChange}
+          />
           <VehicleForm online={online} />
           <OfflinePanel
             online={online}
@@ -282,6 +297,7 @@ export default function App() {
           hazards={hazards}
           traffic={traffic.incidents}
           track={tracker.points}
+          route={plannedRoute}
           latest={tracker.latest}
           tracking={tracker.tracking}
           reportPoint={reportPoint}

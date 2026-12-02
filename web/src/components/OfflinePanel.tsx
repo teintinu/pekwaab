@@ -104,7 +104,7 @@ export function OfflinePanel({
         <div className="border-t border-slate-200 pt-2 dark:border-slate-800">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Cached map, hazards and vehicle profile.
+              Cached map, hazards, route and vehicle profile.
             </p>
             <Button
               size="sm"

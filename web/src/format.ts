@@ -55,3 +55,12 @@ export function formatClockTime(timestampMs: number): string {
     minute: '2-digit',
   });
 }
+
+export function formatDateTime(timestampMs: number): string {
+  return new Date(timestampMs).toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}

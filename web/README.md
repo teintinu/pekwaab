@@ -48,6 +48,9 @@ icon; Chrome/Edge can install the app when served from HTTPS or localhost.
 - Every report carries an `Idempotency-Key` header, including queued offline reports.
   The API's CORS configuration must allow the `Idempotency-Key` request header.
 - If the API response body is empty (for example `204`), it is treated as a successful write.
+- Route planning sends two waypoints to `POST /v1/route`. The returned geometry is thinned
+  to at most 120 points, one second apart, for `POST /v1/trips/estimate` and
+  `POST /v1/charging/plan`; the client never computes energy or charging rules itself.
 
 ## Offline behaviour
 
@@ -70,8 +73,14 @@ icon; Chrome/Edge can install the app when served from HTTPS or localhost.
   estimate the app says a connection is required. There is deliberately no TypeScript
   energy formula. `TODO(wasm)` in `src/hooks/useTripEstimate.ts` tracks switching offline
   estimation to `crates/domain-wasm` (`estimate_energy`).
-- **Clear cache**: the offline/sync panel in the sidebar clears cached hazards, the cached
-  vehicle profile and Cache Storage (`caches`), leaving unsent hazard reports untouched.
+- **Route planning**: the sidebar route panel draws the planned route in indigo and fits the
+  map bounds. It caches the route, its energy estimate and charging plan in `localStorage`
+  with a timestamp. When offline or when the API fails it shows that plan with a **Cached**
+  badge; cleared routes also clear the saved plan. Energy and charging are never computed in
+  TypeScript.
+- **Clear cache**: the offline/sync panel in the sidebar clears cached hazards, the planned
+  route, the cached vehicle profile and Cache Storage (`caches`), leaving unsent hazard
+  reports untouched.
 
 ## Notes and current limitations
 
@@ -83,18 +92,20 @@ icon; Chrome/Edge can install the app when served from HTTPS or localhost.
   domain package is not integrated yet. `TODO(wasm)` markers point at
   `plan_offline_coverage`, `estimate_energy` and `sync_offline_hazards` once
   `crates/domain-wasm` is available.
-- Charging stations (`/v1/charging/stations`) and OBD-II status (`/v1/obd2/status`) from the
-  API contract are not used in v0.0.1 of the web client.
+- Charging planning uses `POST /v1/charging/plan` through the gateway. The raw station list
+  (`/v1/charging/stations`) and OBD-II status (`/v1/obd2/status`) are not used directly in
+  v0.0.1 of the web client.
 
 ## Layout
 
 ```
 src/
-├─ api.ts                 typed API client (vehicle, trip estimate, hazards)
+├─ api.ts                 typed API client (vehicle, trip estimate, route, charging, hazards)
 ├─ App.tsx                layout, map overlays, offline queue wiring
 ├─ geo.ts                 haversine distance and viewport bbox helpers
 ├─ hazards.ts             hazard kinds, labels, colours, lucide icons
-├─ components/            tracker, vehicle form, Leaflet map, report panel, offline panel
+├─ routePlan.ts           route thinning and average-speed helpers
+├─ components/            tracker, route planner, vehicle form, map, report and offline panels
 ├─ hooks/                 geolocation, trip estimate, hazards, online status, queue
-└─ offline/               IndexedDB queue, hazard cache, vehicle cache, PWA preload
+└─ offline/               IndexedDB queue, hazard/vehicle/route caches, PWA preload
 ```

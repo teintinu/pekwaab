@@ -125,7 +125,8 @@ export function putVehicle(
 export interface TripPoint {
   lat: number;
   lon: number;
-  altitude_m: number;
+  /** Optional: route geometry may not carry altitude. */
+  altitude_m?: number | null;
   timestamp_ms: number;
 }
 
@@ -144,6 +145,8 @@ export interface TripEstimate {
   fuel_liters: number | null;
   breakdown: EnergyBreakdown;
   altitude_gain_m: number;
+  /** Estimated state of charge after the trip; computed by the domain. */
+  soc_after_percent?: number | null;
 }
 
 export function estimateTrip(
@@ -154,6 +157,82 @@ export function estimateTrip(
     '/v1/trips/estimate',
     { method: 'POST', body: JSON.stringify({ points }) },
     signal,
+  );
+}
+
+/** A planned route returned by the routing service. */
+export interface Route {
+  geometry: TripPoint[];
+  distance_m: number;
+  duration_s: number;
+}
+
+export function planRoute(
+  waypoints: readonly TripPoint[],
+  signal?: AbortSignal,
+): Promise<Route> {
+  return requestJson<Route>(
+    '/v1/route',
+    { method: 'POST', body: JSON.stringify({ waypoints }) },
+    signal,
+  );
+}
+
+export type ConnectorType = 'type2' | 'ccs2' | 'chademo' | 'nacs' | 'schuko';
+
+export interface ChargingStation {
+  id: string;
+  name: string;
+  lat: number;
+  lon: number;
+  power_kw: number;
+  connectors: ConnectorType[];
+  price_per_kwh: number | null;
+  available: number | null;
+  total: number | null;
+}
+
+export interface ChargingStop {
+  station: ChargingStation;
+  /** Distance from the route start, in metres. */
+  at_distance_m: number;
+  arrival_soc_percent: number;
+  departure_soc_percent: number;
+  charge_minutes: number;
+}
+
+export interface ChargingPlan {
+  stops: ChargingStop[];
+  total_charge_minutes: number;
+  total_distance_m: number;
+  feasible: boolean;
+}
+
+export interface PlanChargingOptions {
+  /** Current state of charge; the service defaults to 80% when omitted. */
+  startSocPercent?: number | null;
+  signal?: AbortSignal;
+}
+
+export function planCharging(
+  points: readonly TripPoint[],
+  options: PlanChargingOptions = {},
+): Promise<ChargingPlan> {
+  const body: {
+    points: readonly TripPoint[];
+    start_soc_percent?: number;
+  } = { points };
+  if (
+    options.startSocPercent !== undefined &&
+    options.startSocPercent !== null &&
+    Number.isFinite(options.startSocPercent)
+  ) {
+    body.start_soc_percent = options.startSocPercent;
+  }
+  return requestJson<ChargingPlan>(
+    '/v1/charging/plan',
+    { method: 'POST', body: JSON.stringify(body) },
+    options.signal,
   );
 }
 

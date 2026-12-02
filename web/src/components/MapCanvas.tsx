@@ -2,7 +2,7 @@ import L from 'leaflet';
 import { Crosshair } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import type { Hazard, HazardKind, HazardVote, TrafficIncident } from '../api';
+import type { Hazard, HazardKind, HazardVote, Route, TrafficIncident } from '../api';
 import { boundsToBbox, type Bbox, type LatLon } from '../geo';
 import { HAZARD_META } from '../hazards';
 import type { TrackPoint } from '../hooks/useGeolocation';
@@ -36,6 +36,7 @@ interface MapCanvasProps {
   hazards: readonly Hazard[];
   traffic: readonly TrafficIncident[];
   track: readonly TrackPoint[];
+  route: Route | null;
   latest: TrackPoint | null;
   tracking: boolean;
   reportPoint: LatLon | null;
@@ -48,6 +49,7 @@ export function MapCanvas({
   hazards,
   traffic,
   track,
+  route,
   latest,
   tracking,
   reportPoint,
@@ -242,6 +244,53 @@ export function MapCanvas({
       layer.remove();
     };
   }, [track, latest]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (map === null || route === null || route.geometry.length < 2) {
+      return;
+    }
+    const layer = L.layerGroup().addTo(map);
+    const positions = route.geometry.map(
+      (point): L.LatLngTuple => [point.lat, point.lon],
+    );
+    L.polyline(positions, {
+      color: '#4f46e5',
+      weight: 5,
+      opacity: 0.9,
+      lineCap: 'round',
+      lineJoin: 'round',
+      interactive: false,
+    }).addTo(layer);
+
+    const first = positions[0];
+    const last = positions[positions.length - 1];
+    L.circleMarker(first, {
+      radius: 6,
+      color: '#ffffff',
+      weight: 2,
+      fillColor: '#4f46e5',
+      fillOpacity: 1,
+      interactive: false,
+    }).addTo(layer);
+    L.circleMarker(last, {
+      radius: 6,
+      color: '#ffffff',
+      weight: 2,
+      fillColor: '#4338ca',
+      fillOpacity: 1,
+      interactive: false,
+    }).addTo(layer);
+
+    map.fitBounds(L.latLngBounds(positions), {
+      padding: [32, 32],
+      maxZoom: 15,
+    });
+
+    return () => {
+      layer.remove();
+    };
+  }, [route]);
 
   useEffect(() => {
     const map = mapRef.current;
