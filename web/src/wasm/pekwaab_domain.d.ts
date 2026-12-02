@@ -2,6 +2,11 @@
 /* eslint-disable */
 
 /**
+ * Decides whether the browser may join the peer swarm on this network.
+ */
+export function decide_p2p(consent: boolean, network: string, save_data: boolean, roaming: boolean): string;
+
+/**
  * Estimates energy for a JSON `VehicleProfile` and a JSON array of `GeoPoint`.
  */
 export function estimate_energy(vehicle_json: string, points_json: string): string;
@@ -37,6 +42,7 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
+    readonly decide_p2p: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly estimate_energy: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly evaluate_hazard_alerts: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly max_upload_attempts: () => number;

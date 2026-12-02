@@ -80,3 +80,12 @@ handling and gives encrypted signaling, per-peer identities and room actions out
 This is a **proposal**: switching the transport is an architecture change and, per `AGENTS.md`, needs
 the user's approval before replacing `web/src/swarm/PeerSwarm.ts` as the default. The current
 implementation remains functional meanwhile.
+
+
+## Network policy (v0.0.1)
+
+TURN requirement is a property of NAT/firewall, not of 3G/4G/Wi-Fi. For v0.0.1 the client therefore
+tries **direct-only** P2P when the network is cheap and the user consented: Wi-Fi, 4G/5G, no data
+saver, no roaming. On 2G/3G, data saver, roaming or an unknown network class it stays on the backend.
+If ICE cannot connect directly there is no TURN fallback; the backend remains authoritative. This is
+encoded in `DecideP2p` (domain) and evaluated before any `RTCPeerConnection` is created.

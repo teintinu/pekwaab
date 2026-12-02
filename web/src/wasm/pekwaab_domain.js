@@ -1,6 +1,38 @@
 /* @ts-self-types="./pekwaab_domain.d.ts" */
 
 /**
+ * Decides whether the browser may join the peer swarm on this network.
+ * @param {boolean} consent
+ * @param {string} network
+ * @param {boolean} save_data
+ * @param {boolean} roaming
+ * @returns {string}
+ */
+export function decide_p2p(consent, network, save_data, roaming) {
+    let deferred6_0;
+    let deferred6_1;
+    try {
+        const val2 = +consent;
+        const val3 = +save_data;
+        const val4 = +roaming;
+        const ptr0 = passStringToWasm0(network, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.decide_p2p(val2, ptr0, len0, val3, val4);
+        var ptr5 = ret[0];
+        var len5 = ret[1];
+        if (ret[3]) {
+            ptr5 = 0; len5 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred6_0 = ptr5;
+        deferred6_1 = len5;
+        return getStringFromWasm0(ptr5, len5);
+    } finally {
+        wasm.__wbindgen_free(deferred6_0, deferred6_1, 1);
+    }
+}
+
+/**
  * Estimates energy for a JSON `VehicleProfile` and a JSON array of `GeoPoint`.
  * @param {string} vehicle_json
  * @param {string} points_json

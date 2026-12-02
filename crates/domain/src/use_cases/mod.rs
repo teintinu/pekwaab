@@ -4,6 +4,7 @@
 
 mod adaptive_swarm_region;
 mod apply_telemetry;
+mod decide_p2p;
 mod estimate_energy;
 mod evaluate_flags;
 mod evaluate_hazard_alerts;
@@ -23,6 +24,7 @@ mod vote_hazard;
 
 pub use adaptive_swarm_region::*;
 pub use apply_telemetry::*;
+pub use decide_p2p::*;
 pub use estimate_energy::*;
 pub use evaluate_flags::*;
 pub use evaluate_hazard_alerts::*;

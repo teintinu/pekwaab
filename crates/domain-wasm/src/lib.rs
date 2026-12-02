@@ -5,7 +5,8 @@
 
 use pekwaab_domain::entities::{Bookmark, GeoPoint, Hazard, OfflineAsset, VehicleProfile};
 use pekwaab_domain::use_cases::{
-    DrivingContext, EstimateEnergy, EvaluateHazardAlerts, PlanOfflineCoverage, PlanOfflineRemoval,
+    DecideP2p, DrivingContext, EstimateEnergy, EvaluateHazardAlerts, NetworkClass, P2pContext,
+    PlanOfflineCoverage, PlanOfflineRemoval,
 };
 use wasm_bindgen::prelude::*;
 
@@ -85,4 +86,36 @@ pub fn validate_bookmark(json: &str) -> Result<bool, JsValue> {
     let bookmark: Bookmark = serde_json::from_str(json).map_err(js_error)?;
     bookmark.validate().map_err(js_error)?;
     Ok(true)
+}
+
+/// Decides whether the browser may join the peer swarm on this network.
+#[wasm_bindgen]
+pub fn decide_p2p(
+    consent: bool,
+    network: &str,
+    save_data: bool,
+    roaming: bool,
+) -> Result<String, JsValue> {
+    let network = match network {
+        "wifi" => NetworkClass::Wifi,
+        "5g" => NetworkClass::Cellular5g,
+        "4g" => NetworkClass::Cellular4g,
+        "3g" => NetworkClass::Cellular3g,
+        "2g" => NetworkClass::Cellular2g,
+        _ => NetworkClass::Unknown,
+    };
+    let decision = DecideP2p
+        .execute(P2pContext {
+            consent,
+            network,
+            save_data,
+            roaming,
+        })
+        .map_err(js_error)?;
+    match decision {
+        pekwaab_domain::use_cases::P2pDecision::Direct => Ok("direct".into()),
+        pekwaab_domain::use_cases::P2pDecision::Disabled(reason) => {
+            Ok(format!("disabled:{reason:?}"))
+        }
+    }
 }

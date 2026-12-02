@@ -6,6 +6,7 @@
  */
 import init, {
   estimate_energy,
+  decide_p2p,
   evaluate_hazard_alerts,
   validate_bookmark,
   max_upload_attempts,
@@ -158,6 +159,16 @@ export interface DrivingContext {
   position: { lat: number; lon: number; altitude_m: number | null; timestamp_ms: number };
   heading_deg: number | null;
   speed_mps: number | null;
+}
+
+export async function decideP2p(
+  consent: boolean,
+  network: string,
+  saveData: boolean,
+  roaming: boolean,
+): Promise<string> {
+  await ensureReady();
+  return decide_p2p(consent, network, saveData, roaming);
 }
 
 export async function validateBookmark(json: string): Promise<boolean> {

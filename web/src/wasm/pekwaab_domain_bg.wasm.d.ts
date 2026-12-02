@@ -1,6 +1,7 @@
 /* tslint:disable */
 /* eslint-disable */
 export const memory: WebAssembly.Memory;
+export const decide_p2p: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
 export const estimate_energy: (a: number, b: number, c: number, d: number) => [number, number, number, number];
 export const evaluate_hazard_alerts: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
 export const max_upload_attempts: () => number;
