@@ -12,9 +12,9 @@ use axum::{
     routing::{get, post},
     Json, Router,
 };
-use pekwaab_domain::entities::{GeoPoint, VehicleProfile};
+use pekwaab_domain::entities::{GeoPoint, Obd2Telemetry, VehicleProfile};
 use pekwaab_domain::ports::VehicleRepository;
-use pekwaab_domain::use_cases::EstimateEnergy;
+use pekwaab_domain::use_cases::{ApplyTelemetry, EstimateEnergy};
 use pekwaab_http::{error_response, health, to_response};
 use serde::Deserialize;
 
@@ -36,6 +36,7 @@ pub fn router(state: State) -> Router {
         .route("/health", get(health))
         .route("/v1/vehicle", get(get_vehicle).put(put_vehicle))
         .route("/v1/trips/estimate", post(estimate))
+        .route("/v1/obd2/telemetry", post(apply_telemetry))
         .with_state(state)
 }
 
@@ -70,6 +71,23 @@ async fn estimate(
     };
     match EstimateEnergy.execute(&vehicle, &request.points) {
         Ok(estimate) => Json(estimate).into_response(),
+        Err(error) => to_response(error),
+    }
+}
+
+/// Applies a Bluetooth OBD-II sample to the stored profile (currently the state of charge).
+async fn apply_telemetry(
+    AxumState(state): AxumState<State>,
+    Json(telemetry): Json<Obd2Telemetry>,
+) -> Response {
+    let Some(mut profile) = state.vehicles.get() else {
+        return error_response(StatusCode::NOT_FOUND, "vehicle not configured");
+    };
+    if let Err(error) = ApplyTelemetry.execute(&mut profile, &telemetry) {
+        return to_response(error);
+    }
+    match state.vehicles.save(&profile) {
+        Ok(()) => Json(profile).into_response(),
         Err(error) => to_response(error),
     }
 }

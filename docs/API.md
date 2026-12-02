@@ -16,6 +16,7 @@ All bodies are JSON. Errors use `{"error":"message"}` with HTTP 4xx/5xx.
 | GET | `/v1/charging/stations?bbox=...` | charging stations in the box |
 | GET | `/v1/traffic?bbox=...` | traffic incidents in the box |
 | POST | `/v1/route` | route through waypoints |
+| POST | `/v1/obd2/telemetry` | apply an OBD-II sample to the vehicle profile |
 | GET | `/v1/search?q=...&bbox=...&limit=...` | place search |
 | GET | `/v1/obd2/status` | Bluetooth OBD-II link status |
 
@@ -151,3 +152,16 @@ assume road-network quality when the demo provider is active.
 `q` must be 2–120 characters, `limit` 1–20, `bbox` optional (lon-first, as elsewhere). Kinds: `fuel`,
 `charging`, `food`, `parking`, `lodging`, `shop`, `attraction`, `other`. `NOMINATIM_URL` selects the
 Nominatim adapter; otherwise the static demo list is used.
+
+
+## OBD-II telemetry
+
+`POST /v1/obd2/telemetry`
+
+```json
+{"soc_percent": 61.0, "speed_kmh": 72.0, "rpm": 2100, "voltage": 13.8}
+```
+
+The trips service applies the fields the profile can represent (currently state of charge for electric
+and hybrid vehicles) and returns the updated profile. 404 when no profile exists, 400 for an invalid
+SoC. The gateway proxies this path to the trips service.

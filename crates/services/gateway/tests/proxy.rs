@@ -436,3 +436,19 @@ async fn search_is_proxied() {
     assert_eq!(reply.status, StatusCode::OK);
     assert_eq!(reply.body.as_array().unwrap().len(), 1);
 }
+
+#[tokio::test]
+async fn obd2_telemetry_is_proxied() {
+    let base = stack(false).await;
+    let client = reqwest::Client::new();
+    let saved = put(&client, &format!("{base}/v1/vehicle"), &profile()).await;
+    assert_eq!(saved.status, StatusCode::OK);
+    let reply = post(
+        &client,
+        &format!("{base}/v1/obd2/telemetry"),
+        &json!({"soc_percent": 61.0}),
+    )
+    .await;
+    assert_eq!(reply.status, StatusCode::OK);
+    assert_eq!(reply.body["soc_percent"], 61.0);
+}

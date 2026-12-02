@@ -145,3 +145,44 @@ async fn invalid_profile_and_short_trip_use_the_documented_error_envelope() {
         json!({"error": "invalid input: at least two points are required"})
     );
 }
+
+#[tokio::test]
+async fn telemetry_updates_state_of_charge() {
+    let app = router(state());
+    let profile = json!({
+        "kind": "electric", "battery_kwh_usable": 60.0,
+        "reference_consumption_wh_per_km": 160.0, "mass_kg": 1900.0,
+        "drag_area": 0.62, "soc_percent": 80.0
+    });
+    let (status, _) = call(app.clone(), json("PUT", "/v1/vehicle", profile)).await;
+    assert_eq!(status, StatusCode::OK);
+
+    let telemetry = json!({"soc_percent": 55.5, "speed_kmh": 72.0, "voltage": 13.8});
+    let (status, body) = call(app, json("POST", "/v1/obd2/telemetry", telemetry)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["soc_percent"], 55.5);
+}
+
+#[tokio::test]
+async fn telemetry_requires_a_profile_and_valid_soc() {
+    let app = router(state());
+    let (status, _) = call(
+        app.clone(),
+        json("POST", "/v1/obd2/telemetry", json!({"soc_percent": 50.0})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+
+    let profile = json!({
+        "kind": "electric", "battery_kwh_usable": 60.0,
+        "reference_consumption_wh_per_km": 160.0, "mass_kg": 1900.0,
+        "drag_area": 0.62, "soc_percent": 80.0
+    });
+    call(app.clone(), json("PUT", "/v1/vehicle", profile)).await;
+    let (status, _) = call(
+        app,
+        json("POST", "/v1/obd2/telemetry", json!({"soc_percent": 200.0})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+}
