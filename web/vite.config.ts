@@ -43,8 +43,8 @@ function buildManifest(language: Language): Partial<ManifestOptions> {
     scope: '/',
     display: 'standalone',
     orientation: 'any',
-    theme_color: '#065f46',
-    background_color: '#f1f5f9',
+    theme_color: '#1B4D3E',
+    background_color: '#F4F2EC',
     categories: ['navigation', 'travel'],
     icons: ICONS,
   };

@@ -1,4 +1,6 @@
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap');
 @import 'tailwindcss';
+@import './styles/brand.css';
 
 :root {
   color-scheme: light dark;
@@ -7,13 +9,13 @@
 }
 
 body {
-  background-color: #f1f5f9;
+  background-color: var(--color-brand-sand);
   margin: 0;
 }
 
 .leaflet-container {
   font-family: inherit;
-  background-color: #e2e8f0;
+  background-color: var(--color-slate-200);
 }
 
 .leaflet-popup-content-wrapper {
@@ -27,7 +29,7 @@ body {
 
 .leaflet-container a:focus-visible,
 .leaflet-container button:focus-visible {
-  outline: 2px solid #059669;
+  outline: 2px solid var(--color-brand-forest);
   outline-offset: 2px;
 }
 
@@ -51,17 +53,17 @@ body {
   height: 22px;
   border: 3px solid #ffffff;
   border-radius: 9999px;
-  background: #0ea5e9;
-  box-shadow: 0 0 0 5px rgb(14 165 233 / 0.25);
+  background: #c86d44;
+  box-shadow: 0 0 0 5px rgb(200 109 68 / 0.25);
 }
 
 @media (prefers-color-scheme: dark) {
   body {
-    background-color: #020617;
+    background-color: #0f1715;
   }
 
   .leaflet-container {
-    background-color: #020617;
+    background-color: #0f1715;
   }
 
   .leaflet-tile-pane {
@@ -70,31 +72,31 @@ body {
 
   .leaflet-popup-content-wrapper,
   .leaflet-popup-tip {
-    background: #0f172a;
-    color: #e2e8f0;
+    background: #182421;
+    color: #f4f2ec;
   }
 
   .leaflet-container a.leaflet-popup-close-button {
-    color: #94a3b8;
+    color: #9aa8a3;
   }
 
   .leaflet-bar a {
-    background-color: #1e293b;
-    color: #e2e8f0;
-    border-bottom-color: #334155;
+    background-color: #1f332d;
+    color: #f4f2ec;
+    border-bottom-color: #263833;
   }
 
   .leaflet-bar a:hover {
-    background-color: #334155;
+    background-color: #263833;
   }
 
   .leaflet-control-attribution {
-    background: rgb(2 6 23 / 0.8) !important;
-    color: #94a3b8;
+    background: rgb(11 20 18 / 0.8) !important;
+    color: #9aa8a3;
   }
 
   .leaflet-control-attribution a {
-    color: #7dd3fc;
+    color: #e07d52;
   }
 
   .hazard-dot,

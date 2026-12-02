@@ -42,6 +42,8 @@ make demo     # builds backend + web, starts compose, runs scripts/smoke.sh
 `scripts/smoke.sh` exercises health, vehicle, energy with altitude, route, search, traffic,
 hazard report/vote, charging plan and OBD-II telemetry against a running gateway.
 
+Brand assets and tokens are documented in [docs/BRAND.md](docs/BRAND.md).
+
 Requirements, decisions and open questions are tracked in [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
 The v0.0.1 test build and checklist are in [docs/RELEASE_0.0.1.md](docs/RELEASE_0.0.1.md); the beta channel and store steps are in [docs/STORE_RELEASE.md](docs/STORE_RELEASE.md).
 

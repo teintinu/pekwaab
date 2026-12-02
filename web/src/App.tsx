@@ -3,7 +3,6 @@ import {
   LoaderCircle,
   Radio,
   RefreshCw,
-  Route as RouteIcon,
   TriangleAlert,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -287,9 +286,13 @@ export default function App() {
     <div className="flex min-h-dvh flex-col bg-slate-100 text-slate-900 md:h-dvh md:flex-row md:overflow-hidden dark:bg-slate-950 dark:text-slate-100">
       <aside className="order-2 w-full shrink-0 border-t border-slate-200 bg-slate-50 px-4 py-5 md:order-1 md:h-full md:w-[360px] md:overflow-y-auto md:border-t-0 md:border-r lg:w-[400px] dark:border-slate-800 dark:bg-slate-900/70">
         <header className="mb-5 flex items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-emerald-700 text-white shadow-sm dark:bg-emerald-500 dark:text-emerald-950">
-            <RouteIcon className="size-5" aria-hidden="true" />
-          </span>
+          <img
+            src="/icon.svg"
+            alt=""
+            width={40}
+            height={40}
+            className="size-10 shrink-0 rounded-2xl shadow-sm"
+          />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <h1 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-50">

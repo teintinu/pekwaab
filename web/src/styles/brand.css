@@ -1,0 +1,66 @@
+/*
+ * Pekwaab brand tokens.
+ *
+ * The components keep using Tailwind's semantic scale names (emerald, indigo, slate,
+ * amber) so the palette lives in one place. Values come from the brand sheet:
+ *   forest #1B4D3E · terracotta #C86D44 · sand #F4F2EC
+ */
+@theme {
+  --font-sans: "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-brand-forest: #1b4d3e;
+  --color-brand-forest-dark: #113329;
+  --color-brand-forest-light: #3d997d;
+  --color-brand-terracotta: #c86d44;
+  --color-brand-terracotta-light: #e07d52;
+  --color-brand-sand: #f4f2ec;
+
+  /* emerald = forest green */
+  --color-emerald-50: #eef6f2;
+  --color-emerald-100: #dcebe4;
+  --color-emerald-200: #bcd8cc;
+  --color-emerald-300: #8fbba8;
+  --color-emerald-400: #5e9b85;
+  --color-emerald-500: #3d997d;
+  --color-emerald-600: #1b4d3e;
+  --color-emerald-700: #113329;
+  --color-emerald-800: #0d2620;
+  --color-emerald-900: #0b1412;
+
+  /* indigo = terracotta accent */
+  --color-indigo-50: #fbefe9;
+  --color-indigo-100: #f7eae3;
+  --color-indigo-200: #f0d0c0;
+  --color-indigo-300: #e5af98;
+  --color-indigo-400: #e07d52;
+  --color-indigo-500: #c86d44;
+  --color-indigo-600: #b25a35;
+  --color-indigo-700: #8f4729;
+  --color-indigo-800: #6f3720;
+  --color-indigo-900: #332018;
+
+  /* slate = warm neutral + forest-tinted dark surfaces */
+  --color-slate-50: #f4f2ec;
+  --color-slate-100: #e3ece8;
+  --color-slate-200: #dcd8ce;
+  --color-slate-300: #c9d3ce;
+  --color-slate-400: #9aa8a3;
+  --color-slate-500: #5a6662;
+  --color-slate-600: #46524e;
+  --color-slate-700: #263833;
+  --color-slate-800: #182421;
+  --color-slate-900: #0f1715;
+  --color-slate-950: #0b1412;
+
+  --color-amber-500: #d98a2b;
+  --color-rose-600: #c23b3b;
+}
+
+body {
+  background-color: var(--color-brand-sand);
+  font-family: var(--font-sans);
+}
+
+.dark body {
+  background-color: var(--color-slate-900);
+}

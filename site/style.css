@@ -1,22 +1,25 @@
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap');
 :root {
   color-scheme: light dark;
-  --bg: #f8fafc;
+  --bg: #f4f2ec;
   --panel: #ffffff;
-  --ink: #0f172a;
-  --muted: #475569;
-  --line: #e2e8f0;
-  --brand: #047857;
-  --brand-ink: #ecfdf5;
+  --ink: #182420;
+  --muted: #5a6662;
+  --line: #dcd8ce;
+  --brand: #1b4d3e;
+  --brand-ink: #ffffff;
+  --accent: #c86d44;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #020617;
-    --panel: #0b1220;
-    --ink: #f1f5f9;
-    --muted: #94a3b8;
-    --line: #1e293b;
-    --brand: #34d399;
-    --brand-ink: #022c22;
+    --bg: #0f1715;
+    --panel: #182421;
+    --ink: #f4f2ec;
+    --muted: #9aa8a3;
+    --line: #263833;
+    --brand: #3d997d;
+    --brand-ink: #0b1412;
+    --accent: #e07d52;
   }
 }
 * { box-sizing: border-box; }
@@ -24,7 +27,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Cantarell, sans-serif;
+  font: 16px/1.6 "Montserrat", system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Cantarell, sans-serif;
 }
 a { color: inherit; }
 .sr-only {

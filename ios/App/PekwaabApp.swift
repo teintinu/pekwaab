@@ -11,6 +11,7 @@ struct PekwaabApp: App {
   var body: some Scene {
     WindowGroup {
       RootView()
+        .tint(.pekwaabForest)
         .environmentObject(state)
         .environmentObject(planner)
         .environmentObject(obd2)
