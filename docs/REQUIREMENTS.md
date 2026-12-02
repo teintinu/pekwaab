@@ -23,7 +23,7 @@ Status legend: **done** · **partial** · **planned** · **blocked**.
 | R12 | A/B deployment with individual user selection | done | flags allowlist/rollout, `deploy/k8s-app/README.md` |
 | R13 | Offline download manager: description, size, last use, dependencies, removal warning and total bytes | done on web; apps planned | `web/src/offline/library.ts`, `OfflineLibraryPanel.tsx` |
 | R14 | HTTPS for pekwaab.com/.org/.net/.info | done | BIND zones, cert-manager, `deploy/dns/README.md` |
-| R15 | Sygic-style next stops: fuel/charging by vehicle, sleep, food, restroom, planned stop, max 4 ordered by distance, tap adds next stop without clearing the route | backend + web; real data via PostGIS import (in progress) | `/v1/route/upcoming`, `/v1/route/insert-stop` |
+| R15 | Sygic-style next stops: fuel/charging by vehicle, sleep, food, restroom, planned stop, max 4 ordered by distance, tap adds next stop without clearing the route | done; real PostGIS data in production | `/v1/route/upcoming`, `/v1/route/insert-stop` |
 | R16 | Proximity hazard alerts with spoken warnings | done web/Android/iOS | `/v1/alerts`, `EvaluateHazardAlerts` |
 | R17 | Personal key-value store with quotas | done | `crates/services/kv` |
 | R18 | Durable SQLite persistence for vehicle, hazards, flags, kv | done | `crates/adapters/sqlite` |

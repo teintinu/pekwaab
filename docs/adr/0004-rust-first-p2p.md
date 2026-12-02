@@ -40,3 +40,16 @@ make the backend a peer/seed, and native clients would still need their own stac
   the backend is reachable; duplicates are resolved by id and TTL.
 - Traffic/hazard snapshots are refreshed when online and can be exchanged peer-to-peer before the
   backend sees them; the backend remains authoritative for long-lived records and moderation.
+
+
+## Open interoperability question
+
+Trystero (web) and libp2p (Rust/native) are separate networks: a Rust libp2p seed cannot see Trystero peers
+directly. Options:
+
+- **A**: move the web client to js-libp2p (one network, seed sees every peer);
+- **B**: run a small bridge peer that speaks Trystero and libp2p and relays hazard/traffic;
+- **C**: keep the two networks and use the backend API as the bridge (peer-first only inside each network).
+
+Recommended for v0.0.1: **C** to ship, then **A** once the native clients exist. This must be chosen before the
+seed is implemented.
