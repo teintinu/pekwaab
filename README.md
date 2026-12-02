@@ -165,6 +165,8 @@ cargo test --workspace
 - [x] iOS app: SwiftUI + MapKit, CarPlay templates, offline JSON store and queue, Bluetooth LE
       OBD-II, route/traffic/search (80 package tests, simulator build).
 - [x] Offline: idempotent report queue, route coverage, sync rules in the domain.
+- [x] Eight languages (en, pt, es, fr, de, nl, ru, zh) on the site, the web app, Android and iOS,
+      with in-app language pickers.
 - [x] Feature flags service for A/B rollouts (deterministic per device, allowlist) and alpha namespace.
 - [x] OBD-II telemetry ingestion (`POST /v1/obd2/telemetry`) updates the vehicle SoC server-side.
 - [x] Traffic: incidents in the domain, own service, web/iOS map layers and Android list, offline
