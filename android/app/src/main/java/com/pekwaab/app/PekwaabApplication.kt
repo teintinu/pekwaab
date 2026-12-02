@@ -6,6 +6,7 @@ import com.pekwaab.app.data.ConnectivityMonitor
 import com.pekwaab.app.data.api.PekwaabApi
 import com.pekwaab.app.data.local.PekwaabDatabase
 import com.pekwaab.app.data.obd2.Obd2Repository
+import com.pekwaab.app.data.obd2.TelemetrySync
 import com.pekwaab.app.data.repo.HazardsRepository
 import com.pekwaab.app.data.repo.PlacesRepository
 import com.pekwaab.app.data.repo.RouteRepository
@@ -39,9 +40,22 @@ class AppContainer(context: Context) {
         TrafficRepository(api, database.cacheDao())
     val placesRepository: PlacesRepository = PlacesRepository(api)
     val obd2Repository: Obd2Repository = Obd2Repository(appContext)
+    val telemetrySync: TelemetrySync = TelemetrySync(
+        api = api,
+        obd2State = obd2Repository.state,
+        online = connectivity.online,
+        // The standard PIDs cannot read an EV state of charge, so the profile's last value is
+        // uploaded with the adapter's speed/RPM/voltage readings. The cache avoids a request when
+        // the profile is already local; otherwise the saved backend profile is fetched once.
+        socProvider = {
+            vehicleRepository.cached().profile?.batterySocPercent
+                ?: vehicleRepository.load().profile?.batterySocPercent
+        },
+    )
     val voiceCommandParser: VoiceCommandParser = VoiceCommandParser()
 
     init {
+        telemetrySync.start()
         // Flush anything queued while the app was offline.
         HazardSyncWorker.enqueue(appContext)
     }

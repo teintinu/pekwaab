@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.pekwaab.app.AppContainer
 import com.pekwaab.app.data.model.VehicleKind
 import com.pekwaab.app.data.model.VehicleProfile
+import com.pekwaab.app.data.obd2.TelemetrySync
 import com.pekwaab.app.data.repo.VehicleRepository
 import com.pekwaab.app.data.repo.VehicleSnapshot
 import kotlinx.coroutines.CancellationException
@@ -18,7 +19,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Editable vehicle profile with an offline cache indicator. */
-class VehicleViewModel(private val repository: VehicleRepository) : ViewModel() {
+class VehicleViewModel(
+    private val repository: VehicleRepository,
+    private val telemetrySync: TelemetrySync,
+) : ViewModel() {
 
     data class UiState(
         val loading: Boolean = true,
@@ -102,6 +106,9 @@ class VehicleViewModel(private val repository: VehicleRepository) : ViewModel() 
             _state.update { it.copy(saving = true, message = null, error = null) }
             try {
                 val saved = repository.save(profile)
+                // A saved profile clears the OBD-II sync's 404 latch and updates its state of
+                // charge, so the next reading can be applied without restarting the app.
+                telemetrySync.onProfileSaved(saved)
                 _state.update { it.applyProfile(saved).copy(saving = false, message = "Perfil salvo") }
             } catch (e: CancellationException) {
                 throw e
@@ -148,7 +155,9 @@ class VehicleViewModel(private val repository: VehicleRepository) : ViewModel() 
 
     companion object {
         fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-            initializer { VehicleViewModel(container.vehicleRepository) }
+            initializer {
+                VehicleViewModel(container.vehicleRepository, container.telemetrySync)
+            }
         }
     }
 }

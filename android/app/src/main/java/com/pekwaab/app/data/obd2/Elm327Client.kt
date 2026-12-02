@@ -9,6 +9,13 @@ data class Obd2Telemetry(
     val fuelPercent: Double? = null,
     val coolantC: Double? = null,
     val voltage: Double? = null,
+    /**
+     * Battery state of charge, when the vehicle exposes it through a manufacturer-specific PID.
+     *
+     * No standard PID carries it, so [Elm327Client] leaves this `null`; the sync falls back to the
+     * last saved profile's state of charge.
+     */
+    val socPercent: Double? = null,
 )
 
 /**

@@ -34,6 +34,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pekwaab.app.data.obd2.BleObd2Transport
 import com.pekwaab.app.data.obd2.LinkState
 import com.pekwaab.app.data.obd2.Obd2State
+import com.pekwaab.app.data.obd2.TelemetrySyncStatus
 import com.pekwaab.app.ui.LocalPekwaab
 import com.pekwaab.app.ui.formatClock
 import com.pekwaab.app.ui.formatEnglishNumber
@@ -53,6 +54,7 @@ fun Obd2Screen() {
         factory = remember(container) { Obd2ViewModel.factory(container) },
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val syncStatus by viewModel.syncStatus.collectAsStateWithLifecycle()
     val devices by viewModel.devices.collectAsStateWithLifecycle()
     val scanned by viewModel.scanned.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -149,13 +151,14 @@ fun Obd2Screen() {
             }
         }
 
-        TelemetryCard(state)
+        TelemetryCard(state, syncStatus)
 
         DtcCard(state.dtcs)
 
         Text(
-            "EV battery state of charge is not a standard OBD-II PID, so it is not available here. " +
-                "Pekwaab only reads data and never clears trouble codes.",
+            "EV battery state of charge is not a standard OBD-II PID, so the adapter cannot read it. " +
+                "Pekwaab uploads the profile's last state of charge with the live speed, RPM and " +
+                "voltage. It only reads data and never clears trouble codes.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.secondary,
         )
@@ -249,7 +252,7 @@ private fun AdapterRow(target: BleObd2Transport.Target, onClick: () -> Unit) {
 }
 
 @Composable
-private fun TelemetryCard(state: Obd2State) {
+private fun TelemetryCard(state: Obd2State, syncStatus: TelemetrySyncStatus) {
     val telemetry = state.telemetry
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -290,6 +293,11 @@ private fun TelemetryCard(state: Obd2State) {
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
+            Text(
+                telemetrySyncLabel(syncStatus),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.secondary,
+            )
         }
     }
 }
@@ -348,4 +356,11 @@ private fun linkLabel(link: LinkState): String = when (link) {
     is LinkState.Connected -> "Connected"
     LinkState.Disconnected -> "Disconnected"
     is LinkState.Error -> "Connection error"
+}
+
+/** Small profile-sync caption: a clock stamp or the backend's "no profile" answer. */
+private fun telemetrySyncLabel(status: TelemetrySyncStatus): String = when (status) {
+    TelemetrySyncStatus.Idle -> "SoC not synced yet"
+    TelemetrySyncStatus.NotConfigured -> "not configured"
+    is TelemetrySyncStatus.Synced -> "SoC synced ${formatClock(status.atMs)}"
 }

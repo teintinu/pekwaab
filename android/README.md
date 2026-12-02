@@ -65,7 +65,7 @@ open the OBD-II tab) and network access at runtime.
 ./gradlew :app:testDebugUnitTest
 ```
 
-Currently covered on the JVM (56 tests):
+Currently covered on the JVM (71 tests):
 
 * `VoiceCommandParserTest` — every spoken command, accents/case, word-boundary false positives,
   unknown phrases, custom keyword sets (12 tests).
@@ -75,6 +75,11 @@ Currently covered on the JVM (56 tests):
   decoding (17 tests).
 * `SerialCommandChannelTest` — one command at a time, FIFO order, timeout of a hung command and the
   channel still being usable afterwards (3 tests).
+* `Obd2TelemetryThrottleTest` — first sample, no state of charge, the 30 s cadence, a one-point SoC
+  change (up and down), sub-point changes, `reset()` and non-finite values (8 tests).
+* `TelemetrySyncTest` — the 404 latch and its clearing on a saved profile, throttle reset after a
+  disconnect, offline samples, the request body, a manufacturer SoC override, missing SoC and a
+  transient failure retried on the next interval (7 tests).
 * `RouteGeometryTest` — thinning a polyline to at most 120 points, first/last vertex preservation,
   1 s sampling cadence, coincident vertices, altitude preservation, average speed, route bbox and the
   domain's 3 km corridor padding (9 tests).
@@ -99,7 +104,7 @@ app/src/main/java/com/pekwaab/app/
 │  ├─ model/RoutePlan.kt        # route + estimate + charging plan, persisted as one JSON document
 │  ├─ local/                    # Room: cached vehicle/hazards/estimate/traffic/route plan, pending reports
 │  ├─ repo/                     # Vehicle, Hazards, Tracking, Route, Traffic and Places repositories
-│  ├─ obd2/                     # Bluetooth LE OBD-II: transport, ELM327 client, repository
+│  ├─ obd2/                     # Bluetooth LE OBD-II: transport, ELM327 client, repository, telemetry sync
 │  ├─ sync/HazardSyncWorker.kt  # WorkManager flush of the offline queue
 │  └─ ConnectivityMonitor.kt    # online/offline banner state
 ├─ util/                        # Geo helpers, RouteGeometry (thinning/bbox), permission helpers
@@ -223,12 +228,34 @@ The last adapter address/name is stored in `SharedPreferences` (`obd2`), so the 
 "Reconnect" after a restart; there is no need for a DataStore dependency for two values. While the
 adapter is connected, the Drive screen prefers the OBD speed over GPS speed and labels the source.
 
+**Server-side profile sync** (`TelemetrySync`)
+
+While the adapter is connected, every polled sample is considered for
+`POST /v1/obd2/telemetry` (`docs/API.md`). The upload is fire-and-forget on a background dispatcher,
+so the one-second polling loop never waits for HTTP; there is no offline queue and a failed request
+is logged and ignored.
+
+| Rule | Behaviour |
+|---|---|
+| Cadence | `Obd2TelemetryThrottle` sends at most once every **30 s**, or immediately when the state of charge moved by **1 percentage point or more** since the last accepted sample. A sample without a state of charge is never sent. |
+| Disconnect | The throttle resets when the adapter disconnects, so the first reading after "Reconnect" is uploaded immediately. |
+| Body | `soc_percent` always; `speed_kmh`, `rpm` and `voltage` when the adapter reported them. Unavailable gauges are omitted from the JSON, not sent as `null`. |
+| SoC source | Still not a standard OBD-II PID. The app uploads the profile's last `battery_soc_percent` (local cache first, then `GET /v1/vehicle` when the cache is empty); a sample's own `soc_percent` wins if a manufacturer PID ever fills it. Without a profile SoC nothing is uploaded. |
+| 404 | Treated as **not configured**: the backend has no vehicle profile. Uploads stop until the app restarts or a profile is saved; `VehicleViewModel` notifies the sync after a successful `PUT /v1/vehicle`. |
+| Screen | The OBD-II "Live data" card shows `SoC synced HH:mm` after an accepted upload, `not configured` after a 404, and `SoC not synced yet` before the first upload. |
+| Failures | Logged through the injected logger and ignored (best effort); the next sample after the throttle interval tries again. |
+
+`Obd2TelemetryThrottle` is pure and takes the clock as a parameter, and `TelemetrySync` depends on
+the `Obd2TelemetryApi` seam, so both are unit tested on the JVM with a fake clock, endpoint and
+repository state.
+
 **Limitations**
 
 * **EV state of charge is not a standard OBD-II PID.** There is no generic way to read a traction
   battery percentage over OBD-II; the fuel PID (`01 2F`) reports the tank level on combustion cars
   and is usually unsupported on EVs, where the field stays "—". Manufacturer-specific modes are out
-  of scope for v0.0.1.
+  of scope for v0.0.1. The server sync therefore uploads the saved profile's state of charge with
+  the standard readings; with no saved SoC it does not upload.
 * Commands time out after **2 s** (`SerialCommandChannel.DEFAULT_TIMEOUT_MS`). `ATZ` on slow clones
   can occasionally exceed that; the client then reports a clear timeout and the user can reconnect.
 * A response ends at the ELM327 `>` prompt. A clone that never sends the prompt times out on every
@@ -289,7 +316,8 @@ allow-list before any Play Store release.
 * **Charging planning** needs an electric profile saved on the backend (`PUT /v1/vehicle`) and at
   least two route points; with a combustion profile the charging card shows the service error. The
   plan is greedy (farthest reachable station) and comes from the domain, not the app. OBD-II still
-  covers the standard PIDs listed above only; EV battery SoC is not one of them.
+  covers the standard PIDs listed above only; EV battery SoC is not one of them, so the telemetry
+  sync uploads the profile's saved SoC.
 * **Authentication**: none, matching the API contract. Cleartext HTTP is enabled
   (`android:usesCleartextTraffic="true"`) for local development; use HTTPS for any real deployment.
 * **Localization**: older UI strings are pt-BR and inline; the Route and OBD-II screens are English

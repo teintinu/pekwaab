@@ -46,6 +46,20 @@ data class VehicleProfile(
     @SerialName("battery_soc_percent") val batterySocPercent: Double? = null,
 )
 
+/**
+ * One OBD-II sample sent to `POST /v1/obd2/telemetry`.
+ *
+ * The service only applies the state of charge; speed, RPM and voltage are optional context and
+ * are omitted from the body when the adapter did not report them.
+ */
+@Serializable
+data class Obd2TelemetryRequest(
+    @SerialName("soc_percent") val socPercent: Double,
+    @SerialName("speed_kmh") val speedKmh: Double? = null,
+    val rpm: Double? = null,
+    val voltage: Double? = null,
+)
+
 /** One GPS sample sent to `POST /v1/trips/estimate`. */
 @Serializable
 data class TripPoint(

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pekwaab — the simple, open, community driving companion</title>
+    <meta
+      name="description"
+      content="Plan trips with real range, find chargers, share road hazards and drive offline. Free and open source, built by the community."
+    />
+    <link rel="icon" href="logo.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="Pekwaab home">
+        <img src="logo.svg" alt="" width="36" height="36" />
+        <span>Pekwaab</span>
+      </a>
+      <nav aria-label="Main">
+        <a href="#features" data-i18n="nav_features">Features</a>
+        <a href="#community" data-i18n="nav_community">Community</a>
+        <a href="https://github.com/teintinu/pekwaab" rel="noopener" data-i18n="nav_source">Source code</a>
+        <a class="button" href="https://app.pekwaab.com" data-i18n="nav_open">Open the app</a>
+      </nav>
+      <label class="language">
+        <span class="sr-only" data-i18n="language_label">Language</span>
+        <select id="language" aria-label="Language">
+          <option value="en">English</option>
+          <option value="pt">Português</option>
+          <option value="es">Español</option>
+          <option value="fr">Français</option>
+          <option value="de">Deutsch</option>
+          <option value="nl">Nederlands</option>
+          <option value="ru">Русский</option>
+          <option value="zh">中文</option>
+        </select>
+      </label>
+    </header>
+
+    <main>
+      <section class="hero">
+        <p class="eyebrow" data-i18n="hero_eyebrow">Simple · open source · community owned</p>
+        <h1 data-i18n="hero_title">Your car, your data, your road.</h1>
+        <p class="lead" data-i18n="hero_lead">
+          Pekwaab plans trips with real range, finds chargers, warns about hazards and keeps working
+          when the network does not. No accounts. No tracking. No paywall.
+        </p>
+        <div class="actions">
+          <a class="button large" href="https://app.pekwaab.com" data-i18n="hero_app">Use in the browser</a>
+          <a class="button ghost large" href="https://github.com/teintinu/pekwaab" rel="noopener" data-i18n="hero_code">
+            Read the code
+          </a>
+        </div>
+        <ul class="badges">
+          <li data-i18n="badge_offline">Works offline</li>
+          <li data-i18n="badge_altitude">Altitude-aware consumption</li>
+          <li data-i18n="badge_car">Android Auto · CarPlay · OBD-II</li>
+        </ul>
+      </section>
+
+      <section id="features" class="features">
+        <h2 data-i18n="features_title">What it does</h2>
+        <div class="grid">
+          <article>
+            <h3 data-i18n="feature_energy_title">Real energy, not guesses</h3>
+            <p data-i18n="feature_energy_body">
+              Consumption accounts for mass, drag and every metre of climbing. Electric, combustion or
+              hybrid.
+            </p>
+          </article>
+          <article>
+            <h3 data-i18n="feature_charging_title">Charging plans that fit</h3>
+            <p data-i18n="feature_charging_body">
+              Stops chosen along the route with arrival and departure charge, time and estimated cost.
+            </p>
+          </article>
+          <article>
+            <h3 data-i18n="feature_hazards_title">Roads that talk back</h3>
+            <p data-i18n="feature_hazards_body">
+              Potholes, accidents, closures, flooding, animals and stopped cars, reported by drivers
+              around you and confirmed by votes.
+            </p>
+          </article>
+          <article>
+            <h3 data-i18n="feature_offline_title">Offline by design</h3>
+            <p data-i18n="feature_offline_body">
+              Download the area or route you need. Hazards queued offline sync when the signal returns.
+            </p>
+          </article>
+          <article>
+            <h3 data-i18n="feature_car_title">Talks to your car</h3>
+            <p data-i18n="feature_car_body">
+              Bluetooth OBD-II for live readings, voice commands, Android Auto and CarPlay screens.
+            </p>
+          </article>
+          <article>
+            <h3 data-i18n="feature_privacy_title">Private by default</h3>
+            <p data-i18n="feature_privacy_body">
+              Open data from OpenStreetMap, an open API and no advertising identifiers. Self-host it if
+              you prefer.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section id="community" class="community">
+        <h2 data-i18n="community_title">Built in the open, for the road</h2>
+        <p data-i18n="community_body">
+          Pekwaab is a community project: the domain rules, the services, the apps and this site are
+          open source. Everyone can report a hazard, suggest a rule and run their own instance.
+        </p>
+        <div class="actions">
+          <a class="button" href="https://github.com/teintinu/pekwaab" rel="noopener" data-i18n="community_contribute">
+            Contribute on GitHub
+          </a>
+          <a class="button ghost" href="https://app.pekwaab.com" data-i18n="community_try">Try it now</a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        <span data-i18n="footer_built">Built with OpenStreetMap data and free software.</span>
+        <span class="dot">·</span>
+        <a href="https://github.com/teintinu/pekwaab/blob/main/LICENSE" rel="noopener">MIT</a>
+      </p>
+      <p class="domains">pekwaab.com · pekwaab.org · pekwaab.net · pekwaab.info</p>
+    </footer>
+
+    <script src="app.js" type="module"></script>
+  </body>
+</html>

@@ -8,6 +8,7 @@ import com.pekwaab.app.data.model.HazardKind
 import com.pekwaab.app.data.model.HazardReportRequest
 import com.pekwaab.app.data.model.HazardVoteRequest
 import com.pekwaab.app.data.model.Health
+import com.pekwaab.app.data.model.Obd2TelemetryRequest
 import com.pekwaab.app.data.model.Place
 import com.pekwaab.app.data.model.Route
 import com.pekwaab.app.data.model.RouteRequest
@@ -50,8 +51,17 @@ class PekwaabApi(
     baseUrl: String = BuildConfig.API_BASE_URL,
     private val client: OkHttpClient = defaultClient(),
     private val json: Json = PekwaabJson,
-) {
+) : Obd2TelemetryApi {
     private val root: String = baseUrl.trimEnd('/')
+
+    /**
+     * OBD-II bodies omit unavailable gauges instead of sending explicit `null`s. The state of
+     * charge is required, so it is always present.
+     */
+    private val telemetryJson: Json = Json(from = json) {
+        explicitNulls = false
+        encodeDefaults = false
+    }
 
     suspend fun health(): Health =
         json.decodeFromString(Health.serializer(), request("GET", "/health"))
@@ -68,6 +78,22 @@ class PekwaabApi(
         val response = request("PUT", "/v1/vehicle", body)
         return if (response.isBlank()) {
             profile
+        } else {
+            json.decodeFromString(VehicleProfile.serializer(), response)
+        }
+    }
+
+    /**
+     * Applies one OBD-II sample to the stored profile (`POST /v1/obd2/telemetry`).
+     *
+     * The backend answers 404 when no profile exists; [ApiException.status] carries that code so
+     * the caller can treat it as "not configured" instead of a transient failure.
+     */
+    override suspend fun postObd2Telemetry(telemetry: Obd2TelemetryRequest): VehicleProfile? {
+        val body = telemetryJson.encodeToString(Obd2TelemetryRequest.serializer(), telemetry)
+        val response = request("POST", "/v1/obd2/telemetry", body)
+        return if (response.isBlank()) {
+            null
         } else {
             json.decodeFromString(VehicleProfile.serializer(), response)
         }
