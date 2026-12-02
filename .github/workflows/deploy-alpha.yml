@@ -34,6 +34,7 @@ jobs:
           path: image
 
       - name: Install the deploy key
+        if: ${{ steps.check_key.outputs.ready == 'true' }}
         run: |
           mkdir -p ~/.ssh
           printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/alpha_deploy
@@ -41,6 +42,7 @@ jobs:
           ssh-keyscan -H "$CONTROL_HOST" "$WORKER_HOST" >> ~/.ssh/known_hosts 2>/dev/null
 
       - name: Import the image into both nodes
+        if: ${{ steps.check_key.outputs.ready == 'true' }}
         run: |
           for host in "$CONTROL_HOST" "$WORKER_HOST"; do
             echo "importing on $host"
@@ -49,6 +51,7 @@ jobs:
           done
 
       - name: Roll out the alpha namespace
+        if: ${{ steps.check_key.outputs.ready == 'true' }}
         run: |
           ssh -i ~/.ssh/alpha_deploy -o BatchMode=yes "root@$CONTROL_HOST" '
             k3s kubectl -n pekwaab-alpha rollout restart \
