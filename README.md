@@ -169,6 +169,8 @@ cargo test --workspace
       with in-app language pickers.
 - [x] Feature flags service for A/B rollouts (deterministic per device, allowlist) and alpha namespace.
 - [x] OBD-II telemetry ingestion (`POST /v1/obd2/telemetry`) updates the vehicle SoC server-side.
+- [x] Android real map (osmdroid) with route/hazard/traffic overlays and bounded offline tile download.
+- [x] Navigation steps on `/v1/route` (maneuver enum + provider sentence) for future voice guidance.
 - [x] Traffic: incidents in the domain, own service, web/iOS map layers and Android list, offline
       cache, preloaded with the route corridor.
 - [ ] Auth, multi-user, push, full offline map tiles, routing/search services.
