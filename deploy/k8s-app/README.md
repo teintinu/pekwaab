@@ -1,0 +1,78 @@
+# Deploying Pekwaab to k3s
+
+Tested against the private cluster (`srv1550081` control plane, `srv1159895` worker).
+
+## 1. Backend image
+
+`.github/workflows/backend-image.yml` builds a `linux/amd64` image and uploads it as a workflow
+artifact (no registry credentials needed).
+
+```bash
+gh run list -R teintinu/pekwaab -w backend-image -L 1
+gh run download <run-id> -R teintinu/pekwaab -n pekwaab-backend -D /tmp/pekwaab-image
+gunzip -c /tmp/pekwaab-image/pekwaab-backend.tar.gz | docker load
+docker tag pekwaab-backend:ci pekwaab-backend:v1
+```
+
+Import it into every node's containerd:
+
+```bash
+docker save pekwaab-backend:v1 | gzip -1 | \
+  ssh root@srv1550081.hstgr.cloud 'gunzip | k3s ctr -n k8s.io images import -'
+docker save pekwaab-backend:v1 | gzip -1 | \
+  ssh root@srv1159895.hstgr.cloud 'gunzip | k3s ctr -n k8s.io images import -'
+```
+
+## 2. Static assets
+
+The web and site pods serve host directories on the control plane:
+
+```bash
+tar -C web/dist -czf /tmp/pekwaab-web.tgz .
+tar -C site -czf /tmp/pekwaab-site.tgz .
+ssh root@srv1550081.hstgr.cloud 'mkdir -p /srv/pekwaab/web /srv/pekwaab/site'
+ssh root@srv1550081.hstgr.cloud 'tar -C /srv/pekwaab/web -xzf -' < /tmp/pekwaab-web.tgz
+ssh root@srv1550081.hstgr.cloud 'tar -C /srv/pekwaab/site -xzf -' < /tmp/pekwaab-site.tgz
+```
+
+`web/dist` must be built with `VITE_API_URL=` (empty) so the PWA calls `/v1/*` on its own origin; the
+nginx config in the manifest proxies those paths to the gateway service.
+
+## 3. DNS
+
+At the registrar of each domain, point the names at the ingress addresses
+(`187.124.248.88` and `187.41.110.244`):
+
+| Name | Type | Value |
+|---|---|---|
+| `pekwaab.com`, `pekwaab.org`, `pekwaab.net`, `pekwaab.info` | A | both ingress IPs |
+| `app.pekwaab.com` (and, if wanted, `app.` on the other TLDs) | A | both ingress IPs |
+| `www.*` (optional) | A | both ingress IPs, or CNAME to the apex |
+
+Do not use a wildcard unless every TLD is delegated to the same zone. If the domains are delegated to
+the project's own BIND (`ns1.hoda5.com`, `ns2.hoda5.com`), create the A records in the `pekwaab.*` zones
+instead of at the registrar.
+
+## 4. Apply
+
+```bash
+kubectl apply -f deploy/k8s-app/app.yaml
+kubectl -n pekwaab rollout status deploy/gateway --timeout=120s
+kubectl -n pekwaab get pods,ingress,certificate
+```
+
+cert-manager issues `pekwaab-tls` once DNS resolves and port 80 reaches Traefik. Until then the
+certificate stays `False` and HTTPS is unavailable; HTTP works.
+
+## 5. Verify
+
+```bash
+curl -s https://pekwaab.com | head
+curl -s https://app.pekwaab.com/health
+BASE=https://app.pekwaab.com scripts/smoke.sh
+```
+
+## Updating
+
+- Backend: rebuild/import the image, then `kubectl -n pekwaab rollout restart deploy/<service>`.
+- Web/site: re-extract the tarballs; nginx serves the new files without a restart.
