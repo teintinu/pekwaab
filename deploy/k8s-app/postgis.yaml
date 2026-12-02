@@ -78,7 +78,9 @@ data:
       local amenity = tags.amenity
       if amenity == 'fuel' then return 'fuel' end
       if amenity == 'charging_station' then return 'charging' end
+      local tourism = tags.tourism
       if amenity == 'hotel' or amenity == 'motel' or amenity == 'guest_house' or amenity == 'hostel' then return 'lodging' end
+      if tourism == 'hotel' or tourism == 'motel' or tourism == 'guest_house' or tourism == 'hostel' or tourism == 'apartment' then return 'lodging' end
       if amenity == 'restaurant' or amenity == 'cafe' or amenity == 'fast_food' then return 'food' end
       if amenity == 'toilets' then return 'restroom' end
       return nil

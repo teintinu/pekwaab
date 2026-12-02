@@ -10,6 +10,8 @@ use crate::DomainError;
 pub const MAX_UPCOMING_PLACES: usize = 4;
 /// How far from the route a place may be.
 pub const DEFAULT_CORRIDOR_M: f64 = 1_500.0;
+/// Ignore places right at the origin so the panel shows useful next stops.
+pub const MIN_AHEAD_M: f64 = 50.0;
 
 #[derive(Debug, Clone, Copy)]
 pub struct UpcomingRequest<'a> {
@@ -87,7 +89,7 @@ impl FindUpcomingPlaces {
                 continue;
             }
             let ahead = along - request.travelled_m;
-            if ahead <= 0.0 || along > total + 1.0 {
+            if ahead <= MIN_AHEAD_M || along > total + 1.0 {
                 continue;
             }
             let category = if planned_ids.iter().any(|id| id == &place.id) {
@@ -112,26 +114,65 @@ impl FindUpcomingPlaces {
                 .unwrap_or(std::cmp::Ordering::Equal)
         });
         places.dedup_by(|a, b| a.id == b.id);
+
         let planned: Vec<UpcomingPlace> = places
             .iter()
             .filter(|place| place.category == PlaceCategory::PlannedStop)
             .cloned()
             .collect();
-        let mut others: Vec<UpcomingPlace> = places
-            .into_iter()
-            .filter(|place| place.category != PlaceCategory::PlannedStop)
-            .collect();
-        let keep = MAX_UPCOMING_PLACES.saturating_sub(planned.len().min(MAX_UPCOMING_PLACES));
-        others.truncate(keep);
-        let mut result = others;
-        result.extend(planned.into_iter().take(MAX_UPCOMING_PLACES));
-        result.sort_by(|a, b| {
+        let energy = if request.vehicle == VehicleKind::Electric {
+            PlaceCategory::Charging
+        } else {
+            PlaceCategory::Fuel
+        };
+        let required = [
+            energy,
+            PlaceCategory::Lodging,
+            PlaceCategory::Food,
+            PlaceCategory::Restroom,
+        ];
+
+        let mut selected: Vec<UpcomingPlace> = planned.clone();
+        for category in required {
+            if selected.len() >= MAX_UPCOMING_PLACES {
+                break;
+            }
+            if let Some(place) = places.iter().find(|place| {
+                place.category == category && !selected.iter().any(|item| item.id == place.id)
+            }) {
+                selected.push(place.clone());
+            }
+        }
+        for place in &places {
+            if selected.len() >= MAX_UPCOMING_PLACES {
+                break;
+            }
+            if !selected.iter().any(|item| item.id == place.id) {
+                selected.push(place.clone());
+            }
+        }
+        selected.sort_by(|a, b| {
             a.distance_m
                 .partial_cmp(&b.distance_m)
                 .unwrap_or(std::cmp::Ordering::Equal)
         });
-        result.truncate(MAX_UPCOMING_PLACES);
-        Ok(result)
+        selected.truncate(MAX_UPCOMING_PLACES);
+        if !planned.is_empty()
+            && !selected
+                .iter()
+                .any(|place| place.category == PlaceCategory::PlannedStop)
+        {
+            if selected.len() >= MAX_UPCOMING_PLACES {
+                selected.pop();
+            }
+            selected.extend(planned.into_iter().take(1));
+            selected.sort_by(|a, b| {
+                a.distance_m
+                    .partial_cmp(&b.distance_m)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            });
+        }
+        Ok(selected)
     }
 }
 
