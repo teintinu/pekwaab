@@ -1,0 +1,82 @@
+# Nominatim (Brazil, no Wikipedia import). The first start imports for hours.
+#
+# 1. Create the password secret:
+#    kubectl -n pekwaab-data create secret generic nominatim \
+#      --from-literal=NOMINATIM_PASSWORD="$(openssl rand -hex 16)"
+# 2. kubectl apply -k deploy/k8s
+# 3. Set NOMINATIM_URL=http://nominatim.pekwaab-data.svc.cluster.local:8080
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nominatim-data
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 80Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nominatim
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: nominatim
+  template:
+    metadata:
+      labels:
+        app: nominatim
+    spec:
+      containers:
+        - name: nominatim
+          image: mediagis/nominatim:4.4
+          env:
+            - name: PBF_URL
+              value: https://download.geofabrik.de/south-america/brazil-latest.osm.pbf
+            - name: REPLICATION_URL
+              value: https://download.geofabrik.de/south-america/brazil-updates/
+            - name: IMPORT_WIKIPEDIA
+              value: "false"
+            - name: NOMINATIM_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: nominatim
+                  key: NOMINATIM_PASSWORD
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            failureThreshold: 120
+          resources:
+            requests:
+              cpu: "2"
+              memory: 8Gi
+            limits:
+              memory: 12Gi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/14/main
+          shmSize: 1Gi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: nominatim-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nominatim
+spec:
+  selector:
+    app: nominatim
+  ports:
+    - port: 8080
+      targetPort: 8080

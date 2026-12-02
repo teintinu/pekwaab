@@ -40,10 +40,25 @@ docker compose up -d      # first start imports for hours; watch the logs
 
 ## Kubernetes (k3s)
 
-Both services are long-running stateful pods with large volumes. The simplest path is to run the
-compose files on a VPS with enough RAM/disk and expose them through the cluster ingress, rather than
-importing OSM data inside k3s. If you want them in-cluster, use a `PersistentVolume` per service and
-run the prepare step as a Job that writes the OSRM dataset and the Nominatim database.
+Manifests live in [`k8s/`](k8s/): namespace `pekwaab-data`, `local-path` PVCs (OSRM 30 Gi,
+Nominatim 80 Gi), an OSRM prepare Job, and Deployments/Services for both.
+
+```bash
+kubectl create namespace pekwaab-data
+kubectl -n pekwaab-data create secret generic nominatim \
+  --from-literal=NOMINATIM_PASSWORD="$(openssl rand -hex 16)"
+kubectl apply -k deploy/k8s
+kubectl -n pekwaab-data wait --for=condition=complete job/osrm-prepare --timeout=3h
+```
+
+Requirements: a node with at least **12 GiB RAM and ~120 GiB free disk** for both datasets; the
+`local-path` storage class pins each PVC to the node where it was created. Nominatim's import takes
+hours and its readiness probe waits up to 60 minutes. Point the backend at the in-cluster services:
+
+```
+OSRM_URL=http://osrm.pekwaab-data.svc.cluster.local:5000
+NOMINATIM_URL=http://nominatim.pekwaab-data.svc.cluster.local:8080
+```
 
 ## Updates
 

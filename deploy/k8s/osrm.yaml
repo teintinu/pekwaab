@@ -1,0 +1,113 @@
+# OSRM (Brazil, car profile, MLD) on a local-path volume.
+#
+# 1. kubectl apply -k deploy/k8s
+# 2. kubectl -n pekwaab-data wait --for=condition=complete job/osrm-prepare --timeout=3h
+# 3. Set OSRM_URL=http://osrm.pekwaab-data.svc.cluster.local:5000 in the backend.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: osrm-data
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 30Gi
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: osrm-prepare
+spec:
+  backoffLimit: 1
+  activeDeadlineSeconds: 10800
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: prepare
+          image: ghcr.io/project-osrm/osrm-backend:latest
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -e
+              cd /data
+              if [ ! -f brazil-latest.osm.pbf ]; then
+                echo "downloading Brazil extract"
+                curl -fL --retry 3 -o brazil-latest.osm.pbf.part \
+                  https://download.geofabrik.de/south-america/brazil-latest.osm.pbf
+                mv brazil-latest.osm.pbf.part brazil-latest.osm.pbf
+              fi
+              if [ ! -f brazil-latest.osrm ]; then
+                osrm-extract -p /opt/car.lua brazil-latest.osm.pbf
+                osrm-partition brazil-latest.osrm
+                osrm-customize brazil-latest.osrm
+              fi
+          resources:
+            requests:
+              cpu: "2"
+              memory: 8Gi
+            limits:
+              memory: 12Gi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: osrm-data
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: osrm
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: osrm
+  template:
+    metadata:
+      labels:
+        app: osrm
+    spec:
+      containers:
+        - name: osrm
+          image: ghcr.io/project-osrm/osrm-backend:latest
+          args: ["osrm-routed", "--algorithm", "mld", "--max-table-size", "10000", "/data/brazil-latest.osrm"]
+          ports:
+            - containerPort: 5000
+          readinessProbe:
+            httpGet:
+              path: /route/v1/driving/-46.6,-23.5;-46.5,-23.4?overview=false
+              port: 5000
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: "1"
+              memory: 4Gi
+            limits:
+              memory: 8Gi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+              readOnly: true
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: osrm-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: osrm
+spec:
+  selector:
+    app: osrm
+  ports:
+    - port: 5000
+      targetPort: 5000

@@ -8,6 +8,9 @@ import { HAZARD_META } from '../hazards';
 import type { TrackPoint } from '../hooks/useGeolocation';
 import { HazardPopup } from './HazardPopup';
 
+const TILE_URL =
+  import.meta.env.VITE_TILE_URL ?? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+
 const DEFAULT_CENTER: L.LatLngTuple = [-23.5505, -46.6333];
 const DEFAULT_ZOOM = 13;
 const FIRST_FIX_ZOOM = 16;
@@ -88,7 +91,7 @@ export function MapCanvas({
       .getContainer()
       .setAttribute('aria-label', 'Map of your trip and reported road hazards');
 
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    L.tileLayer(TILE_URL, {
       maxZoom: 19,
       attribution:
         '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors',

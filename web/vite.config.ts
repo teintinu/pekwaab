@@ -56,7 +56,8 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => url.hostname === 'tile.openstreetmap.org',
+            urlPattern: ({ request, url }) =>
+              request.destination === 'image' && /\/\d+\/\d+\/\d+\.png$/.test(url.pathname),
             handler: 'CacheFirst',
             options: {
               cacheName: 'pekwaab-map-tiles',

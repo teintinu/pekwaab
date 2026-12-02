@@ -52,6 +52,13 @@ icon; Chrome/Edge can install the app when served from HTTPS or localhost.
   to at most 120 points, one second apart, for `POST /v1/trips/estimate` and
   `POST /v1/charging/plan`; the client never computes energy or charging rules itself.
 
+## Map tiles
+
+`VITE_TILE_URL` overrides the raster tile template (default `https://tile.openstreetmap.org/{z}/{x}/{y}.png`).
+The service worker caches any `/{z}/{x}/{y}.png` image request, so a self-hosted tile server works offline
+the same way. For production, use your own tiles or a PMTiles package: the public OSM tile service
+forbids bulk downloads.
+
 ## Offline behaviour
 
 - **Hazard reports**: while offline, or when a POST fails with a network/5xx/429 error, the

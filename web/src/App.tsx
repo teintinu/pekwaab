@@ -278,6 +278,7 @@ export default function App() {
           <VehicleForm online={online} />
           <OfflinePanel
             online={online}
+            bbox={bbox}
             pendingCount={pendingCount}
             failedCount={failedCount}
             syncing={syncing}

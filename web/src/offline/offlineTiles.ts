@@ -4,10 +4,12 @@ import { coverageForRoute } from '../wasm';
 
 /** Must match `runtimeCaching` for tile.openstreetmap.org in vite.config.ts. */
 export const TILE_CACHE_NAME = 'pekwaab-map-tiles';
+const TEMPLATE =
+  import.meta.env.VITE_TILE_URL ?? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TILE_URL = (z: number, x: number, y: number) =>
-  `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
+  TEMPLATE.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y));
 const ZOOMS = [15, 14, 13, 12, 11];
-const MAX_TILES = 1_500;
+const MAX_TILES = 2_000;
 const CONCURRENCY = 4;
 
 export interface TileProgress {
@@ -40,34 +42,9 @@ export function tileCountForBbox(bbox: Bbox): number {
   return total;
 }
 
-/**
- * Downloads map tiles for the corridor around a route into the service worker cache.
- *
- * This is a demo cap (1500 tiles, zooms 11–15): the public OSM tile service forbids bulk downloads,
- * so production deployments must point `TILE_URL`/the service worker at their own tile server or
- * PMTiles package.
- */
-export async function downloadRouteTiles(
-  geometry: readonly TripPoint[],
-  onProgress: (progress: TileProgress) => void,
-  signal?: AbortSignal,
-): Promise<TileProgress> {
-  if (geometry.length < 2) {
-    throw new Error('Plan a route before downloading its map.');
-  }
-  if (typeof caches === 'undefined') {
-    throw new Error('This browser does not expose the Cache API.');
-  }
-  const coverage = await coverageForRoute(geometry);
-  const bbox: Bbox = {
-    minLat: coverage.minLat,
-    minLon: coverage.minLon,
-    maxLat: coverage.maxLat,
-    maxLon: coverage.maxLon,
-  };
-
-  const cache = await caches.open(TILE_CACHE_NAME);
+function collectKeys(bbox: Bbox): string[] {
   const keys: string[] = [];
+  // Higher zooms first: they are the ones needed while driving.
   for (const zoom of ZOOMS) {
     const minX = lonToTileX(bbox.minLon, zoom);
     const maxX = lonToTileX(bbox.maxLon, zoom);
@@ -81,6 +58,28 @@ export async function downloadRouteTiles(
     if (keys.length >= MAX_TILES) {
       break;
     }
+  }
+  return keys;
+}
+
+/**
+ * Downloads map tiles for a bbox into the service worker cache.
+ *
+ * Demo cap: 2000 tiles at zooms 11–15. The public OSM tile service forbids bulk downloads, so
+ * production must point this and the service worker at an own tile server or a PMTiles package.
+ */
+export async function downloadAreaTiles(
+  bbox: Bbox,
+  onProgress: (progress: TileProgress) => void,
+  signal?: AbortSignal,
+): Promise<TileProgress> {
+  if (typeof caches === 'undefined') {
+    throw new Error('This browser does not expose the Cache API.');
+  }
+  const cache = await caches.open(TILE_CACHE_NAME);
+  const keys = collectKeys(bbox);
+  if (keys.length === 0) {
+    throw new Error('This area is too large to cache.');
   }
 
   let done = 0;
@@ -126,6 +125,28 @@ export async function downloadRouteTiles(
     throw failure;
   }
   return { done, total, bytes };
+}
+
+/** Downloads the corridor around a planned route (3 km each side). */
+export async function downloadRouteTiles(
+  geometry: readonly TripPoint[],
+  onProgress: (progress: TileProgress) => void,
+  signal?: AbortSignal,
+): Promise<TileProgress> {
+  if (geometry.length < 2) {
+    throw new Error('Plan a route before downloading its map.');
+  }
+  const coverage = await coverageForRoute(geometry);
+  return downloadAreaTiles(
+    {
+      minLat: coverage.minLat,
+      minLon: coverage.minLon,
+      maxLat: coverage.maxLat,
+      maxLon: coverage.maxLon,
+    },
+    onProgress,
+    signal,
+  );
 }
 
 /** Removes every cached map tile. */
