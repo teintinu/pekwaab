@@ -50,3 +50,33 @@ geohash rooms and relays SDP/ICE. It never stores or forwards hazard/traffic pay
 - Mesh size limits (3–6 peers): <https://lists.w3.org/Archives/Public/public-webrtc/2025Nov/0023.html>
 - WebRTC P2P scaling and TURN: <https://dev.videosdk.live/developer-hub/webrtc/webrtc-p2p>
 - Waku/GossipSub for decentralized messaging: <https://raw.githubusercontent.com/vacp2p/rfc/31857c7434fa17efc00e3cd648d90448797d107b/specs/waku/v2/waku-v2.md>
+
+## Component evaluation (research pass)
+
+Reviewed the [awesome-webrtc](https://github.com/nuzulul/awesome-webrtc) catalog and the current
+Trystero documentation. Candidates that fit vehicle-to-vehicle discovery:
+
+| Component | What it solves | Fit for Pekwaab |
+| --- | --- | --- |
+| [Trystero](https://github.com/dmotz/trystero) (`@trystero-p2p/torrent`) | Serverless matchmaking over public BitTorrent trackers, encrypted SDP, ECDSA identities, actions/state, `scale()` plugin; ~42.6 KB brotli | **Best fit**: torrent-like discovery without running a server; can swap to self-hosted `ws-relay` later |
+| [p2pt](https://github.com/subins2000/p2pt) | Minimal WebTorrent-tracker signaling | Simpler but no identity/state/scale; Trystero supersedes it |
+| [discovery-swarm-webrtc](https://github.com/geut/discovery-swarm-webrtc) | Swarm discovery over WebRTC | Low-level; no room/identity model |
+| [PeerJS](https://github.com/peers/peerjs) / PeerServer | Easy WebRTC with a signaling server | Central server, no torrent-like discovery |
+| [libp2p / js-libp2p](https://github.com/libp2p/js-libp2p) | DHT, GossipSub, WebRTC/WebTransport transports | True DHT, but heavy, needs bootstrap/relay nodes and more integration work |
+| [WebTorrent](https://github.com/webtorrent/webtorrent) | Tracker + WebRTC data | Torrent semantics unnecessary; tracker model already covered by Trystero |
+| [Matchbox](https://github.com/johanhelsing/matchbox) | Rust/WASM WebRTC networking | Useful if the shared domain later runs as WASM on clients |
+| [WebRTC.rs](https://github.com/webrtc-rs/webrtc) / [Pion](https://github.com/pion/webrtc) | Native WebRTC stacks | Needed for Android/iOS peers |
+| [Coturn](https://github.com/coturn/coturn) / [turn-rs](https://github.com/mycrl/turn-rs) / [STUNner](https://github.com/l7mp/stunner) | STUN/TURN relay | Required for symmetric mobile NATs; not yet deployed |
+| Trystero `scale()` | Multi-hop gossip for large rooms | Avoids full-mesh explosion; complements adaptive cells |
+
+### Recommendation
+
+Adopt **Trystero `@trystero-p2p/torrent`** as the default discovery layer, keeping the current Rust
+swarm service as a self-hosted fallback and for native clients. Rooms stay geohash cells, so the
+existing `AdaptiveSwarmRegion` policy still decides precision; Trystero removes the custom SDP/ICE
+handling and gives encrypted signaling, per-peer identities and room actions out of the box. Use
+`scale()` when a room exceeds the 6-peer mesh cap and add Coturn/turn-rs for NAT-restricted networks.
+
+This is a **proposal**: switching the transport is an architecture change and, per `AGENTS.md`, needs
+the user's approval before replacing `web/src/swarm/PeerSwarm.ts` as the default. The current
+implementation remains functional meanwhile.

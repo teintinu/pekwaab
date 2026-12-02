@@ -57,6 +57,7 @@ Remaining work for R19:
 | Q3 | Should traffic/hazard messages be signed by a device key, and may we store that key locally? | Prevents forged reports; affects account recovery. |
 | Q4 | For next stops, is the demo amenity list acceptable until a self-hosted OSM extract exists? | Overpass is unreachable from the cluster; real data needs a local import. |
 | Q5 | Do you want the offline manager on Android/iOS before PMTiles? | Both are pending; apps currently cannot list/delete downloads. |
+| Q7 | Approve migrating the default discovery from the self-hosted signaling to Trystero `@trystero-p2p/torrent` (serverless, ~43 KB), keeping the Rust service as fallback? | This is the component research you asked for; it changes the P2P transport. |
 | Q6 | Should the alpha deploy run automatically on every push (requires a GitHub runner/SSH secret) or stay manual via `scripts/deploy-alpha.sh`? | Automatic needs cluster credentials in GitHub. |
 
 Reply with the ids, for example: `Q1 opt-in; Q2 yes up to X GB; Q4 local import`.
