@@ -1,0 +1,19 @@
+[package]
+name = "pekwaab-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "pekwaab"
+path = "src/main.rs"
+
+[dependencies]
+pekwaab-domain.workspace = true
+pekwaab-storage.workspace = true
+pekwaab-ocm.workspace = true
+pekwaab-api.workspace = true
+axum.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true

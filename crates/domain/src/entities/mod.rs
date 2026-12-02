@@ -1,0 +1,17 @@
+//! Entities: the nouns of the business.
+
+mod charging;
+mod energy;
+mod geo;
+mod hazard;
+mod telemetry;
+mod trip;
+mod vehicle;
+
+pub use charging::*;
+pub use energy::*;
+pub use geo::*;
+pub use hazard::*;
+pub use telemetry::*;
+pub use trip::*;
+pub use vehicle::*;

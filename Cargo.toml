@@ -1,0 +1,31 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/domain",
+  "crates/adapters/storage",
+  "crates/adapters/ocm",
+  "crates/services/api",
+  "crates/app",
+]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2021"
+license = "MIT"
+authors = ["Pekwaab contributors"]
+
+[workspace.dependencies]
+pekwaab-domain = { path = "crates/domain" }
+pekwaab-storage = { path = "crates/adapters/storage" }
+pekwaab-ocm = { path = "crates/adapters/ocm" }
+pekwaab-api = { path = "crates/services/api" }
+
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+uuid = { version = "1", features = ["v4", "serde"] }
+axum = "0.8"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal"] }
+tower-http = { version = "0.6", features = ["cors", "trace"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }

@@ -1,0 +1,75 @@
+# Pekwaab API v0.0.1
+
+Base URL: `http://127.0.0.1:8080`
+
+All bodies are JSON. Errors use `{"error":"message"}` with HTTP 4xx/5xx.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/health` | `{"status":"ok","version":"0.0.1"}` |
+| GET | `/v1/vehicle` | current vehicle profile, 404 when unset |
+| PUT | `/v1/vehicle` | create/replace the profile |
+| POST | `/v1/trips/estimate` | energy for a sequence of points |
+| GET | `/v1/hazards?bbox=minLon,minLat,maxLon,maxLat` | hazards in the box |
+| POST | `/v1/hazards` | report a hazard |
+| POST | `/v1/hazards/{id}/votes` | `{"vote":"confirm"|"deny"}` |
+| GET | `/v1/charging/stations?bbox=...` | charging stations in the box |
+| GET | `/v1/obd2/status` | Bluetooth OBD-II link status |
+
+## Vehicle profile
+
+```json
+{
+  "kind": "electric",
+  "battery_kwh_usable": 60.0,
+  "reference_consumption_wh_per_km": 160.0,
+  "fuel_l_per_100km": null,
+  "tank_liters": null,
+  "mass_kg": 1900.0,
+  "drag_area": 0.62,
+  "battery_soc_percent": 72.0
+}
+```
+
+`kind`: `electric` | `combustion` | `hybrid`.
+
+## Trip estimate
+
+Request:
+
+```json
+{ "points": [ { "lat": -23.55, "lon": -46.63, "altitude_m": 760, "timestamp_ms": 1730000000000 }, ... ] }
+```
+
+Response:
+
+```json
+{
+  "distance_m": 12345.6,
+  "duration_s": 900,
+  "average_speed_kmh": 49.4,
+  "energy_wh": 2100.0,
+  "fuel_liters": null,
+  "breakdown": { "rolling_wh": 800, "aero_wh": 700, "grade_wh": 300, "aux_wh": 300 },
+  "altitude_gain_m": 120.0
+}
+```
+
+## Hazard
+
+```json
+{
+  "id": "uuid",
+  "kind": "pothole",
+  "lat": -23.55,
+  "lon": -46.63,
+  "reported_at_ms": 1730000000000,
+  "expires_at_ms": 1732592000000,
+  "confidence": 0.6,
+  "confirmations": 0,
+  "denials": 0
+}
+```
+
+Kinds: `accident`, `hazard`, `pothole`, `road_closure`, `construction`,
+`stopped_vehicle`, `flooding`, `debris`, `animal`. There is no `police` kind.

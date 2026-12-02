@@ -1,0 +1,13 @@
+//! Ports: what the domain needs from the outside world.
+//!
+//! Adapters implement these traits. The domain never imports an adapter.
+
+mod charging;
+mod clock;
+mod hazard;
+mod vehicle;
+
+pub use charging::*;
+pub use clock::*;
+pub use hazard::*;
+pub use vehicle::*;
