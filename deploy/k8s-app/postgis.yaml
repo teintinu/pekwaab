@@ -72,6 +72,8 @@ data:
       { column = 'osm_id', type = 'int8', not_null = true },
       { column = 'name', type = 'text' },
       { column = 'category', type = 'text', not_null = true },
+      { column = 'power_kw', type = 'real' },
+      { column = 'connectors', type = 'text' },
       { column = 'geom', type = 'point', projection = 4326, not_null = true },
     })
     tables.toll_plazas = osm2pgsql.define_node_table('toll_plazas', {
@@ -119,10 +121,17 @@ data:
       end
       local value = category(object.tags)
       if value == nil then return end
+      local power = tonumber(object.tags['charging_station:output'] or object.tags['socket:type2_combo:output'] or object.tags['socket:type2:output'] or object.tags['socket:chademo:output'] or object.tags.maxpower)
+      local connectors = {}
+      if object.tags['socket:type2'] then table.insert(connectors, 'type2') end
+      if object.tags['socket:type2_combo'] then table.insert(connectors, 'ccs2') end
+      if object.tags['socket:chademo'] then table.insert(connectors, 'chademo') end
       tables.amenities:insert({
         osm_id = object.id,
         name = object.tags.name,
         category = value,
+        power_kw = power,
+        connectors = table.concat(connectors, ','),
         geom = object:as_point(),
       })
     end

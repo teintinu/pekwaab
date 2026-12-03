@@ -1,0 +1,58 @@
+# One-shot import of the Geofabrik Sudeste extract into PostGIS.
+# Apply after postgis.yaml and after creating the `postgis` secret.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: osm-brazil-import
+  namespace: pekwaab
+spec:
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: { app: osm-brazil-import }
+    spec:
+      restartPolicy: Never
+      nodeSelector:
+        kubernetes.io/hostname: srv1550081.hstgr.cloud
+      initContainers:
+        - name: download
+          image: curlimages/curl:8.10.1
+          command:
+            - sh
+            - -c
+            - >-
+              test -s /work/data.osm.pbf || curl -fL --retry 3 --retry-delay 5
+              https://download.geofabrik.de/south-america/brazil-latest.osm.pbf
+              -o /work/data.osm.pbf
+          volumeMounts:
+            - { name: work, mountPath: /work }
+      containers:
+        - name: import
+          image: iboates/osm2pgsql:latest
+          env:
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef: { name: postgis, key: password }
+          command:
+            - osm2pgsql
+            - --create
+            - --drop
+            - --output=flex
+            - --style=/style/amenities.lua
+            - --host=postgis
+            - --username=pekwaab
+            - --database=pekwaab
+            - --number-processes=2
+            - /work/data.osm.pbf
+          volumeMounts:
+            - { name: work, mountPath: /work }
+            - { name: style, mountPath: /style }
+          resources:
+            requests: { cpu: 500m, memory: 512Mi }
+            limits: { memory: 2Gi }
+      volumes:
+        - name: work
+          emptyDir: { sizeLimit: 5Gi }
+        - name: style
+          configMap: { name: osm-amenities-style }
