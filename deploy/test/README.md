@@ -19,9 +19,9 @@ The `importer` service downloads/updates fuel and charging POIs from Overpass in
 
 ```json
 {
-  "route_km": 1113,
-  "chargingStops": 4,
-  "total_charge_minutes": 198.06,
+  "route_km": 1122,
+  "chargingStops": 1,
+  "city_search": true,
   "simulated_hours": 12,
   "hazard_sent_and_received": true,
   "compatible_connector_and_power": true,
