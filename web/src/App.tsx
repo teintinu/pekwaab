@@ -125,18 +125,22 @@ export default function App() {
   const [mainRoute, setMainRoute] = useState<Route | null>(null);
   const [placeInfo, setPlaceInfo] = useState<{ lat: number; lon: number; name: string; address: string } | null>(null);
   const [simulatedPoint, setSimulatedPoint] = useState<TrackPoint | null>(null);
+  const [travelMode, setTravelMode] = useState<'car' | 'walk' | 'bike'>(
+    () => (localStorage.getItem('pekwaab.travelMode.v1') as 'car' | 'walk' | 'bike') ?? 'car',
+  );
+  const stopSpeed = travelMode === 'walk' ? 0.8 : travelMode === 'bike' ? 1.5 : 3;
   const [stoppedMs, setStoppedMs] = useState(0);
   const displayLatest = simulatedPoint ?? tracker.latest;
 
   useEffect(() => {
     if (!tracker.tracking && simulatedPoint === null) return;
     const timer = window.setInterval(() => {
-      if ((displayLatest?.speedKmh ?? 0) < 3) {
+      if ((displayLatest?.speedKmh ?? 0) < stopSpeed) {
         setStoppedMs((current) => current + 1000);
       }
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [tracker.tracking, simulatedPoint, displayLatest]);
+  }, [tracker.tracking, simulatedPoint, displayLatest, stopSpeed]);
   const [cacheEpoch, setCacheEpoch] = useState(0);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [garage, setGarage] = useState<Garage>(() => loadGarage());
@@ -411,6 +415,20 @@ export default function App() {
             </p>
           </div>
           <div className="flex items-center gap-2">
+            <select
+              value={travelMode}
+              onChange={(event) => {
+                const mode = event.target.value as 'car' | 'walk' | 'bike';
+                setTravelMode(mode);
+                localStorage.setItem('pekwaab.travelMode.v1', mode);
+              }}
+              aria-label="Modo de viagem"
+              className="rounded-full border border-slate-200 bg-white px-2 py-1.5 text-xs font-medium text-slate-700 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            >
+              <option value="car">Carro</option>
+              <option value="walk">A pé</option>
+              <option value="bike">Bicicleta</option>
+            </select>
             <button
               type="button"
               onClick={() => setSettingsOpen(true)}
@@ -458,6 +476,7 @@ export default function App() {
             latest={tracker.latest}
             cacheEpoch={cacheEpoch}
             bookmarks={bookmarks.bookmarks}
+            travelMode={travelMode}
             onRouteChange={handleRouteChange}
             onDetour={handleDetour}
             onSimulatedPoint={setSimulatedPoint}

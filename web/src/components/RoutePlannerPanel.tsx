@@ -305,6 +305,7 @@ interface RoutePlannerPanelProps {
   tracking: boolean;
   latest: TrackPoint | null;
   bookmarks?: readonly Bookmark[];
+  travelMode?: 'car' | 'walk' | 'bike';
   cacheEpoch: number;
   onRouteChange: (route: Route | null) => void;
   onDetour?: (route: Route) => void;
@@ -316,6 +317,7 @@ export function RoutePlannerPanel({
   tracking,
   latest,
   bookmarks = [],
+  travelMode = 'car',
   cacheEpoch,
   onRouteChange,
   onDetour,
@@ -335,6 +337,8 @@ export function RoutePlannerPanel({
   const [simulator, setSimulator] = useState(false);
   const [simulatorSpeed, setSimulatorSpeed] = useState(50);
   const simulatorProgress = useRef(0);
+  const maxSimulatorSpeed = travelMode === 'walk' ? 6 : travelMode === 'bike' ? 30 : 120;
+  const stopSpeedThreshold = travelMode === 'walk' ? 0.8 : travelMode === 'bike' ? 1.5 : 3;
   const reachedStops = useRef<Set<number>>(new Set());
   const latestRef = useRef(latest);
   latestRef.current = latest;
@@ -522,7 +526,7 @@ export function RoutePlannerPanel({
         ? 180
         : 3 * 60 * 60;
     const timer = window.setInterval(() => {
-      if ((latestRef.current?.speedKmh ?? 0) < 3) return;
+      if ((latestRef.current?.speedKmh ?? 0) < stopSpeedThreshold) return;
       formRef.current?.requestSubmit();
     }, seconds * 1000);
     return () => window.clearInterval(timer);
@@ -535,7 +539,7 @@ export function RoutePlannerPanel({
       const current = latestRef.current;
       const plan = resultRef.current;
       if (current === null || plan === null) return;
-      if ((current.speedKmh ?? 0) < 3) return;
+      if ((current.speedKmh ?? 0) < stopSpeedThreshold) return;
       if (distanceToRouteMeters(current, plan.route) < 150) return;
       const next = stopsRef.current[0];
       const lat = next?.lat ?? Number(destinationRef.current.lat);
@@ -970,7 +974,7 @@ export function RoutePlannerPanel({
             {simulator && (
               <label className="block text-[11px] text-slate-600 dark:text-slate-300">
                 Velocidade: {simulatorSpeed} km/h
-                <input type="range" min={0} max={120} step={1} value={simulatorSpeed} onChange={(event) => setSimulatorSpeed(Number(event.target.value))} className="mt-1 w-full accent-emerald-700" />
+                <input type="range" min={0} max={maxSimulatorSpeed} step={1} value={simulatorSpeed} onChange={(event) => setSimulatorSpeed(Number(event.target.value))} className="mt-1 w-full accent-emerald-700" />
                 <span className="block text-[10px] text-slate-400">0 = veículo parado</span>
               </label>
             )}
