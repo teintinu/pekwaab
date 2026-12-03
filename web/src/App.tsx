@@ -24,7 +24,6 @@ import { OfflineLibraryPanel } from './components/OfflineLibraryPanel';
 import { OfflinePanel } from './components/OfflinePanel';
 import { HazardAlertBanner } from './components/HazardAlertBanner';
 import { RoutePlannerPanel } from './components/RoutePlannerPanel';
-import { SearchPanel } from './components/SearchPanel';
 import { Toast, type ToastTone } from './components/Toast';
 import { VehicleForm } from './components/VehicleForm';
 import { DrivingHUD } from './components/DrivingHUD';
@@ -72,7 +71,6 @@ export default function App() {
   const distanceM = useMemo(() => pathDistanceMeters(tracker.points), [tracker.points]);
 
   const [bbox, setBbox] = useState<Bbox | null>(null);
-  const [focus, setFocus] = useState<{ lat: number; lon: number; label: string } | null>(null);
   const featureFlags = useFeatureFlags();
   const {
     hazards,
@@ -417,11 +415,6 @@ export default function App() {
             muted={hazardAlerts.muted}
             onMutedChange={hazardAlerts.setMuted}
           />
-          <SearchPanel
-            bbox={bbox}
-            bookmarks={bookmarks.bookmarks}
-            origin={tracker.latest}
-            onSelect={(place) => setFocus({ lat: place.lat, lon: place.lon, label: place.name })} />
           <RoutePackPanel routeDistanceM={plannedRoute?.distance_m ?? 0} online={online} />
           <RoutePlannerPanel
             online={online}
@@ -456,7 +449,7 @@ export default function App() {
           traffic={traffic.incidents}
           track={tracker.points}
           route={plannedRoute}
-          focus={focus}
+          focus={null}
           latest={tracker.latest}
           tracking={tracker.tracking}
           locationPermission={tracker.permission}

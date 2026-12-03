@@ -65,3 +65,10 @@ rendered in the driver's reference currency on PWA, Android and iPhone.
 The settings store distance/consumption preferences, and the vehicle form shows the converted
 consumption. Distance formatting still uses the locale default; wire the selected distance unit through
 every distance/speed label in PWA, Android and iPhone.
+
+
+## Search places during the trip
+
+The standalone "Search places" panel was removed from the driving screen. Reintroduce place search as an
+in-trip action (voice or a single tap), with results ordered by detour/time and without covering the
+maneuver map. Android Auto/CarPlay must use their voice/search surfaces instead of the touch panel.
