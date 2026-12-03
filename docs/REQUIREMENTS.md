@@ -69,6 +69,14 @@ Settings expose distance units (automatic, km, miles) and consumption units (L/1
 Consumption is stored canonically per 100 km; the client converts only for display. Android and iPhone
 must expose the same choices.
 
+## Language and connection chrome (R40)
+
+- The connection state is an icon-only badge with a tooltip/aria label "online"/"offline".
+- The language control shows only a flag; its menu shows flag + endonym + the language name in the
+  current UI language.
+- Initial language follows the system/browser language, falling back to English.
+- Choosing the language is the first action for a new driver, before vehicle onboarding.
+
 ## Peer-to-peer swarm (R19)
 
 - Domain: geohash cells (`encode`, `bounds`, precision 4–7) and `AdaptiveSwarmRegion`: target 8 peers
