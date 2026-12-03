@@ -216,22 +216,39 @@ async fn import(
     let body = if let Ok(path) = std::env::var("IMPORT_FILE") {
         tokio::task::spawn_blocking(move || std::fs::read_to_string(path)).await??
     } else {
-        let mut urls = vec![overpass_url.to_string()];
-        if let Ok(configured) = std::env::var("OVERPASS_URLS") {
-            urls.extend(
-                configured
-                    .split(',')
-                    .map(str::trim)
-                    .filter(|url| !url.is_empty())
-                    .map(str::to_string),
-            );
-        } else {
-            urls.push("https://overpass.kumi.systems/api/interpreter".into());
-            urls.push("https://overpass-api.de/api/interpreter".into());
-        }
-        urls.dedup();
-        let query = query.clone();
-        tokio::task::spawn_blocking(move || -> anyhow::Result<String> {
+        'mirror: {
+            if std::env::var("IMPORT_MIRROR_FIRST").ok().as_deref() == Some("1") {
+                let mirror = std::env::var("IMPORT_MIRROR_URL").unwrap_or_else(|_| {
+                "https://raw.githubusercontent.com/teintinu/pekwaab/main/deploy/test/init/overpass.json".into()
+            });
+                let client = reqwest::blocking::Client::builder()
+                    .timeout(Duration::from_secs(60))
+                    .build()?;
+                if let Ok(response) = client.get(&mirror).send() {
+                    if let Ok(body) = response.text() {
+                        if body.trim_start().starts_with('{') {
+                            eprintln!("importer: using mirror {mirror}");
+                            break 'mirror body;
+                        }
+                    }
+                }
+            }
+            let mut urls = vec![overpass_url.to_string()];
+            if let Ok(configured) = std::env::var("OVERPASS_URLS") {
+                urls.extend(
+                    configured
+                        .split(',')
+                        .map(str::trim)
+                        .filter(|url| !url.is_empty())
+                        .map(str::to_string),
+                );
+            } else {
+                urls.push("https://overpass.kumi.systems/api/interpreter".into());
+                urls.push("https://overpass-api.de/api/interpreter".into());
+            }
+            urls.dedup();
+            let query = query.clone();
+            tokio::task::spawn_blocking(move || -> anyhow::Result<String> {
             let client = reqwest::blocking::Client::builder()
                 .timeout(Duration::from_secs(240))
                 .build()?;
@@ -268,6 +285,7 @@ async fn import(
             anyhow::bail!("all Overpass endpoints failed; last body: {last:.200}")
         })
         .await??
+        }
     };
     eprintln!("importer: body ready ({} bytes)", body.len());
     if let Some(s3) = S3Store::from_env() {

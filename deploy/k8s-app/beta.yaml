@@ -912,6 +912,8 @@ spec:
           value: "-24.5,-54.5,-22.0,-42.0"
         - name: IMPORT_INTERVAL_HOURS
           value: '24'
+        - name: IMPORT_MIRROR_FIRST
+          value: '1'
         - name: POSTGIS_URL
           valueFrom:
             secretKeyRef:
