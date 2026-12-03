@@ -185,7 +185,7 @@ function validateNumbers(
 
 interface VehicleFormProps {
   online: boolean;
-  onSaved?: (profile: VehicleProfile, label: string) => void;
+  onSaved?: (profile: VehicleProfile, label: string, style?: { color: string; icon: 'car' | 'zap' | 'fuel' }) => void;
 }
 
 function modelLabel(model: VehicleModel): string {
@@ -210,6 +210,8 @@ export function VehicleForm({ online, onSaved }: VehicleFormProps) {
   const [modelQuery, setModelQuery] = useState('');
   const [models, setModels] = useState<VehicleModel[]>([]);
   const [selectedModel, setSelectedModel] = useState<string | null>(null);
+  const [color, setColor] = useState('#0f766e');
+  const [vehicleIcon, setVehicleIcon] = useState<'car' | 'zap' | 'fuel'>('car');
   const { t, format } = useI18n();
   const tRef = useLatest(t);
   const formatRef = useLatest(format);
@@ -371,7 +373,7 @@ export function VehicleForm({ online, onSaved }: VehicleFormProps) {
         tone: 'warning',
         text: t('vehicle.savedOnDevice'),
       });
-      onSaved?.(profile, selectedModel ?? t(`vehicle.kind.${profile.kind}` as SimpleKey));
+      onSaved?.(profile, selectedModel ?? t(`vehicle.kind.${profile.kind}` as SimpleKey), { color, icon: vehicleIcon });
       return;
     }
 
@@ -581,6 +583,25 @@ export function VehicleForm({ online, onSaved }: VehicleFormProps) {
             {message.text}
           </p>
         )}
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <div className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
+            Cor
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              {['#0f766e', '#2563eb', '#b45309', '#7c3aed', '#be123c', '#0369a1'].map((value) => (
+                <button key={value} type="button" aria-label={value} onClick={() => setColor(value)} className={`size-6 rounded-full border-2 ${color === value ? 'border-slate-900 dark:border-white' : 'border-transparent'}`} style={{ backgroundColor: value }} />
+              ))}
+            </div>
+          </div>
+          <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
+            Ícone
+            <select value={vehicleIcon} onChange={(event) => setVehicleIcon(event.target.value as 'car' | 'zap' | 'fuel')} className={FIELD_CLASS}>
+              <option value="car">Carro</option>
+              <option value="zap">Elétrico</option>
+              <option value="fuel">Combustão</option>
+            </select>
+          </label>
+        </div>
 
         <div className="flex gap-2">
           <Button

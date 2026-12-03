@@ -54,10 +54,16 @@ export function activeVehicle(garage: Garage): GarageVehicle | null {
   return garage.vehicles.find((vehicle) => vehicle.id === garage.activeId) ?? null;
 }
 
+export interface VehicleStyle {
+  color?: string;
+  icon?: 'car' | 'zap' | 'fuel';
+}
+
 export function upsertVehicle(
   garage: Garage,
   profile: VehicleProfile,
   label: string,
+  style?: VehicleStyle,
   id = crypto.randomUUID(),
 ): Garage {
   const palette = ['#0f766e', '#2563eb', '#b45309', '#7c3aed', '#be123c', '#0369a1'];
@@ -66,8 +72,8 @@ export function upsertVehicle(
     label,
     kind: profile.kind,
     profile,
-    color: palette[garage.vehicles.length % palette.length],
-    icon: profile.kind === 'electric' ? 'zap' : profile.kind === 'combustion' ? 'fuel' : 'car',
+    color: style?.color ?? palette[garage.vehicles.length % palette.length],
+    icon: style?.icon ?? (profile.kind === 'electric' ? 'zap' : profile.kind === 'combustion' ? 'fuel' : 'car'),
   };
   const existing = garage.vehicles.findIndex((vehicle) => vehicle.id === id);
   const vehicles =

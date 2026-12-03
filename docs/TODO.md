@@ -11,8 +11,7 @@ Android/iOS must expose the same tab.
 
 ## Vehicle icons and colours
 
-Each garage vehicle needs a user-selectable icon and colour, shown in the vehicle picker and route plan.
-Parity required across PWA, Android and iPhone.
+The PWA now lets the driver choose a colour and icon in the vehicle form; each garage vehicle keeps its own style. Android and iPhone must expose the same controls.
 
 Future: allow the driver to upload a vehicle photo (or paste an image URL) and use an LLM/vision model
 to generate a matching icon. Keep the original photo local by default and document privacy/retention.

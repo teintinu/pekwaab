@@ -361,8 +361,8 @@ export default function App() {
           <p className="text-sm text-slate-600 dark:text-slate-300">{t('vehicle.onboardingLead')}</p>
           <VehicleForm
             online={online}
-            onSaved={(profile, label) => {
-              setGarage((current) => upsertVehicle(current, profile, label));
+            onSaved={(profile, label, style) => {
+              setGarage((current) => upsertVehicle(current, profile, label, style));
               setVehicleSetup(false);
             }}
           />
@@ -615,8 +615,8 @@ export default function App() {
             )}
           <VehicleForm
               online={online}
-              onSaved={(profile, label) =>
-                setGarage((current) => upsertVehicle(current, profile, label))
+              onSaved={(profile, label, style) =>
+                setGarage((current) => upsertVehicle(current, profile, label, style))
               }
             />
             <OfflinePanel
