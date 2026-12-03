@@ -99,7 +99,18 @@ impl PlanFuel<'_> {
         }
         projected.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
         let km_per_percent = tank * 100.0 / consumption / 100.0;
-        let mut percent = vehicle.tank_percent.unwrap_or(100.0).clamp(0.0, 100.0);
+        // A flex car shares one tank: the liquid-source percentages add up to the tank level.
+        let liquid_state: f64 = vehicle
+            .energy_state_per_source
+            .iter()
+            .filter(|state| !matches!(state.source, crate::entities::EnergySource::Electric))
+            .map(|state| state.percent)
+            .sum();
+        let mut percent = if liquid_state > 0.0 {
+            liquid_state.clamp(0.0, 100.0)
+        } else {
+            vehicle.tank_percent.unwrap_or(100.0).clamp(0.0, 100.0)
+        };
         let mut position = 0.0;
         let mut stops = Vec::new();
         for _ in 0..20 {
