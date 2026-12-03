@@ -263,6 +263,14 @@ const pt = {
     'Uma transação da base de dados offline foi abortada.',
 
   'route.panel': 'Percurso',
+  "route.originPlaceholder": "Origem",
+  "route.destinationPlaceholder": "Informe um destino",
+  "route.options": "Opções de rota",
+  "route.avoidHighways": "Evitar rodovias",
+  "route.avoidTolls": "Evitar pedágios",
+  "route.avoidFerries": "Evitar balsas",
+  "route.avoidUnpaved": "Evitar estradas não pavimentadas",
+  "route.inDevelopment": "Em desenvolvimento",
   'route.origin': 'Origem',
   'route.destination': 'Destino',
   'route.latitude': 'Latitude',
@@ -277,11 +285,11 @@ const pt = {
   'route.typeOriginOrFix':
     'Introduza uma origem ou use o último sinal GPS de {time}.',
   'route.offline':
-    'Sem ligação — volte a ligar-se para planear um novo percurso. O último plano em cache continua visível abaixo.',
-  'route.plan': 'Planear percurso',
-  'route.planning': 'A planear percurso…',
+    'Sem ligação — volte a ligar-se para planejar um novo percurso. O último plano em cache continua visível abaixo.',
+  'route.plan': 'Planejar percurso',
+  'route.planning': 'Planejando percurso…',
   'route.planningDetail':
-    'A planear o percurso e a estimar energia e paragens de carregamento…',
+    'Planejando o percurso e a estimar energia e paragens de carregamento…',
   'route.showingCachedSuffix': 'A mostrar o percurso em cache guardado em {time}.',
   'route.offlineCached':
     'Sem ligação — a mostrar o plano guardado neste dispositivo em {time}. A energia e o carregamento não são recalculados offline.',
@@ -321,7 +329,7 @@ const pt = {
   'route.chargingElectricOnly':
     'O planeamento de carregamento só está disponível para veículos elétricos.',
   'route.chargingProfile':
-    'Guarde um perfil de veículo para planear paragens de carregamento.',
+    'Guarde um perfil de veículo para planejar paragens de carregamento.',
   'route.estimateProfile':
     'Guarde um perfil de veículo para estimar a energia deste percurso.',
   'route.field.originLat': 'latitude da origem',

@@ -271,6 +271,14 @@ const simpleMessages = {
 
   // Route planner.
   'route.panel': 'Route',
+  "route.originPlaceholder": "Origin",
+  "route.destinationPlaceholder": "Inform a destination",
+  "route.options": "Route options",
+  "route.avoidHighways": "Avoid highways",
+  "route.avoidTolls": "Avoid tolls",
+  "route.avoidFerries": "Avoid ferries",
+  "route.avoidUnpaved": "Avoid unpaved roads",
+  "route.inDevelopment": "In development",
   'route.origin': 'Origin',
   'route.destination': 'Destination',
   'route.latitude': 'Latitude',

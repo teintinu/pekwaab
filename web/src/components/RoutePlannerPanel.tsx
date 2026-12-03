@@ -339,6 +339,10 @@ export function RoutePlannerPanel({
   const [origin, setOrigin] = useState<PointInput>({ lat: '', lon: '' });
   const [destination, setDestination] = useState<PointInput>({ lat: '', lon: '' });
   const [placeQuery, setPlaceQuery] = useState('');
+  const [originQuery, setOriginQuery] = useState('');
+  const [originResults, setOriginResults] = useState<Array<{ display_name: string; lat: string; lon: string }>>([]);
+  const [originError, setOriginError] = useState<string | null>(null);
+  const [routeOptions, setRouteOptions] = useState({ highways: true, tolls: true, ferries: true });
   const [geoResults, setGeoResults] = useState<Array<{ display_name: string; lat: string; lon: string }>>([]);
   const [geoBusy, setGeoBusy] = useState(false);
   const [stops, setStops] = useState<Array<{ id: string; label: string; lat: number; lon: number }>>([]);
@@ -441,15 +445,36 @@ export function RoutePlannerPanel({
   };
 
   const useCurrentLocation = () => {
-    if (latest === null) {
+    if (simulator) {
+      setOriginError('Selecione a origem manualmente no simulador.');
       return;
     }
-    setOrigin({ lat: latest.lat.toFixed(6), lon: latest.lon.toFixed(6) });
-    setErrors((current) => ({
-      ...current,
-      originLat: undefined,
-      originLon: undefined,
-    }));
+    const applyFix = (lat: number, lon: number) => {
+      setOrigin({ lat: lat.toFixed(6), lon: lon.toFixed(6) });
+      setOriginError(null);
+      setErrors((current) => ({ ...current, originLat: undefined, originLon: undefined }));
+    };
+    if (latest !== null) {
+      applyFix(latest.lat, latest.lon);
+      return;
+    }
+    if (!navigator.geolocation) {
+      setOriginError('Este dispositivo não oferece GPS.');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (position) => applyFix(position.coords.latitude, position.coords.longitude),
+      () => setOriginError('Permissão de localização negada. Autorize o GPS ou informe a origem.'),
+      { enableHighAccuracy: true, timeout: 10_000 },
+    );
+  };
+
+  const chooseOrigin = (lat: number, lon: number, label: string) => {
+    setOrigin({ lat: String(lat), lon: String(lon) });
+    setOriginQuery(label);
+    setOriginResults([]);
+    setOriginError(null);
+    setErrors((current) => ({ ...current, originLat: undefined, originLon: undefined }));
   };
 
   const validate = (): { from: TripPoint; to: TripPoint } | null => {
@@ -493,6 +518,30 @@ export function RoutePlannerPanel({
       },
     };
   };
+
+  useEffect(() => {
+    const query = originQuery.trim();
+    if (query.length < 3) {
+      setOriginResults([]);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      fetch(
+        `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=${encodeURIComponent(navigator.language)}&q=${encodeURIComponent(query)}`,
+        { signal: controller.signal, headers: { Accept: 'application/json' } },
+      )
+        .then((response) => (response.ok ? response.json() : []))
+        .then((items: Array<{ display_name: string; lat: string; lon: string }>) => {
+          if (!controller.signal.aborted) setOriginResults(items);
+        })
+        .catch(() => undefined);
+    }, 450);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [originQuery]);
 
   useEffect(() => {
     const query = placeQuery.trim();
@@ -939,13 +988,31 @@ export function RoutePlannerPanel({
               size="sm"
               variant="ghost"
               onClick={useCurrentLocation}
-              disabled={latest === null || tracking}
               aria-label={t('route.useCurrentLocationAria')}
             >
               <Crosshair className="size-3.5" aria-hidden="true" />
               {t('route.useCurrentLocation')}
             </Button>
           </div>
+          <div className="relative">
+            <input
+              type="search"
+              value={originQuery}
+              onChange={(event) => setOriginQuery(event.target.value)}
+              placeholder={t('route.originPlaceholder')}
+              className={FIELD_CLASS}
+            />
+            {originResults.length > 0 && (
+              <div className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+                {originResults.map((item) => (
+                  <button key={`${item.lat},${item.lon}`} type="button" onClick={() => chooseOrigin(Number(item.lat), Number(item.lon), item.display_name)} className="block w-full truncate rounded-lg px-2 py-1.5 text-left text-xs hover:bg-slate-100 dark:hover:bg-slate-800">
+                    {item.display_name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          {originError !== null && <p className="text-[11px] text-rose-700 dark:text-rose-400">{originError}</p>}
           <div className="grid grid-cols-2 gap-2">
             <CoordinateInput
               id="route-origin-lat"
@@ -1003,7 +1070,7 @@ export function RoutePlannerPanel({
               type="search"
               value={placeQuery}
               onChange={(event) => setPlaceQuery(event.target.value)}
-              placeholder={t('search.placeholder')}
+              placeholder={t('route.destinationPlaceholder')}
               className={FIELD_CLASS}
             />
             {(geoBusy || geoResults.length > 0 || (placeQuery.trim().length > 0 && bookmarks.some((bookmark) => bookmark.name.toLowerCase().includes(placeQuery.trim().toLowerCase())))) && (
@@ -1077,6 +1144,27 @@ export function RoutePlannerPanel({
             </ol>
           </div>
         )}
+
+        <details className="rounded-xl border border-slate-200 bg-white p-2 text-xs dark:border-slate-700 dark:bg-slate-900">
+          <summary className="cursor-pointer font-semibold text-slate-700 dark:text-slate-200">{t('route.options')}</summary>
+          <div className="mt-2 space-y-1.5">
+            {([['highways', t('route.avoidHighways')], ['tolls', t('route.avoidTolls')], ['ferries', t('route.avoidFerries')]] as const).map(([key, label]) => (
+              <label key={key} className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={routeOptions[key]}
+                  onChange={(event) => setRouteOptions((current) => ({ ...current, [key]: event.target.checked }))}
+                />
+                {label}
+              </label>
+            ))}
+            <label className="flex items-center gap-2 text-slate-400" title={t('route.inDevelopment')}>
+              <input type="checkbox" disabled />
+              {t('route.avoidUnpaved')}
+              <span className="rounded bg-slate-100 px-1 text-[10px] dark:bg-slate-800">{t('route.inDevelopment')}</span>
+            </label>
+          </div>
+        </details>
 
         {selectedPlace !== null && (
           <Button
