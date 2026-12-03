@@ -272,6 +272,7 @@ export function RoutePlannerPanel({
   const [stops, setStops] = useState<Array<{ id: string; label: string; lat: number; lon: number }>>([]);
   const [selectedPlace, setSelectedPlace] = useState<{ label: string; lat: number; lon: number } | null>(null);
   const [alternatives, setAlternatives] = useState<Route[]>([]);
+  const formRef = useRef<HTMLFormElement>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [status, setStatus] = useState<'idle' | 'loading'>('idle');
   const [routeError, setRouteError] = useState<string | null>(null);
@@ -440,6 +441,20 @@ export function RoutePlannerPanel({
     clearFieldError('destinationLat');
     clearFieldError('destinationLon');
   };
+
+  useEffect(() => {
+    if (!online || !tracking || result === null) {
+      return;
+    }
+    const seconds =
+      result.route.duration_s >= 600 && result.route.duration_s <= 1800
+        ? 180
+        : 3 * 60 * 60;
+    const timer = window.setInterval(() => {
+      formRef.current?.requestSubmit();
+    }, seconds * 1000);
+    return () => window.clearInterval(timer);
+  }, [online, tracking, result]);
 
   const handlePlan = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -624,7 +639,7 @@ export function RoutePlannerPanel({
         ) : undefined
       }
     >
-      <form onSubmit={handlePlan} noValidate className="space-y-3" aria-busy={loading}>
+      <form ref={formRef} onSubmit={handlePlan} noValidate className="space-y-3" aria-busy={loading}>
         <div role="group" aria-labelledby="route-origin-label" className="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <p
