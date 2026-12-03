@@ -197,15 +197,40 @@ async fn import(
     let body = if let Ok(path) = std::env::var("IMPORT_FILE") {
         tokio::task::spawn_blocking(move || std::fs::read_to_string(path)).await??
     } else {
-        let url = overpass_url.to_string();
-        tokio::task::spawn_blocking(move || {
-            reqwest::blocking::Client::builder()
+        let mut urls = vec![overpass_url.to_string()];
+        if let Ok(configured) = std::env::var("OVERPASS_URLS") {
+            urls.extend(
+                configured
+                    .split(',')
+                    .map(str::trim)
+                    .filter(|url| !url.is_empty())
+                    .map(str::to_string),
+            );
+        } else {
+            urls.push("https://overpass.kumi.systems/api/interpreter".into());
+            urls.push("https://overpass-api.de/api/interpreter".into());
+        }
+        urls.dedup();
+        let query = query.clone();
+        tokio::task::spawn_blocking(move || -> anyhow::Result<String> {
+            let client = reqwest::blocking::Client::builder()
                 .timeout(Duration::from_secs(240))
-                .build()?
-                .post(&url)
-                .form(&[("data", query)])
-                .send()?
-                .text()
+                .build()?;
+            let mut last = String::new();
+            for url in urls {
+                match client.post(&url).form(&[("data", query.as_str())]).send() {
+                    Ok(response) => match response.text() {
+                        Ok(body) if body.trim_start().starts_with('{') => return Ok(body),
+                        Ok(body) => {
+                            eprintln!("importer: {url} returned non-json ({} bytes)", body.len());
+                            last = body;
+                        }
+                        Err(error) => eprintln!("importer: {url} body failed: {error}"),
+                    },
+                    Err(error) => eprintln!("importer: {url} request failed: {error}"),
+                }
+            }
+            anyhow::bail!("all Overpass endpoints failed; last body: {last:.200}")
         })
         .await??
     };
