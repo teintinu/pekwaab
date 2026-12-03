@@ -29,6 +29,7 @@ import { Toast, type ToastTone } from './components/Toast';
 import { VehicleForm } from './components/VehicleForm';
 import { DrivingHUD } from './components/DrivingHUD';
 import { TollsPanel } from './components/TollsPanel';
+import { VehicleGlyph } from './components/VehicleGlyph';
 import { activeVehicle, loadGarage, saveGarage, selectVehicle, upsertVehicle, type Garage } from './garage';
 import { CURRENCIES, loadMoney, saveMoney, type MoneySettings } from './money';
 import { loadUnits, saveUnits, type UnitSettings } from './units';
@@ -641,6 +642,7 @@ export default function App() {
                     {garage.vehicles.map((vehicle) => (
                       <div key={vehicle.id} className={`flex items-center gap-2 rounded-xl border bg-white p-2.5 text-xs dark:bg-slate-900 ${vehicle.id === garage.activeId ? 'border-emerald-500' : 'border-slate-200 dark:border-slate-700'}`}>
                         <span className="size-3 rounded-full" style={{ backgroundColor: vehicle.color ?? '#0f766e' }} />
+                        <VehicleGlyph icon={vehicle.icon} />
                         <span className="min-w-0 flex-1 truncate font-medium text-slate-800 dark:text-slate-100">{vehicle.label}</span>
                         {vehicle.id !== garage.activeId && <button type="button" className="rounded-full bg-emerald-700 px-2 py-1 text-[11px] text-white" onClick={async () => { if (online) await putVehicle(vehicle.profile).catch(() => null); setGarage(selectVehicle(garage, vehicle.id)); }}>Usar</button>}
                         <button type="button" className="rounded-full border border-slate-300 px-2 py-1 text-[11px]" onClick={async () => { if (online) await putVehicle(vehicle.profile).catch(() => null); setEditingVehicleId(vehicle.id); setAddingVehicle(false); }}>Editar</button>
@@ -649,7 +651,7 @@ export default function App() {
                     ))}
                   </div>
                   {!addingVehicle && editingVehicleId === null && <button type="button" className="w-full rounded-xl border border-dashed border-emerald-600 px-3 py-2 text-xs font-medium text-emerald-700" onClick={() => { setAddingVehicle(true); setEditingVehicleId(null); }}>+ Adicionar veículo</button>}
-                  {(addingVehicle || editingVehicleId !== null) && <VehicleForm online={online} onSaved={(profile, label, style) => { setGarage((current) => upsertVehicle(current, profile, label, style, editingVehicleId ?? undefined)); setAddingVehicle(false); setEditingVehicleId(null); }} />}
+                  {(addingVehicle || editingVehicleId !== null) && <VehicleForm online={online} initialLabel={garage.vehicles.find((item) => item.id === editingVehicleId)?.label} initialIcon={garage.vehicles.find((item) => item.id === editingVehicleId)?.icon} onSaved={(profile, label, style) => { setGarage((current) => upsertVehicle(current, profile, label, style, editingVehicleId ?? undefined)); setAddingVehicle(false); setEditingVehicleId(null); }} />}
                 </>
               )}
               {settingsTab === 'offline' && <OfflinePanel online={online} bbox={bbox} showOfflineMap={featureFlags.flags.offline_map_download !== false} pendingCount={pendingCount} failedCount={failedCount} syncing={syncing} lastSyncedAt={lastSyncedAt} hazardsSource={hazardsSource} hazardsUpdatedAt={hazardsUpdatedAt} onSyncNow={syncNow} onClearCachedData={handleClearCachedData} />}
