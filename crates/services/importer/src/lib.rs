@@ -220,6 +220,12 @@ async fn import(
     }
     eprintln!("importer: parsing overpass");
     let parsed: OverpassResponse = serde_json::from_str(&body)?;
+    if parsed.elements.is_empty() {
+        let preview: String = body.chars().take(500).collect();
+        return Err(anyhow::anyhow!(
+            "empty Overpass response, refusing to wipe PostGIS: {preview}"
+        ));
+    }
     eprintln!("importer: parsing done, writing postgis");
     let db = postgis_url.to_string();
     let count = tokio::task::spawn_blocking(move || -> anyhow::Result<u64> {
