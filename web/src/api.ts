@@ -131,6 +131,7 @@ export interface VehicleProfile {
   tank_percent?: number | null;
   connector?: 'type2' | 'ccs2' | 'chademo' | 'nacs' | 'schuko' | null;
   connectors?: ConnectorType[];
+  consumption_per_source?: Array<{ source: EnergySource; value_per_100km: number }>;
   max_charge_power_kw?: number | null;
 }
 

@@ -79,6 +79,7 @@ interface FormValues {
   kind: VehicleKind;
   sources: EnergySource[];
   connectors: ConnectorType[];
+  consumption: Partial<Record<EnergySource, string>>;
   numbers: NumericValues;
 }
 
@@ -92,6 +93,7 @@ function emptyForm(): FormValues {
     kind: 'electric',
     sources: ['electric'],
     connectors: ['ccs2'],
+    consumption: {},
     numbers: {
       battery_kwh_usable: '',
       reference_consumption_wh_per_km: '',
@@ -116,6 +118,7 @@ function profileToForm(profile: VehicleProfile): FormValues {
     kind: profile.kind,
     sources,
     connectors: profile.connectors ?? (profile.connector ? [profile.connector] : ['ccs2']),
+    consumption: Object.fromEntries((profile.consumption_per_source ?? []).map((item) => [item.source, String(item.value_per_100km)])),
     numbers: {
       battery_kwh_usable: toInput(profile.battery_kwh_usable),
       reference_consumption_wh_per_km: toInput(profile.reference_consumption_wh_per_km),
@@ -144,6 +147,9 @@ function toProfile(values: FormValues): VehicleProfile {
     energy_sources: values.sources,
     connector: hasElectric ? (values.connectors[0] ?? null) : null,
     connectors: hasElectric ? values.connectors : [],
+    consumption_per_source: values.sources
+      .filter((source) => values.consumption[source]?.trim())
+      .map((source) => ({ source, value_per_100km: Number(values.consumption[source]) })),
     battery_kwh_usable: toOptionalNumber(values.numbers.battery_kwh_usable),
     reference_consumption_wh_per_km: toOptionalNumber(
       values.numbers.reference_consumption_wh_per_km,
@@ -348,7 +354,7 @@ export function VehicleForm({ online, onSaved }: VehicleFormProps) {
 
   const applyModel = (model: VehicleModel) => {
     const sources: EnergySource[] = model.kind === 'electric' ? ['electric'] : model.kind === 'hybrid' ? ['electric', 'gasoline'] : ['gasoline'];
-    setForm({ kind: model.kind, sources, connectors: ['ccs2'], numbers: modelToNumbers(model) });
+    setForm({ kind: model.kind, sources, connectors: ['ccs2'], consumption: form.consumption, numbers: modelToNumbers(model) });
     setSelectedModel(modelLabel(model));
     setTouched({});
   };
@@ -512,6 +518,25 @@ export function VehicleForm({ online, onSaved }: VehicleFormProps) {
             </div>
           </fieldset>
         )}
+
+        <fieldset className="grid grid-cols-2 gap-2.5">
+          <legend className="col-span-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Consumo médio por fonte
+          </legend>
+          {form.sources.map((source) => (
+            <label key={source} className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
+              {t(`energy.${source}` as SimpleKey)} ({source === 'electric' ? 'kWh' : source === 'cng' ? 'kg' : 'L'}/100 km)
+              <input
+                type="number"
+                min="0"
+                step="0.1"
+                value={form.consumption[source] ?? ''}
+                onChange={(event) => setForm((current) => ({ ...current, consumption: { ...current.consumption, [source]: event.target.value } }))}
+                className={FIELD_CLASS}
+              />
+            </label>
+          ))}
+        </fieldset>
 
         <div className="grid grid-cols-2 gap-2.5">
           {visibleFields.map((field) => {
