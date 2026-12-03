@@ -120,7 +120,7 @@ impl RouteSession {
 
     /// The leg that should be recalculated: the next stop when off-route, the main route otherwise.
     pub fn recalc_target(&self, off_route: bool) -> RecalcTarget {
-        if off_route && self.stops.is_empty() == false {
+        if off_route && !self.stops.is_empty() {
             RecalcTarget::NextStop(self.next_stop_index)
         } else {
             RecalcTarget::MainRoute
