@@ -69,7 +69,7 @@ spec:
     spec:
       containers:
         - name: trips
-          image: pekwaab-backend:v4
+          image: pekwaab-backend:alpha
           imagePullPolicy: IfNotPresent
           env:
             - { name: PEKWAAB_ROLE, value: trips }
@@ -109,7 +109,7 @@ spec:
     spec:
       containers:
         - name: charging
-          image: pekwaab-backend:v4
+          image: pekwaab-backend:alpha
           imagePullPolicy: IfNotPresent
           env:
             - { name: PEKWAAB_ROLE, value: charging }
@@ -146,7 +146,7 @@ spec:
     spec:
       containers:
         - name: hazards
-          image: pekwaab-backend:v4
+          image: pekwaab-backend:alpha
           imagePullPolicy: IfNotPresent
           env:
             - { name: PEKWAAB_ROLE, value: hazards }
@@ -186,7 +186,7 @@ spec:
     spec:
       containers:
         - name: traffic
-          image: pekwaab-backend:v4
+          image: pekwaab-backend:alpha
           imagePullPolicy: IfNotPresent
           env:
             - { name: PEKWAAB_ROLE, value: traffic }
@@ -220,7 +220,7 @@ spec:
     spec:
       containers:
         - name: routing
-          image: pekwaab-backend:v4
+          image: pekwaab-backend:alpha
           imagePullPolicy: IfNotPresent
           env:
             - { name: PEKWAAB_ROLE, value: routing }
@@ -257,7 +257,7 @@ spec:
     spec:
       containers:
         - name: search
-          image: pekwaab-backend:v4
+          image: pekwaab-backend:alpha
           imagePullPolicy: IfNotPresent
           env:
             - { name: PEKWAAB_ROLE, value: search }
@@ -291,7 +291,7 @@ spec:
     spec:
       containers:
         - name: gateway
-          image: pekwaab-backend:v4
+          image: pekwaab-backend:alpha
           imagePullPolicy: IfNotPresent
           env:
             - { name: PEKWAAB_ROLE, value: gateway }
@@ -337,7 +337,7 @@ spec:
     spec:
       containers:
         - name: flags
-          image: pekwaab-backend:v4
+          image: pekwaab-backend:alpha
           imagePullPolicy: IfNotPresent
           env:
             - { name: PEKWAAB_ROLE, value: flags }
@@ -394,7 +394,7 @@ spec:
     spec:
       containers:
         - name: kv
-          image: pekwaab-backend:v4
+          image: pekwaab-backend:alpha
           imagePullPolicy: IfNotPresent
           env:
             - { name: PEKWAAB_ROLE, value: kv }
@@ -434,7 +434,7 @@ spec:
     spec:
       containers:
         - name: swarm
-          image: pekwaab-backend:v4
+          image: pekwaab-backend:alpha
           imagePullPolicy: IfNotPresent
           env:
             - { name: PEKWAAB_ROLE, value: swarm }
@@ -468,7 +468,7 @@ spec:
     spec:
       containers:
         - name: seed
-          image: pekwaab-backend:v4
+          image: pekwaab-backend:alpha
           imagePullPolicy: IfNotPresent
           env:
             - { name: PEKWAAB_ROLE, value: seed }
@@ -651,3 +651,55 @@ spec:
         - alpha.pekwaab.net
         - alpha.pekwaab.info
       secretName: pekwaab-alpha-tls
+---
+# Keeps external OSM/POI data fresh and archives raw snapshots to S3 when configured.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: importer
+  namespace: pekwaab-alpha
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: importer }
+  template:
+    metadata:
+      labels: { app: importer }
+    spec:
+      containers:
+        - name: importer
+          image: pekwaab-backend:alpha
+          imagePullPolicy: IfNotPresent
+          args: []
+          env:
+            - { name: PEKWAAB_ROLE, value: importer }
+            - { name: IMPORT_PORT, value: "8091" }
+            - { name: OVERPASS_URL, value: "https://overpass-api.de/api/interpreter" }
+            - { name: IMPORT_BBOX, value: "-24.5,-54.5,-22.0,-42.0" }
+            - { name: IMPORT_INTERVAL_HOURS, value: "24" }
+            - name: POSTGIS_URL
+              valueFrom: { secretKeyRef: { name: postgis, key: url } }
+            - name: S3_ENDPOINT
+              valueFrom: { secretKeyRef: { name: pekwaab-s3, key: endpoint, optional: true } }
+            - name: S3_REGION
+              valueFrom: { secretKeyRef: { name: pekwaab-s3, key: region, optional: true } }
+            - name: S3_ACCESS_KEY
+              valueFrom: { secretKeyRef: { name: pekwaab-s3, key: access_key, optional: true } }
+            - name: S3_SECRET_KEY
+              valueFrom: { secretKeyRef: { name: pekwaab-s3, key: secret_key, optional: true } }
+            - name: S3_BUCKET_IMPORTS
+              valueFrom: { secretKeyRef: { name: pekwaab-s3, key: bucket_imports, optional: true } }
+          ports: [{ containerPort: 8091, name: http }]
+          readinessProbe:
+            httpGet: { path: /health, port: 8091 }
+            initialDelaySeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: 8091 }
+            initialDelaySeconds: 30
+---
+apiVersion: v1
+kind: Service
+metadata: { name: importer, namespace: pekwaab-alpha }
+spec:
+  selector: { app: importer }
+  ports: [{ name: http, port: 8091, targetPort: 8091 }]

@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 perl -pe '
   s/namespace: pekwaab\b/namespace: pekwaab-alpha/g;
   s/^  name: pekwaab$/  name: pekwaab-alpha/;
-  s/pekwaab-backend:v1/pekwaab-backend:alpha/g;
+  s/pekwaab-backend:v[0-9]+/pekwaab-backend:alpha/g;
   s#/srv/pekwaab/#/srv/pekwaab-alpha/#g;
   s/pekwaab-redirect-https/pekwaab-alpha-redirect-https/g;
   s/pekwaab-tls/pekwaab-alpha-tls/g;

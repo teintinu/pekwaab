@@ -11,7 +11,7 @@ def deep_replace(value)
   when String
     value
       .gsub('/srv/pekwaab/', '/srv/pekwaab-beta/')
-      .gsub('pekwaab-backend:v1', 'pekwaab-backend:beta')
+      .gsub(/pekwaab-backend:v[0-9]+/, 'pekwaab-backend:beta')
       .gsub('pekwaab-redirect-https', 'pekwaab-beta-redirect-https')
       .gsub('pekwaab-tls', 'pekwaab-beta-tls')
   when Array
