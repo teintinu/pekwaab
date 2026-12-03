@@ -42,6 +42,8 @@ services:
 
   importer:
     <<: *app
+    volumes:
+      - ./init/overpass.json:/fixture/overpass.json:ro
     environment:
       PEKWAAB_ROLE: importer
       IMPORT_PORT: 8091
@@ -49,6 +51,7 @@ services:
       OVERPASS_URL: https://overpass-api.de/api/interpreter
       IMPORT_BBOX: -24.5,-54.5,-22.0,-42.0
       IMPORT_INTERVAL_HOURS: 24
+      IMPORT_FILE: /fixture/overpass.json
       S3_ENDPOINT: http://minio:9000
       S3_REGION: us-east-1
       S3_ACCESS_KEY: pekwaab
