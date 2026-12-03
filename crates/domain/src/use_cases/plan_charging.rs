@@ -164,7 +164,11 @@ impl PlanCharging<'_> {
             let arrival_soc = soc - (at - position_m) / 1000.0 / km_per_percent;
             let remaining_km = (total - at) / 1000.0;
             let needed_soc = remaining_km / km_per_percent + reserve_percent;
-            let target_soc = DEFAULT_MAX_CHARGE_PERCENT.max(needed_soc).min(100.0);
+            let target_soc = if needed_soc >= 90.0 {
+                100.0
+            } else {
+                DEFAULT_MAX_CHARGE_PERCENT.max(needed_soc).min(95.0)
+            };
             let added_kwh = battery_kwh * (target_soc - arrival_soc).max(0.0) / 100.0;
             let minutes = station
                 .minutes_for_with_limit(added_kwh, max_power)
