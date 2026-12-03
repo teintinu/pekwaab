@@ -25,6 +25,13 @@ pub enum EnergySource {
     Cng,
 }
 
+/// Average consumption for one energy source, in its natural unit per 100 km.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EnergyConsumption {
+    pub source: EnergySource,
+    pub value_per_100km: f64,
+}
+
 /// What the planner needs to know about the car.
 ///
 /// Defaults follow a mid-size car; every field is validated by [`VehicleProfile::validate`].
@@ -62,6 +69,8 @@ pub struct VehicleProfile {
     /// All connectors the car can use; preferred over the legacy single `connector`.
     #[serde(default)]
     pub connectors: Vec<ConnectorType>,
+    #[serde(default)]
+    pub consumption_per_source: Vec<EnergyConsumption>,
     /// Maximum power accepted by the car, kW.
     #[serde(default)]
     pub max_charge_power_kw: Option<f64>,
@@ -90,6 +99,7 @@ impl Default for VehicleProfile {
             tank_percent: None,
             connector: None,
             connectors: Vec::new(),
+            consumption_per_source: Vec::new(),
             max_charge_power_kw: None,
         }
     }
@@ -107,6 +117,13 @@ impl VehicleProfile {
             return Err(DomainError::Validation(
                 "drag_area must be in (0, 10]".into(),
             ));
+        }
+        for consumption in &self.consumption_per_source {
+            if !consumption.value_per_100km.is_finite() || consumption.value_per_100km <= 0.0 {
+                return Err(DomainError::Validation(
+                    "energy consumption must be positive".into(),
+                ));
+            }
         }
         if let Some(power) = self.max_charge_power_kw {
             if !(0.0..=1000.0).contains(&power) {
