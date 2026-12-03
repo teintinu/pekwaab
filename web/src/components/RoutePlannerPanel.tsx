@@ -17,12 +17,14 @@ import {
   errorMessage,
   estimateTrip,
   getVehicle,
+  getRouteSignals,
   planAlternatives,
   planCharging,
   planRoute,
   type Bookmark,
   type ChargingPlan,
   type Route,
+  type UpcomingSignal,
   type TripEstimate,
   type TripPoint,
   type VehicleProfile,
@@ -332,6 +334,7 @@ export function RoutePlannerPanel({
   const [stops, setStops] = useState<Array<{ id: string; label: string; lat: number; lon: number }>>([]);
   const [selectedPlace, setSelectedPlace] = useState<{ label: string; lat: number; lon: number } | null>(null);
   const [alternatives, setAlternatives] = useState<Route[]>([]);
+  const [signals, setSignals] = useState<UpcomingSignal[]>([]);
   const formRef = useRef<HTMLFormElement>(null);
   const isAlpha = window.location.hostname.startsWith('alpha.');
   const [simulator, setSimulator] = useState(false);
@@ -643,6 +646,11 @@ export function RoutePlannerPanel({
       if (controller.signal.aborted) {
         return;
       }
+      void getRouteSignals(allWaypoints, controller.signal)
+        .then((next) => {
+          if (!controller.signal.aborted) setSignals(next);
+        })
+        .catch(() => undefined);
       void planAlternatives(allWaypoints, controller.signal)
         .then((candidates) => {
           if (!controller.signal.aborted) setAlternatives(candidates.slice(0, 3));
@@ -988,6 +996,22 @@ export function RoutePlannerPanel({
           >
             {t('route.offline')}
           </p>
+        )}
+
+        {signals.length > 0 && (
+          <div className="space-y-1">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Semáforos próximos
+            </p>
+            {signals.slice(0, 5).map(({ signal, distance_m, status }) => (
+              <div key={signal.id} className="flex items-center justify-between rounded-lg border border-slate-200 px-2 py-1 text-[11px] dark:border-slate-700">
+                <span className="truncate text-slate-700 dark:text-slate-200">{signal.name ?? 'Semáforo'}</span>
+                <span className="ml-2 shrink-0 text-slate-500 dark:text-slate-400">
+                  {format.distance(distance_m)} · {status.state === 'unknown' ? 'status desconhecido' : status.state}
+                </span>
+              </div>
+            ))}
+          </div>
         )}
 
         {alternatives.length > 1 && (

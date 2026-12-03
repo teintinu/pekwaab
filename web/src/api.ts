@@ -173,6 +173,31 @@ export function putVehicle(
   );
 }
 
+export interface TrafficSignal {
+  id: string;
+  name: string | null;
+  lat: number;
+  lon: number;
+}
+
+export interface UpcomingSignal {
+  signal: TrafficSignal;
+  distance_m: number;
+  status: { signal_id: string; state: string; updated_at_ms: number; source: string };
+}
+
+export async function getRouteSignals(
+  waypoints: readonly TripPoint[],
+  signal?: AbortSignal,
+): Promise<UpcomingSignal[]> {
+  const result = await requestJson<{ signals: UpcomingSignal[] }>(
+    '/v1/route/signals',
+    { method: 'POST', body: JSON.stringify({ waypoints }) },
+    signal,
+  );
+  return result.signals;
+}
+
 export interface RoutePackPlan {
   bands: Array<{ from_m: number; to_m: number; zoom: number; estimated_tiles: number; estimated_bytes: number }>;
   total_tiles: number;
