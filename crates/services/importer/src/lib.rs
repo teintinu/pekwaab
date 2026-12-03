@@ -63,6 +63,14 @@ struct Tags {
     socket_ccs2: Option<String>,
     #[serde(default, rename = "socket:chademo")]
     socket_chademo: Option<String>,
+    #[serde(default)]
+    barrier: Option<String>,
+    #[serde(default)]
+    highway: Option<String>,
+    #[serde(default)]
+    operator: Option<String>,
+    #[serde(default)]
+    currency: Option<String>,
 }
 
 #[derive(Clone)]
@@ -194,7 +202,7 @@ async fn import(
     eprintln!("importer: starting import");
     let bbox = bbox.to_string();
     let query = format!(
-    "[out:json][timeout:180];(node[\"amenity\"~\"^(fuel|charging_station)$\"]({bbox});way[\"amenity\"~\"^(fuel|charging_station)$\"]({bbox}););out center tags;"
+    "[out:json][timeout:180];(node[\"amenity\"~\"^(fuel|charging_station)$\"]({bbox});way[\"amenity\"~\"^(fuel|charging_station)$\"]({bbox});node[\"barrier\"=\"toll_booth\"]({bbox});way[\"barrier\"=\"toll_booth\"]({bbox});node[\"highway\"=\"toll_gate\"]({bbox});way[\"highway\"=\"toll_gate\"]({bbox}););out center tags;"
   );
     let body = if let Ok(path) = std::env::var("IMPORT_FILE") {
         tokio::task::spawn_blocking(move || std::fs::read_to_string(path)).await??
@@ -295,13 +303,44 @@ async fn import(
          geom geometry(Point,4326) NOT NULL
        );
        CREATE INDEX IF NOT EXISTS amenities_geom_idx ON amenities USING gist (geom);
+       CREATE TABLE IF NOT EXISTS toll_plazas (
+         osm_id bigint NOT NULL,
+         name text,
+         operator text,
+         country_code text,
+         currency text,
+         geom geometry(Point,4326) NOT NULL
+       );
+       CREATE INDEX IF NOT EXISTS toll_plazas_geom_idx ON toll_plazas USING gist (geom);
        DELETE FROM amenities WHERE category IN ('fuel','charging');",
         )?;
         let mut count = 0;
         let mut rows: Vec<PoiRow> = Vec::new();
+        let mut tolls: Vec<(i64, Option<String>, Option<String>, String, String, f64, f64)> = Vec::new();
         let mut transaction = client.transaction()?;
         for element in parsed.elements {
+            let is_toll = element.tags.barrier.as_deref() == Some("toll_booth")
+                || element.tags.highway.as_deref() == Some("toll_gate");
             let Some(amenity) = element.tags.amenity.as_deref() else {
+                if !is_toll {
+                    continue;
+                }
+                let (lat, lon) = match (element.lat, element.lon) {
+                    (Some(lat), Some(lon)) => (lat, lon),
+                    _ => match element.center {
+                        Some(center) => (center.lat, center.lon),
+                        None => continue,
+                    },
+                };
+                tolls.push((
+                    element.id,
+                    element.tags.name,
+                    element.tags.operator,
+                    "BR".into(),
+                    element.tags.currency.unwrap_or_else(|| "BRL".into()),
+                    lon,
+                    lat,
+                ));
                 continue;
             };
             if amenity != "fuel" && amenity != "charging_station" {
@@ -365,6 +404,15 @@ async fn import(
             let refs: Vec<&(dyn postgres::types::ToSql + Sync)> =
                 params.iter().map(|value| value.as_ref()).collect();
             transaction.execute(sql.as_str(), &refs)?;
+        }
+        if !tolls.is_empty() {
+            transaction.execute("DELETE FROM toll_plazas", &[])?;
+            for (id, name, operator, country, currency, lon, lat) in tolls {
+                transaction.execute(
+                    "INSERT INTO toll_plazas (osm_id,name,operator,country_code,currency,geom) VALUES ($1,$2,$3,$4,$5,ST_SetSRID(ST_MakePoint($6,$7),4326))",
+                    &[&id, &name, &operator, &country, &currency, &lon, &lat],
+                )?;
+            }
         }
         transaction.commit()?;
         eprintln!("importer: postgis committed {count}");
