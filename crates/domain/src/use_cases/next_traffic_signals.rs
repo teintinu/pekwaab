@@ -104,6 +104,7 @@ fn project(geometry: &[GeoPoint], cumulative: &[f64], lat: f64, lon: f64) -> Opt
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::entities::SignalState;
 
     fn route() -> Route {
         Route {
