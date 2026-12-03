@@ -1,3 +1,4 @@
+import { newId } from './id';
 const DEVICE_KEY = 'pekwaab.device-id';
 const CACHE_KEY = 'pekwaab.flags.v1';
 
@@ -13,7 +14,7 @@ export interface FlagState {
 export function deviceId(): string {
   let value = window.localStorage.getItem(DEVICE_KEY);
   if (value === null || value.length < 8) {
-    value = crypto.randomUUID();
+    value = newId();
     window.localStorage.setItem(DEVICE_KEY, value);
   }
   return value;

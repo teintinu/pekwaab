@@ -1,4 +1,5 @@
 import type { VehicleKind, VehicleProfile } from './api';
+import { newId } from './id';
 
 const STORAGE_KEY = 'pekwaab.garage.v1';
 
@@ -66,7 +67,7 @@ export function upsertVehicle(
   profile: VehicleProfile,
   label: string,
   style?: VehicleStyle,
-  id: string = crypto.randomUUID(),
+  id: string = newId(),
 ): Garage {
   const palette = ['#0f766e', '#2563eb', '#b45309', '#7c3aed', '#be123c', '#0369a1'];
   const entry: GarageVehicle = {

@@ -38,6 +38,7 @@ import { VehicleGlyph } from './VehicleGlyph';
 import type { Formatters } from '../format';
 import type { Translate } from '../i18n/en';
 import { useI18n } from '../i18n/useI18n';
+import { newId } from '../id';
 import type { TrackPoint } from '../hooks/useGeolocation';
 import {
   clearCachedRoute,
@@ -1149,7 +1150,7 @@ export function RoutePlannerPanel({
               document.getElementById('route-destination-search')?.focus();
               return;
             }
-            setStops((current) => [...current, { ...selectedPlace, id: crypto.randomUUID() }]);
+            setStops((current) => [...current, { ...selectedPlace, id: newId() }]);
             setSelectedPlace(null);
             setDestination({ lat: '', lon: '' });
           }}

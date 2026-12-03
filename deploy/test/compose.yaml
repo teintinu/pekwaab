@@ -238,6 +238,7 @@ services:
       CAR1_WEB: http://car-mg4-web
       CAR2_WEB: http://car-kwid-web
       VIDEO_DIR: /out
+    ports: ["17800:7800"]
     volumes:
       - ./artifacts:/out
     depends_on: [car-mg4-web]

@@ -13,18 +13,23 @@ let browser = null;
 let recordings = [];
 let prefix = '';
 let selected = null;
+let pages = [];
 
 async function start() {
   if (browser !== null) return;
   await mkdir(OUT, { recursive: true });
   browser = await chromium.launch({ args: ['--no-sandbox'] });
   recordings = [];
+  pages = [];
   for (const car of CARS.filter((item) => selected === null || selected.includes(item.name))) {
     const context = await browser.newContext({
       viewport: { width: 1280, height: 800 },
       recordVideo: { dir: OUT, size: { width: 1280, height: 800 } },
     });
     const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(`pageerror: ${String(error).slice(0, 200)}`));
+    page.on('console', (message) => { if (message.type() === 'error') errors.push(`console: ${message.text().slice(0, 200)}`); });
     const profile = car.kind === 'electric'
       ? { kind: 'electric', battery_kwh_usable: 54, reference_consumption_wh_per_km: 160, fuel_l_per_100km: null, tank_liters: null, mass_kg: 1900, drag_area: 0.62, battery_soc_percent: 80, energy_sources: ['electric'], tank_percent: null, connector: 'ccs2', connectors: ['ccs2', 'type2'], max_charge_power_kw: 120 }
       : { kind: 'combustion', battery_kwh_usable: null, reference_consumption_wh_per_km: null, fuel_l_per_100km: 7.3, tank_liters: 38, mass_kg: 1100, drag_area: 0.7, battery_soc_percent: null, tank_percent: 90, energy_sources: ['gasoline', 'ethanol'], tank_percent: 90, connector: null, connectors: [], max_charge_power_kw: null };
@@ -36,7 +41,9 @@ async function start() {
       }));
     }, { car, profile });
     await page.goto(car.url, { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {});
+    await page.waitForTimeout(5000);
     recordings.push({ car, context, page, video: page.video() });
+    pages.push({ car: car.name, url: page.url(), title: await page.title().catch(() => ''), text: (await page.locator('body').innerText().catch(() => '')).slice(0, 120), errors });
   }
 }
 
@@ -67,7 +74,7 @@ createServer(async (request, response) => {
       selected = params.get('cars') ? params.get('cars').split(',') : null;
       await start();
       response.writeHead(200, { 'content-type': 'application/json' });
-      response.end(JSON.stringify({ started: true }));
+      response.end(JSON.stringify({ started: true, pages }));
       return;
     }
     if (request.method === 'POST' && request.url === '/finish') {

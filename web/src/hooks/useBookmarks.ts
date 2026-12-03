@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { getKvValue, putKvValue, type Bookmark } from '../api';
 import { deviceId } from '../flags';
 import { validateBookmark } from '../wasm';
+import { newId } from '../id';
 
 const STORAGE_KEY = 'pekwaab.bookmarks.v1';
 const NAMESPACE = 'bookmarks';
@@ -87,7 +88,7 @@ export function useBookmarks(online: boolean): BookmarksState {
   const add = useCallback(
     async (point: { lat: number; lon: number }, name: string) => {
       const bookmark: Bookmark = {
-        id: crypto.randomUUID(),
+        id: newId(),
         name: name.trim(),
         lat: point.lat,
         lon: point.lon,

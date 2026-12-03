@@ -72,8 +72,11 @@ async function runCar(scenario, car) {
   let sumDeviation = 0;
   let samples = 0;
   let offRoute = 0;
-  for (let hour = 0; hour < scenario.hours; hour += 1) {
-    const advanced = await call(car.base, '/advance', { method: 'POST', body: JSON.stringify({ seconds: 3600 }) });
+  const stepSeconds = scenario.id === 'S1' ? 10 : 600;
+  const maxSteps = Math.ceil((scenario.hours * 3600) / stepSeconds);
+  for (let step = 0; step < maxSteps; step += 1) {
+    const advanced = await call(car.base, '/advance', { method: 'POST', body: JSON.stringify({ seconds: stepSeconds }) });
+    if (scenario.id === 'S1') await new Promise((resolve) => setTimeout(resolve, 400));
     state = await call(car.base, '/state');
     const plannedPoint = state.planned ?? advanced.planned;
     const gps = state.gps ?? advanced.gps;
@@ -83,9 +86,9 @@ async function runCar(scenario, car) {
       sumDeviation += deviation;
       samples += 1;
       if (deviation > 50) offRoute += 1;
-      lines.push(`${hour},${gps.lat.toFixed(6)},${gps.lon.toFixed(6)},${plannedPoint.lat.toFixed(6)},${plannedPoint.lon.toFixed(6)},${state.speedKmh.toFixed(1)},${state.progressM.toFixed(1)},${deviation.toFixed(1)},sample`);
+      lines.push(`${step * stepSeconds},${gps.lat.toFixed(6)},${gps.lon.toFixed(6)},${plannedPoint.lat.toFixed(6)},${plannedPoint.lon.toFixed(6)},${state.speedKmh.toFixed(1)},${state.progressM.toFixed(1)},${deviation.toFixed(1)},sample`);
     }
-    if (hour === 0) lines.push(`0,,,,,,,charging=${JSON.stringify(planned.charging)}`);
+    if (step === 0) lines.push(`0,,,,,,,charging=${JSON.stringify(planned.charging)}`);
     if (state.progressM >= (state.route_distance_m ?? planned.route.distance_m)) break;
   }
   await writeFile(logPath, `${lines.join('\n')}\n`);
@@ -112,9 +115,13 @@ try {
   for (const scenario of SCENARIOS) {
     let videoStarted = false;
     if (VIDEO) {
-      await new Promise((resolve) => setTimeout(resolve, 5000));
+      for (let attempt = 0; attempt < 30; attempt += 1) {
+        try { const response = await fetch('http://car-mg4-web'); if (response.ok) break; } catch {}
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+      }
+      await new Promise((resolve) => setTimeout(resolve, 3000));
       for (let attempt = 0; attempt < 20 && !videoStarted; attempt += 1) {
-        try { await call(VIDEO, `/start?name=${scenario.id}&cars=${scenario.cars.map((car) => car.name).join(',')}`, { method: 'POST' }); videoStarted = true; } catch { await new Promise((resolve) => setTimeout(resolve, 1000)); }
+        try { const started = await call(VIDEO, `/start?name=${scenario.id}&cars=${scenario.cars.map((car) => car.name).join(',')}`, { method: 'POST' }); report.videoPages = started.pages; videoStarted = true; } catch { await new Promise((resolve) => setTimeout(resolve, 1000)); }
       }
       if (!videoStarted) report.videoError = 'video recorder did not start';
     }
