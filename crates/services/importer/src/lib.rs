@@ -220,7 +220,9 @@ async fn import(
     eprintln!("importer: parsing done, writing postgis");
     let db = postgis_url.to_string();
     let count = tokio::task::spawn_blocking(move || -> anyhow::Result<u64> {
+        eprintln!("importer: connecting postgis");
         let mut client = Client::connect(&db, NoTls)?;
+        eprintln!("importer: postgis connected");
         client.batch_execute(
             "CREATE TABLE IF NOT EXISTS amenities (
          node_id bigint NOT NULL,
@@ -283,6 +285,7 @@ async fn import(
             count += 1;
         }
         transaction.commit()?;
+        eprintln!("importer: postgis committed {count}");
         Ok(count)
     })
     .await??;
