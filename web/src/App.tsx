@@ -2,6 +2,7 @@ import {
   CloudUpload,
   LoaderCircle,
   Radio,
+  Settings,
   RefreshCw,
   TriangleAlert,
 } from 'lucide-react';
@@ -23,7 +24,6 @@ import { OfflineLibraryPanel } from './components/OfflineLibraryPanel';
 import { OfflinePanel } from './components/OfflinePanel';
 import { HazardAlertBanner } from './components/HazardAlertBanner';
 import { RoutePlannerPanel } from './components/RoutePlannerPanel';
-import { BookmarksPanel } from './components/BookmarksPanel';
 import { SearchPanel } from './components/SearchPanel';
 import { Toast, type ToastTone } from './components/Toast';
 import { TrackerPanel } from './components/TrackerPanel';
@@ -123,6 +123,7 @@ export default function App() {
   const [toast, setToast] = useState<ToastState | null>(null);
   const [garage, setGarage] = useState<Garage>(() => loadGarage());
   const [vehicleSetup, setVehicleSetup] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const toastTimerRef = useRef<number | null>(null);
 
   const showToast = useCallback((message: string, tone: ToastTone = 'success') => {
@@ -298,13 +299,6 @@ export default function App() {
           </div>
           <h1 className="text-2xl font-semibold tracking-tight">{t('vehicle.onboardingTitle')}</h1>
           <p className="text-sm text-slate-600 dark:text-slate-300">{t('vehicle.onboardingLead')}</p>
-          <VehicleForm
-            online={online}
-            onSaved={(profile, label) => {
-              setGarage((current) => upsertVehicle(current, profile, label));
-              setVehicleSetup(false);
-            }}
-          />
           {activeGarageVehicle !== null && (
             <button
               type="button"
@@ -351,6 +345,14 @@ export default function App() {
             </p>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              aria-label="Settings"
+              className="rounded-full border border-slate-200 bg-white p-2 text-slate-600 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+            >
+              <Settings className="size-4" />
+            </button>
             <VehicleSwitcher
               garage={garage}
               online={online}
@@ -378,50 +380,18 @@ export default function App() {
             muted={hazardAlerts.muted}
             onMutedChange={hazardAlerts.setMuted}
           />
-          <SearchPanel bbox={bbox} onSelect={(place) => setFocus({ lat: place.lat, lon: place.lon, label: place.name })} />
+          <SearchPanel
+            bbox={bbox}
+            bookmarks={bookmarks.bookmarks}
+            origin={tracker.latest}
+            onSelect={(place) => setFocus({ lat: place.lat, lon: place.lon, label: place.name })} />
           <RoutePlannerPanel
             online={online}
             tracking={tracker.tracking}
             latest={tracker.latest}
             cacheEpoch={cacheEpoch}
-            onRouteChange={handleRouteChange}
-          />
-          <BookmarksPanel
             bookmarks={bookmarks.bookmarks}
-            latest={tracker.latest}
-            syncError={bookmarks.syncError}
-            onSave={(point) => {
-              const name = `${t('bookmarks.defaultName')} ${new Date().toLocaleDateString()}`;
-              void bookmarks.add(point, name).then((saved) => {
-                showToast(
-                  saved ? t('bookmarks.saved', { name }) : t('bookmarks.needFix'),
-                  saved ? 'success' : 'error',
-                );
-              });
-            }}
-            onRemove={(id) => void bookmarks.remove(id)}
-            onFocus={(bookmark) =>
-              setFocus({ lat: bookmark.lat, lon: bookmark.lon, label: bookmark.name })
-            }
-          />
-          <VehicleForm
-            online={online}
-            onSaved={(profile, label) =>
-              setGarage((current) => upsertVehicle(current, profile, label))
-            }
-          />
-          <OfflinePanel
-            online={online}
-            bbox={bbox}
-            showOfflineMap={featureFlags.flags.offline_map_download !== false}
-            pendingCount={pendingCount}
-            failedCount={failedCount}
-            syncing={syncing}
-            lastSyncedAt={lastSyncedAt}
-            hazardsSource={hazardsSource}
-            hazardsUpdatedAt={hazardsUpdatedAt}
-            onSyncNow={syncNow}
-            onClearCachedData={handleClearCachedData}
+            onRouteChange={handleRouteChange}
           />
           <OfflineLibraryPanel
             onNotify={showToast}
@@ -532,6 +502,42 @@ export default function App() {
           <Toast message={toast.message} tone={toast.tone} onDismiss={dismissToast} />
         )}
       </main>
+      {settingsOpen && (
+        <div className="fixed inset-0 z-[1200] flex items-start justify-center overflow-y-auto bg-slate-950/50 p-4 backdrop-blur-sm">
+          <div className="mt-10 w-full max-w-xl space-y-4 rounded-2xl bg-slate-100 p-4 shadow-2xl dark:bg-slate-950">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold">Settings</h2>
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(false)}
+                className="rounded-full border border-slate-300 px-3 py-1 text-xs dark:border-slate-700"
+              >
+                {t('common.cancel')}
+              </button>
+            </div>
+            <VehicleForm
+              online={online}
+              onSaved={(profile, label) =>
+                setGarage((current) => upsertVehicle(current, profile, label))
+              }
+            />
+            <OfflinePanel
+              online={online}
+              bbox={bbox}
+              showOfflineMap={featureFlags.flags.offline_map_download !== false}
+              pendingCount={pendingCount}
+              failedCount={failedCount}
+              syncing={syncing}
+              lastSyncedAt={lastSyncedAt}
+              hazardsSource={hazardsSource}
+              hazardsUpdatedAt={hazardsUpdatedAt}
+              onSyncNow={syncNow}
+              onClearCachedData={handleClearCachedData}
+            />
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }

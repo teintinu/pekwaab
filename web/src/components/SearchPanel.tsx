@@ -11,8 +11,8 @@ import {
   Zap,
 } from 'lucide-react';
 import { useEffect, useState, type ComponentType } from 'react';
-import { errorMessage, listPlaces, type Place, type PlaceKind } from '../api';
-import type { Bbox } from '../geo';
+import { errorMessage, listPlaces, type Bookmark, type Place, type PlaceKind } from '../api';
+import type { Bbox, LatLon } from '../geo';
 import { formatBbox } from '../geo';
 import { useI18n } from '../i18n/useI18n';
 import { Button, Panel } from './ui';
@@ -30,11 +30,13 @@ const KIND_ICON: Record<PlaceKind, ComponentType<{ className?: string }>> = {
 
 interface SearchPanelProps {
   bbox: Bbox | null;
+  bookmarks?: readonly Bookmark[];
+  origin?: LatLon | null;
   onSelect: (place: Place) => void;
 }
 
 /** Debounced place search over the backend; selecting a result centres the map. */
-export function SearchPanel({ bbox, onSelect }: SearchPanelProps) {
+export function SearchPanel({ bbox, bookmarks = [], origin = null, onSelect }: SearchPanelProps) {
   const { t } = useI18n();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Place[]>([]);
@@ -72,6 +74,18 @@ export function SearchPanel({ bbox, onSelect }: SearchPanelProps) {
     };
   }, [query, bbox, t]);
 
+  const centre = origin ?? (bbox === null ? null : { lat: (bbox.minLat + bbox.maxLat) / 2, lon: (bbox.minLon + bbox.maxLon) / 2 });
+  const distanceKm = (lat: number, lon: number) => {
+    if (centre === null) return null;
+    const dLat = (lat - centre.lat) * 111.32;
+    const dLon = (lon - centre.lon) * 111.32 * Math.cos((centre.lat * Math.PI) / 180);
+    return Math.round(Math.hypot(dLat, dLon) * 10) / 10;
+  };
+  const savedMatches = query.trim().length < 1 ? [] : bookmarks
+    .filter((bookmark) => bookmark.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
+    .map((bookmark) => ({ bookmark, km: distanceKm(bookmark.lat, bookmark.lon) }))
+    .sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity));
+
   return (
     <Panel title={t('search.panel')} icon={Search}>
       <label className="block">
@@ -97,6 +111,32 @@ export function SearchPanel({ bbox, onSelect }: SearchPanelProps) {
         </p>
       ) : null}
 
+      {savedMatches.length > 0 ? (
+        <ul className="mt-2 space-y-1 border-b border-slate-200 pb-2 dark:border-slate-700">
+          {savedMatches.map(({ bookmark, km }) => (
+            <li key={`saved-${bookmark.id}`}>
+              <button
+                type="button"
+                onClick={() =>
+                  onSelect({
+                    id: `saved-${bookmark.id}`,
+                    name: bookmark.name,
+                    kind: 'other',
+                    lat: bookmark.lat,
+                    lon: bookmark.lon,
+                    address: null,
+                  })
+                }
+                className="flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <MapPin className="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-800 dark:text-slate-100">{bookmark.name}</span>
+                {km !== null && <span className="text-[11px] text-slate-500 dark:text-slate-400">{km} km</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {results.length > 0 ? (
         <ul className="mt-2 space-y-1">
           {results.map((place) => {

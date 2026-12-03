@@ -17,6 +17,7 @@ import {
   getVehicle,
   planCharging,
   planRoute,
+  type Bookmark,
   type ChargingPlan,
   type Route,
   type TripEstimate,
@@ -246,6 +247,7 @@ interface RoutePlannerPanelProps {
   online: boolean;
   tracking: boolean;
   latest: TrackPoint | null;
+  bookmarks?: readonly Bookmark[];
   cacheEpoch: number;
   onRouteChange: (route: Route | null) => void;
 }
@@ -254,12 +256,16 @@ export function RoutePlannerPanel({
   online,
   tracking,
   latest,
+  bookmarks = [],
   cacheEpoch,
   onRouteChange,
 }: RoutePlannerPanelProps) {
   const { t, format } = useI18n();
   const [origin, setOrigin] = useState<PointInput>({ lat: '', lon: '' });
   const [destination, setDestination] = useState<PointInput>({ lat: '', lon: '' });
+  const [placeQuery, setPlaceQuery] = useState('');
+  const [geoResults, setGeoResults] = useState<Array<{ display_name: string; lat: string; lon: string }>>([]);
+  const [geoBusy, setGeoBusy] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [status, setStatus] = useState<'idle' | 'loading'>('idle');
   const [routeError, setRouteError] = useState<string | null>(null);
@@ -390,6 +396,42 @@ export function RoutePlannerPanel({
         timestamp_ms: Date.now() + 1_000,
       },
     };
+  };
+
+  useEffect(() => {
+    const query = placeQuery.trim();
+    if (query.length < 3) {
+      setGeoResults([]);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      setGeoBusy(true);
+      fetch(
+        `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=${encodeURIComponent(navigator.language)}&q=${encodeURIComponent(query)}`,
+        { signal: controller.signal, headers: { Accept: 'application/json' } },
+      )
+        .then((response) => (response.ok ? response.json() : []))
+        .then((items: Array<{ display_name: string; lat: string; lon: string }>) => {
+          if (!controller.signal.aborted) setGeoResults(items);
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          if (!controller.signal.aborted) setGeoBusy(false);
+        });
+    }, 450);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [placeQuery]);
+
+  const choosePlace = (lat: number, lon: number, label: string) => {
+    setDestination({ lat: String(lat), lon: String(lon) });
+    setPlaceQuery(label);
+    setGeoResults([]);
+    clearFieldError('destinationLat');
+    clearFieldError('destinationLon');
   };
 
   const handlePlan = async (event: FormEvent<HTMLFormElement>) => {
@@ -634,7 +676,39 @@ export function RoutePlannerPanel({
           >
             {t('route.destination')}
           </p>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="relative">
+            <label htmlFor="route-destination-search" className="sr-only">{t('search.label')}</label>
+            <input
+              id="route-destination-search"
+              type="search"
+              value={placeQuery}
+              onChange={(event) => setPlaceQuery(event.target.value)}
+              placeholder={t('search.placeholder')}
+              className={FIELD_CLASS}
+            />
+            {(geoBusy || geoResults.length > 0 || (placeQuery.trim().length > 0 && bookmarks.some((bookmark) => bookmark.name.toLowerCase().includes(placeQuery.trim().toLowerCase())))) && (
+              <div className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+                {bookmarks
+                  .filter((bookmark) => placeQuery.trim().length > 0 && bookmark.name.toLowerCase().includes(placeQuery.trim().toLowerCase()))
+                  .slice(0, 3)
+                  .map((bookmark) => (
+                    <button key={`saved-${bookmark.id}`} type="button" onClick={() => choosePlace(bookmark.lat, bookmark.lon, bookmark.name)} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs hover:bg-slate-100 dark:hover:bg-slate-800">
+                      <span className="truncate">{bookmark.name}</span>
+                      <span className="ml-auto text-[10px] text-slate-400">saved</span>
+                    </button>
+                  ))}
+                {geoResults.map((item) => (
+                  <button key={`${item.lat},${item.lon}`} type="button" onClick={() => choosePlace(Number(item.lat), Number(item.lon), item.display_name)} className="block w-full truncate rounded-lg px-2 py-1.5 text-left text-xs hover:bg-slate-100 dark:hover:bg-slate-800">
+                    {item.display_name}
+                  </button>
+                ))}
+                {geoBusy && <p className="px-2 py-1 text-[10px] text-slate-400">…</p>}
+              </div>
+            )}
+          </div>
+          <details className="text-[11px] text-slate-500 dark:text-slate-400">
+            <summary className="cursor-pointer select-none">Latitude / Longitude</summary>
+          <div className="mt-2 grid grid-cols-2 gap-2">
             <CoordinateInput
               id="route-destination-lat"
               label={t('route.latitude')}
@@ -662,6 +736,7 @@ export function RoutePlannerPanel({
               }}
             />
           </div>
+          </details>
         </div>
 
         {!online && (
@@ -910,9 +985,6 @@ export function RoutePlannerPanel({
         </div>
       )}
 
-      <p className="mt-3 text-[10px] leading-snug text-slate-400 dark:text-slate-500">
-        {t('route.footer')}
-      </p>
     </Panel>
   );
 }

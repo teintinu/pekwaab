@@ -78,6 +78,8 @@ try {
     await page.waitForSelector('#route-origin-lat', { timeout: 60_000 });
     await page.fill('#route-origin-lat', String(route.from.lat));
     await page.fill('#route-origin-lon', String(route.from.lon));
+    const details = page.locator('details summary').first();
+    if (await details.count()) await details.click();
     await page.fill('#route-destination-lat', String(route.to.lat));
     await page.fill('#route-destination-lon', String(route.to.lon));
     const started = Date.now();
