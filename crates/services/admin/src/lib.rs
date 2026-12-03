@@ -341,8 +341,11 @@ fn directory_bytes(path: &Path) -> u64 {
     if collect_files(path, &mut files).is_err() {
         return 0;
     }
+    // SQLite keeps a main file plus WAL/SHM sidecars. Shared memory is not data and the WAL is a
+    // journal, so the panel reports the main database pages only.
     files
         .iter()
+        .filter(|path| path.to_string_lossy().ends_with(".sqlite"))
         .filter_map(|path| std::fs::metadata(path).ok())
         .map(|meta| meta.len())
         .sum()
