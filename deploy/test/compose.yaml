@@ -60,6 +60,7 @@ services:
     depends_on:
       postgis: { condition: service_healthy }
       minio-init: { condition: service_completed_successfully }
+    ports: ["18091:8091"]
 
   routing:
     <<: *app

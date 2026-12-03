@@ -16,6 +16,7 @@ use serde::Deserialize;
 #[derive(Clone)]
 struct Status {
     imported: Arc<AtomicU64>,
+    last_success_ms: Arc<AtomicU64>,
     last_error: Arc<std::sync::Mutex<Option<String>>>,
 }
 
@@ -98,6 +99,7 @@ pub async fn run(
 ) -> anyhow::Result<()> {
     let status = Status {
         imported: Arc::new(AtomicU64::new(0)),
+        last_success_ms: Arc::new(AtomicU64::new(0)),
         last_error: Arc::new(std::sync::Mutex::new(None)),
     };
     let status_for_health = status.clone();
@@ -106,11 +108,12 @@ pub async fn run(
             "/health",
             get(move |AxumState(state): AxumState<Status>| async move {
                 Json(serde_json::json!({
-                  "status": "ok",
-                  "service": "importer",
-                  "imported": state.imported.load(Ordering::Relaxed),
-                  "last_error": state.last_error.lock().ok().and_then(|value| value.clone()),
-                }))
+                        "status": "ok",
+                        "service": "importer",
+                        "imported": state.imported.load(Ordering::Relaxed),
+                "last_success_ms": state.last_success_ms.load(Ordering::Relaxed),
+                        "last_error": state.last_error.lock().ok().and_then(|value| value.clone()),
+                      }))
             }),
         )
         .route(
@@ -290,6 +293,7 @@ async fn import(
     })
     .await??;
     status.imported.store(count, Ordering::Relaxed);
+    status.last_success_ms.store(now_ms(), Ordering::Relaxed);
     *status
         .last_error
         .lock()
