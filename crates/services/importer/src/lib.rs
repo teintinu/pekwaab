@@ -235,6 +235,17 @@ async fn import(
                     Err(error) => eprintln!("importer: {url} request failed: {error}"),
                 }
             }
+            let mirror = std::env::var("IMPORT_MIRROR_URL").unwrap_or_else(|_| {
+                "https://raw.githubusercontent.com/teintinu/pekwaab/main/deploy/test/init/overpass.json".into()
+            });
+            if let Ok(response) = client.get(&mirror).send() {
+                if let Ok(body) = response.text() {
+                    if body.trim_start().starts_with('{') {
+                        eprintln!("importer: using mirror {mirror}");
+                        return Ok(body);
+                    }
+                }
+            }
             anyhow::bail!("all Overpass endpoints failed; last body: {last:.200}")
         })
         .await??
