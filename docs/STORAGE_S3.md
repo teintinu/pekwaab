@@ -78,3 +78,18 @@ The admin deployment reads these keys optionally. Recreate the admin pod after c
 Create `pekwaab-backups`, `pekwaab-imports`, `pekwaab-releases` as private buckets, and
 `pekwaab-maps` if you will front it with a CDN. Keep all four private at the bucket level; public
 map delivery should be through the CDN/origin-pull, not a public MEGA bucket.
+
+
+## Syncing build assets
+
+`deploy/sync-s3.sh` mirrors the PWA, an APK or a PMTiles directory:
+
+```sh
+S3_ENDPOINT=https://s3.eu-central-1.s4.mega.io S3_REGION=eu-central-1 \
+S3_ACCESS_KEY=... S3_SECRET_KEY=... ./deploy/sync-s3.sh web
+S3_ENDPOINT=... ./deploy/sync-s3.sh apk android/app-release.apk
+S3_ENDPOINT=... ./deploy/sync-s3.sh maps ./pmtiles
+```
+
+It uses `mc` when available, otherwise the AWS CLI. Buckets stay private; public map delivery still needs
+a CDN with CORS/Range because MEGA S4 has no bucket CORS.
