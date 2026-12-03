@@ -31,7 +31,7 @@ import { DrivingHUD } from './components/DrivingHUD';
 import { TollsPanel } from './components/TollsPanel';
 import { VehicleGlyph } from './components/VehicleGlyph';
 import { activeVehicle, loadGarage, saveGarage, selectVehicle, upsertVehicle, type Garage } from './garage';
-import { CURRENCIES, loadMoney, saveMoney, type MoneySettings } from './money';
+import { CURRENCIES, fetchBrlRate, loadMoney, saveMoney, RATE_MAX_AGE_MS, type MoneySettings } from './money';
 import { loadUnits, saveUnits, type UnitSettings } from './units';
 import {
   pathDistanceMeters,
@@ -148,6 +148,7 @@ export default function App() {
   const [money, setMoney] = useState<MoneySettings>(loadMoney);
   const [units, setUnits] = useState<UnitSettings>(loadUnits);
   const [offlineWidthKm, setOfflineWidthKm] = useState(() => Number(localStorage.getItem('pekwaab.offlineWidthKm') ?? 0));
+  const [rateStatus, setRateStatus] = useState<'idle' | 'loading' | 'error'>('idle');
   const [settingsTab, setSettingsTab] = useState<'general' | 'vehicles' | 'offline' | 'advanced'>('general');
   const [editingVehicleId, setEditingVehicleId] = useState<string | null>(null);
   const [addingVehicle, setAddingVehicle] = useState(false);
@@ -355,6 +356,22 @@ export default function App() {
       : hazardsSource === 'cached'
         ? t('hazards.cachedAt', { time: format.clockTime(hazardsUpdatedAt) })
         : t('hazards.updatedAt', { time: format.clockTime(hazardsUpdatedAt) });
+
+  useEffect(() => {
+    if (money.currency === 'BRL') return;
+    const stale = money.updatedAt === undefined || Date.now() - money.updatedAt > RATE_MAX_AGE_MS;
+    if (!stale) return;
+    let cancelled = false;
+    setRateStatus('loading');
+    void fetchBrlRate(money.currency).then((rate) => {
+      if (cancelled || rate === null) { if (!cancelled) setRateStatus('error'); return; }
+      const next = { ...money, brlRate: rate, updatedAt: Date.now() };
+      setMoney(next);
+      saveMoney(next);
+      setRateStatus('idle');
+    });
+    return () => { cancelled = true; };
+  }, [money.currency]);
 
   const activeGarageVehicle = activeVehicle(garage);
   if (activeGarageVehicle === null && !languageChosen) {
@@ -629,6 +646,24 @@ export default function App() {
                       <label>Taxa (1 BRL =)<input type="number" min="0.0001" step="0.0001" value={money.brlRate} onChange={(event) => { const rate = Number(event.target.value); if (!Number.isFinite(rate) || rate <= 0) return; const next = { ...money, brlRate: rate }; setMoney(next); saveMoney(next); }} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 dark:border-slate-700 dark:bg-slate-950" /></label>
                     </div>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">Indicador: 1 BRL = {money.brlRate} {money.currency}.</p>
+                    <button
+                      type="button"
+                      disabled={rateStatus === 'loading'}
+                      onClick={() => {
+                        setRateStatus('loading');
+                        void fetchBrlRate(money.currency).then((rate) => {
+                          if (rate === null) { setRateStatus('error'); return; }
+                          const next = { ...money, brlRate: rate, updatedAt: Date.now() };
+                          setMoney(next); saveMoney(next); setRateStatus('idle');
+                        });
+                      }}
+                      className="rounded-full border border-slate-300 px-2 py-1 text-[11px] disabled:opacity-50 dark:border-slate-700"
+                    >
+                      {rateStatus === 'loading' ? 'Atualizando…' : 'Atualizar taxa agora'}
+                    </button>
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                      {rateStatus === 'error' ? 'Não foi possível atualizar; usando a taxa manual.' : money.updatedAt ? `Taxa atualizada em ${new Date(money.updatedAt).toLocaleString()}.` : 'Taxa manual.'}
+                    </p>
                   </div>
                   <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 text-xs dark:border-slate-700 dark:bg-slate-900">
                     <p className="font-semibold">Mapa offline da rota</p>
