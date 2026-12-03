@@ -286,8 +286,8 @@ const pt = {
     'Introduza uma origem ou use o último sinal GPS de {time}.',
   'route.offline':
     'Sem ligação — volte a ligar-se para planejar um novo percurso. O último plano em cache continua visível abaixo.',
-  'route.plan': 'Planejar percurso',
-  'route.planning': 'Planejando percurso…',
+  'route.plan': 'Planejar viagem',
+  'route.planning': 'Planejando viagem…',
   'route.planningDetail':
     'Planejando o percurso e a estimar energia e paragens de carregamento…',
   'route.showingCachedSuffix': 'A mostrar o percurso em cache guardado em {time}.',
