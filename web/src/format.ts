@@ -1,5 +1,6 @@
 import type { SimpleKey } from './i18n/en';
 import type { Language } from './i18n/languages';
+import type { UnitSettings } from './units';
 
 const EM_DASH = '—';
 
@@ -38,7 +39,12 @@ function isUsable(value: number): boolean {
  * km/h, L, min, MB, GB, %) are formatted with the selected locale; Wh-family units are symbols
  * from the translation catalog.
  */
-export function createFormatters(language: Language, t: TranslateUnit): Formatters {
+export function createFormatters(
+  language: Language,
+  t: TranslateUnit,
+  units: UnitSettings = { distance: 'auto', consumption: 'l_per_100km' },
+): Formatters {
+  const imperial = units.distance === 'mi';
   const integer = new Intl.NumberFormat(language, { maximumFractionDigits: 0 });
   const coordinate = new Intl.NumberFormat(language, {
     minimumFractionDigits: 5,
@@ -58,9 +64,22 @@ export function createFormatters(language: Language, t: TranslateUnit): Formatte
     minimumFractionDigits: 1,
     maximumFractionDigits: 2,
   });
+  const mile = new Intl.NumberFormat(language, {
+    style: 'unit',
+    unit: 'mile',
+    unitDisplay: 'short',
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 2,
+  });
+  const foot = new Intl.NumberFormat(language, {
+    style: 'unit',
+    unit: 'foot',
+    unitDisplay: 'short',
+    maximumFractionDigits: 0,
+  });
   const speed = new Intl.NumberFormat(language, {
     style: 'unit',
-    unit: 'kilometer-per-hour',
+    unit: imperial ? 'mile-per-hour' : 'kilometer-per-hour',
     unitDisplay: 'short',
     maximumFractionDigits: 0,
   });
@@ -127,6 +146,10 @@ export function createFormatters(language: Language, t: TranslateUnit): Formatte
     distance(meters) {
       if (!isUsable(meters)) {
         return EM_DASH;
+      }
+      if (imperial) {
+        const feet = meters * 3.28084;
+        return feet < 1000 ? foot.format(feet) : mile.format(meters / 1609.344);
       }
       return meters < 1_000 ? meter.format(Math.round(meters)) : kilometer.format(meters / 1_000);
     },

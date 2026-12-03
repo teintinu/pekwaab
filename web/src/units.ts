@@ -27,6 +27,7 @@ export function loadUnits(): UnitSettings {
 
 export function saveUnits(settings: UnitSettings): void {
   localStorage.setItem(KEY, JSON.stringify(settings));
+  window.dispatchEvent(new Event('pekwaab-units'));
 }
 
 /** Formats a canonical per-100-km consumption in the driver's preferred unit. */

@@ -1,5 +1,6 @@
-import { useCallback, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { createFormatters } from '../format';
+import { loadUnits, type UnitSettings } from '../units';
 import { DICTIONARIES } from './catalog';
 import type { PluralBase, SimpleKey, TranslationParams } from './en';
 import { I18nContext } from './context';
@@ -66,7 +67,13 @@ export function I18nProvider({ children }: I18nProviderProps) {
     [messages, numberFormat, pluralRules],
   );
 
-  const format = useMemo(() => createFormatters(language, t), [language, t]);
+  const [units, setUnits] = useState<UnitSettings>(loadUnits);
+  useEffect(() => {
+    const update = () => setUnits(loadUnits());
+    window.addEventListener('pekwaab-units', update);
+    return () => window.removeEventListener('pekwaab-units', update);
+  }, []);
+  const format = useMemo(() => createFormatters(language, t, units), [language, t, units]);
 
   const setLanguage = useCallback((next: Language) => {
     storeLanguage(next);
