@@ -10,6 +10,9 @@ Last verified: 2026-12-03.
 - Charging: PostGIS stations, CCS2/Type2, connector and max-power filtering for MG4.
 - Fuel: PostGIS fuel stations, 2 stops for the Kwid on the acceptance route.
 
+Toll plazas are imported from the mirror; the alpha API returns 1 plaza and accepts a price update
+(total_cents 500 after setting car price).
+
 Evidence from the public API:
 
 ```json
