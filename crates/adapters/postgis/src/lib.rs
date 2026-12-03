@@ -3,6 +3,7 @@
 //! The import job writes an `amenities` table (osm_id, name, category, geom in EPSG:4326). This
 //! adapter reads it by bounding box; the domain still filters by corridor and distance.
 
+use std::mem::ManuallyDrop;
 use std::sync::Mutex;
 
 use pekwaab_domain::entities::{
@@ -156,7 +157,9 @@ impl TollProvider for PostgisTolls {
 }
 
 pub struct PostgisTrafficSignals {
-    client: Mutex<Client>,
+    // The blocking postgres client cannot close inside the async runtime; keep the connection
+    // until process exit instead of panicking in Drop.
+    client: Mutex<ManuallyDrop<Client>>,
 }
 
 impl PostgisTrafficSignals {
