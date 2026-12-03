@@ -31,6 +31,7 @@ import { DrivingHUD } from './components/DrivingHUD';
 import { TollsPanel } from './components/TollsPanel';
 import { RoutePackPanel } from './components/RoutePackPanel';
 import { activeVehicle, loadGarage, upsertVehicle, type Garage } from './garage';
+import { CURRENCIES, loadMoney, saveMoney, type MoneySettings } from './money';
 import {
   pathDistanceMeters,
   pointsBbox,
@@ -143,6 +144,7 @@ export default function App() {
   const [garage, setGarage] = useState<Garage>(() => loadGarage());
   const [vehicleSetup, setVehicleSetup] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [money, setMoney] = useState<MoneySettings>(loadMoney);
   const [showInternal, setShowInternal] = useState(
     () => localStorage.getItem('pekwaab.internal.v1') === 'true',
   );
@@ -593,6 +595,43 @@ export default function App() {
               >
                 {t('common.cancel')}
               </button>
+            </div>
+            <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 text-xs dark:border-slate-700 dark:bg-slate-900">
+              <p className="font-semibold text-slate-700 dark:text-slate-200">Moeda de referência</p>
+              <div className="grid grid-cols-2 gap-2">
+                <label>
+                  Moeda
+                  <select
+                    value={money.currency}
+                    onChange={(event) => {
+                      const next = { ...money, currency: event.target.value };
+                      setMoney(next);
+                      saveMoney(next);
+                    }}
+                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 dark:border-slate-700 dark:bg-slate-950"
+                  >
+                    {CURRENCIES.map((currency) => <option key={currency} value={currency}>{currency}</option>)}
+                  </select>
+                </label>
+                <label>
+                  Taxa (1 BRL =)
+                  <input
+                    type="number"
+                    min="0.0001"
+                    step="0.0001"
+                    value={money.brlRate}
+                    onChange={(event) => {
+                      const rate = Number(event.target.value);
+                      if (!Number.isFinite(rate) || rate <= 0) return;
+                      const next = { ...money, brlRate: rate };
+                      setMoney(next);
+                      saveMoney(next);
+                    }}
+                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 dark:border-slate-700 dark:bg-slate-950"
+                  />
+                </label>
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">Indicador: 1 BRL = {money.brlRate} {money.currency}. Conversão manual; atualização automática está no TODO.</p>
             </div>
             {isAlpha && (
               <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">

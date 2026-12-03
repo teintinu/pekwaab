@@ -12,6 +12,12 @@ also missing, cost is unknown rather than zero. Vehicle consumption is stored pe
 Until 1.0.0, schema changes are applied directly and the alpha databases are recreated; do not add
 migrations.
 
+## Money and reference currency
+
+The driver chooses a reference currency and a manual rate in Settings. Every approximate trip cost is
+displayed in that currency, even when station/region prices are stored in BRL. Missing conversion or
+prices keep the cost unknown; never show a converted zero. Automatic rate refresh is a tracked TODO.
+
 ## No migrations before 1.0.0
 
 Until the owner validates version 1.0.0, the alpha databases are disposable. Do **not** write schema

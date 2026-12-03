@@ -52,6 +52,17 @@ Status legend: **done** · **partial** · **planned** · **blocked**.
 The estimate must keep distance/time independent from price: missing prices produce an unknown-cost
 state, never a fabricated zero. Currency follows the station/region; mixed currencies are not summed.
 
+## Reference currency (R36–R38)
+
+| ID | Requirement | Status | Evidence |
+| --- | --- | --- | --- |
+| R36 | Settings must let the driver choose a reference currency and a simple manual conversion rate (1 BRL = X reference units) | web done; apps pending | `web/src/money.ts`, settings modal |
+| R37 | The approximate trip cost must always be shown in the reference currency | in progress | `docs/API_FORECAST.md` |
+| R38 | Automatically refresh the conversion rate from a trusted provider | TODO | `docs/TODO.md` |
+
+Prices are collected in their local currency (BRL for the current data); the forecast converts the
+final known cost to the reference currency. Unknown prices/currencies stay unknown.
+
 ## Peer-to-peer swarm (R19)
 
 - Domain: geohash cells (`encode`, `bounds`, precision 4–7) and `AdaptiveSwarmRegion`: target 8 peers

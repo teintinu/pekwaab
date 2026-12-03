@@ -51,3 +51,10 @@ Route options are UI-only on web; the routing adapter still needs to honour the 
 - Show the forecast (km, time, kWh/liters, cost) in the PWA, Android and iPhone before starting.
 - No migrations before 1.0.0: update `CREATE TABLE IF NOT EXISTS`, recreate alpha DBs and importer data.
 
+
+
+## Reference currency rate
+
+Update the manual `1 BRL = X` rate automatically from a trusted exchange-rate provider, cache it with a
+timestamp, show staleness, and keep the manual override for offline use. The trip cost must always be
+rendered in the driver's reference currency on PWA, Android and iPhone.

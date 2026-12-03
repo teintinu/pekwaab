@@ -13,8 +13,8 @@ use axum::{
     Json, Router,
 };
 use pekwaab_domain::entities::{search_vehicle_models, GeoPoint, Obd2Telemetry, VehicleProfile};
-use pekwaab_domain::ports::VehicleRepository;
-use pekwaab_domain::use_cases::{ApplyTelemetry, EstimateEnergy};
+use pekwaab_domain::ports::{EnergyPriceProvider, NoEnergyPrices, VehicleRepository};
+use pekwaab_domain::use_cases::{ApplyTelemetry, EstimateEnergy, ForecastTrip};
 use pekwaab_http::{error_response, health, to_response};
 use serde::Deserialize;
 
@@ -24,11 +24,20 @@ mod catalog;
 #[derive(Clone)]
 pub struct State {
     pub vehicles: Arc<dyn VehicleRepository>,
+    pub prices: Arc<dyn EnergyPriceProvider>,
 }
 
 impl State {
     pub fn new(vehicles: Arc<dyn VehicleRepository>) -> Self {
-        Self { vehicles }
+        Self {
+            vehicles,
+            prices: Arc::new(NoEnergyPrices),
+        }
+    }
+
+    pub fn with_prices(mut self, prices: Arc<dyn EnergyPriceProvider>) -> Self {
+        self.prices = prices;
+        self
     }
 }
 
@@ -39,6 +48,7 @@ pub fn router(state: State) -> Router {
         .route("/v1/vehicle", get(get_vehicle).put(put_vehicle))
         .route("/v1/vehicle-models", get(vehicle_models))
         .route("/v1/trips/estimate", post(estimate))
+        .route("/v1/trips/forecast", post(forecast))
         .route("/v1/obd2/telemetry", post(apply_telemetry))
         .with_state(state)
 }
@@ -102,6 +112,38 @@ async fn apply_telemetry(
     }
     match state.vehicles.save(&profile) {
         Ok(()) => Json(profile).into_response(),
+        Err(error) => to_response(error),
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct ForecastRequest {
+    distance_m: f64,
+    duration_s: f64,
+    #[serde(default = "br_region")]
+    region: String,
+}
+
+fn br_region() -> String {
+    "BR".into()
+}
+
+async fn forecast(
+    AxumState(state): AxumState<State>,
+    Json(request): Json<ForecastRequest>,
+) -> Response {
+    let Some(vehicle) = state.vehicles.get() else {
+        return error_response(StatusCode::NOT_FOUND, "vehicle not configured");
+    };
+    let provider = state.prices.clone();
+    let region = request.region;
+    let prices = tokio::task::spawn_blocking(move || provider.prices(&region))
+        .await
+        .ok()
+        .and_then(Result::ok)
+        .unwrap_or_default();
+    match ForecastTrip.execute(&vehicle, request.distance_m, request.duration_s, &prices) {
+        Ok(forecast) => Json(forecast).into_response(),
         Err(error) => to_response(error),
     }
 }

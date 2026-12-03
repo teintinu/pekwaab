@@ -324,7 +324,7 @@ fn trips_state() -> Result<pekwaab_trips::State, Box<dyn std::error::Error>> {
         ),
         None => Arc::new(InMemoryVehicleRepository::new()),
     };
-    Ok(pekwaab_trips::State::new(vehicles))
+    Ok(pekwaab_trips::State::new(vehicles).with_prices(energy_prices_provider()))
 }
 
 /// Hazards state: SQLite when `SQLITE_DIR`/`HAZARDS_SQLITE_PATH` is set, in memory otherwise.
@@ -466,6 +466,24 @@ fn signals_provider() -> Arc<dyn pekwaab_domain::ports::TrafficSignalProvider> {
         }
     }
     Arc::new(pekwaab_domain::ports::NoTrafficSignals)
+}
+
+fn energy_prices_provider() -> Arc<dyn pekwaab_domain::ports::EnergyPriceProvider> {
+    if let Ok(url) = std::env::var("POSTGIS_URL") {
+        if !url.trim().is_empty() {
+            match tokio::task::block_in_place(|| {
+                let provider = pekwaab_postgis::PostgisEnergyPrices::new(&url)?;
+                provider.ensure_schema()?;
+                Ok::<_, pekwaab_domain::DomainError>(provider)
+            }) {
+                Ok(provider) => return Arc::new(provider),
+                Err(error) => {
+                    eprintln!("POSTGIS_URL is set but energy prices unavailable ({error})")
+                }
+            }
+        }
+    }
+    Arc::new(pekwaab_domain::ports::NoEnergyPrices)
 }
 
 fn fuel_provider() -> Arc<dyn pekwaab_domain::ports::FuelStationProvider> {

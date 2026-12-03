@@ -528,3 +528,79 @@ mod tests {
         assert_eq!(category_of("bank"), None);
     }
 }
+
+pub struct PostgisEnergyPrices {
+    client: Mutex<ManuallyDrop<Client>>,
+}
+
+impl PostgisEnergyPrices {
+    pub fn new(database_url: &str) -> Result<Self, DomainError> {
+        let client = Client::connect(database_url, NoTls)
+            .map_err(|error| DomainError::Upstream(error.to_string()))?;
+        Ok(Self {
+            client: Mutex::new(ManuallyDrop::new(client)),
+        })
+    }
+
+    pub fn ensure_schema(&self) -> Result<(), DomainError> {
+        let mut client = self
+            .client
+            .lock()
+            .map_err(|_| DomainError::Upstream("postgis connection lock poisoned".into()))?;
+        client.batch_execute(
+            "CREATE TABLE IF NOT EXISTS region_energy_prices (
+               region_code text NOT NULL,
+               source text NOT NULL,
+               price_per_unit double precision NOT NULL,
+               currency text NOT NULL,
+               updated_ms bigint NOT NULL,
+               PRIMARY KEY (region_code, source, currency)
+             );
+             INSERT INTO region_energy_prices (region_code, source, price_per_unit, currency, updated_ms)
+             VALUES
+               ('BR','electric',0.75,'BRL',0),
+               ('BR','gasoline',5.89,'BRL',0),
+               ('BR','ethanol',4.09,'BRL',0),
+               ('BR','diesel',6.19,'BRL',0),
+               ('BR','cng',4.50,'BRL',0)
+             ON CONFLICT DO NOTHING;",
+        ).map_err(|error| DomainError::Upstream(format!("energy price schema failed: {error}")))?;
+        Ok(())
+    }
+}
+
+impl pekwaab_domain::ports::EnergyPriceProvider for PostgisEnergyPrices {
+    fn prices(
+        &self,
+        region: &str,
+    ) -> Result<Vec<pekwaab_domain::use_cases::EnergyPrice>, DomainError> {
+        use pekwaab_domain::entities::EnergySource;
+        let mut client = self
+            .client
+            .lock()
+            .map_err(|_| DomainError::Upstream("postgis connection lock poisoned".into()))?;
+        let rows = client.query(
+            "SELECT source, price_per_unit, currency FROM region_energy_prices WHERE region_code = $1",
+            &[&region],
+        ).map_err(|error| DomainError::Upstream(format!("energy price query failed: {error}")))?;
+        Ok(rows
+            .into_iter()
+            .filter_map(|row| {
+                let source = match row.get::<_, String>(0).as_str() {
+                    "electric" => EnergySource::Electric,
+                    "gasoline" => EnergySource::Gasoline,
+                    "ethanol" => EnergySource::Ethanol,
+                    "diesel" => EnergySource::Diesel,
+                    "cng" => EnergySource::Cng,
+                    _ => return None,
+                };
+                Some(pekwaab_domain::use_cases::EnergyPrice {
+                    source,
+                    price_per_unit: row.get(1),
+                    currency: row.get(2),
+                    origin: "region".into(),
+                })
+            })
+            .collect())
+    }
+}

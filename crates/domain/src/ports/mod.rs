@@ -5,6 +5,7 @@
 mod amenity;
 mod charging;
 mod clock;
+mod energy_price;
 mod feature_flag;
 mod fuel;
 mod hazard;
@@ -20,6 +21,7 @@ mod vehicle;
 pub use amenity::*;
 pub use charging::*;
 pub use clock::*;
+pub use energy_price::*;
 pub use feature_flag::*;
 pub use fuel::*;
 pub use hazard::*;
