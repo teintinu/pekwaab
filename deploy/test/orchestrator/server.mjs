@@ -72,6 +72,8 @@ async function runCar(scenario, car) {
   let sumDeviation = 0;
   let samples = 0;
   let offRoute = 0;
+  let speedSum = 0;
+  let speedSamples = 0;
   const stepSeconds = scenario.id === 'S1' ? 10 : 600;
   const maxSteps = Math.ceil((scenario.hours * 3600) / stepSeconds);
   for (let step = 0; step < maxSteps; step += 1) {
@@ -86,6 +88,8 @@ async function runCar(scenario, car) {
       sumDeviation += deviation;
       samples += 1;
       if (deviation > 50) offRoute += 1;
+      speedSum += state.speedKmh;
+      speedSamples += 1;
       lines.push(`${step * stepSeconds},${gps.lat.toFixed(6)},${gps.lon.toFixed(6)},${plannedPoint.lat.toFixed(6)},${plannedPoint.lon.toFixed(6)},${state.speedKmh.toFixed(1)},${state.progressM.toFixed(1)},${deviation.toFixed(1)},sample`);
     }
     if (step === 0) lines.push(`0,,,,,,,charging=${JSON.stringify(planned.charging)}`);
@@ -103,6 +107,9 @@ async function runCar(scenario, car) {
     off_route_samples: offRoute,
     charging_stops: planned.charging?.stops?.length ?? null,
     fuel_stops: planned.fuel?.stops?.length ?? null,
+    avg_speed_kmh: speedSamples ? Number((speedSum / speedSamples).toFixed(1)) : null,
+    planned_duration_s: planned.route.duration_s,
+    simulated_duration_s: (state.progressM >= (state.route_distance_m ?? planned.route.distance_m)) ? Math.ceil((state.progressM / 1000) / Math.max(1, speedSum / Math.max(1, speedSamples)) * 3600) : null,
     controls_seen: state.controlsSeen?.length ?? null,
     stopped_seconds: state.stoppedSeconds ?? null,
   };
