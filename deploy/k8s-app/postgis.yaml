@@ -82,6 +82,11 @@ data:
       { column = 'currency', type = 'text' },
       { column = 'geom', type = 'point', projection = 4326, not_null = true },
     })
+    tables.traffic_signals = osm2pgsql.define_node_table('traffic_signals', {
+      { column = 'osm_id', type = 'int8', not_null = true },
+      { column = 'name', type = 'text' },
+      { column = 'geom', type = 'point', projection = 4326, not_null = true },
+    })
     local function category(tags)
       local amenity = tags.amenity
       if amenity == 'fuel' then return 'fuel' end
@@ -95,6 +100,13 @@ data:
     end
 
     function osm2pgsql.process_node(object)
+      if object.tags.highway == 'traffic_signals' then
+        tables.traffic_signals:insert({
+          osm_id = object.id,
+          name = object.tags.name,
+          geom = object:as_point(),
+        })
+      end
       if object.tags.barrier == 'toll_booth' then
         tables.toll_plazas:insert({
           osm_id = object.id,
