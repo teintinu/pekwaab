@@ -285,6 +285,7 @@ async fn import(
        DELETE FROM amenities WHERE category IN ('fuel','charging');",
         )?;
         let mut count = 0;
+        let mut rows: Vec<(i64, Option<String>, String, Option<f32>, String, f64, f64)> = Vec::new();
         let mut transaction = client.transaction()?;
         for element in parsed.elements {
             let Some(amenity) = element.tags.amenity.as_deref() else {
@@ -316,21 +317,40 @@ async fn import(
             if element.tags.socket_chademo.is_some() {
                 connectors.push("chademo");
             }
-            transaction.execute(
-        "INSERT INTO amenities (node_id, osm_id, name, category, power_kw, connectors, geom)
-         VALUES ($1,$2,$3,$4,$5,$6,ST_SetSRID(ST_MakePoint($7,$8),4326))",
-        &[
-          &element.id,
-          &element.id,
-          &element.tags.name,
-          &(if amenity == "charging_station" { "charging" } else { "fuel" }),
-          &power,
-          &connectors.join(","),
-          &lon,
-          &lat,
-        ],
-      )?;
+            rows.push((
+                element.id,
+                element.tags.name,
+                if amenity == "charging_station" { "charging" } else { "fuel" }.to_string(),
+                power,
+                connectors.join(","),
+                lon,
+                lat,
+            ));
             count += 1;
+        }
+        for chunk in rows.chunks(500) {
+            let mut sql = String::from(
+                "INSERT INTO amenities (node_id, osm_id, name, category, power_kw, connectors, geom) VALUES ",
+            );
+            let mut params: Vec<Box<dyn postgres::types::ToSql + Sync>> = Vec::new();
+            for (index, (id, name, category, power, connectors, lon, lat)) in chunk.iter().enumerate() {
+                if index > 0 { sql.push(','); }
+                let base = index * 8 + 1;
+                sql.push_str(&format!(
+                    "(${base},${},${},${},${},${},ST_SetSRID(ST_MakePoint(${},${}),4326))",
+                    base + 1, base + 2, base + 3, base + 4, base + 5, base + 6, base + 7
+                ));
+                params.push(Box::new(*id));
+                params.push(Box::new(name.clone()));
+                params.push(Box::new(category.clone()));
+                params.push(Box::new(*power));
+                params.push(Box::new(connectors.clone()));
+                params.push(Box::new(*lon));
+                params.push(Box::new(*lat));
+            }
+            let refs: Vec<&(dyn postgres::types::ToSql + Sync)> =
+                params.iter().map(|value| value.as_ref()).collect();
+            transaction.execute(sql.as_str(), &refs)?;
         }
         transaction.commit()?;
         eprintln!("importer: postgis committed {count}");
