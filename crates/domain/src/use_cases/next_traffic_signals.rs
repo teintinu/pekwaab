@@ -3,7 +3,7 @@
 use serde::Serialize;
 
 use crate::entities::{
-    haversine_m, GeoPoint, Route, SignalState, TrafficSignal, TrafficSignalStatus,
+    haversine_m, GeoPoint, Route, TrafficSignal, TrafficSignalStatus,
 };
 use crate::DomainError;
 
