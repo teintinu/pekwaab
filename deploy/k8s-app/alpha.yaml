@@ -115,6 +115,9 @@ spec:
             - { name: PEKWAAB_ROLE, value: charging }
             - { name: CHARGING_PORT, value: "8082" }
             - { name: TRIPS_URL, value: "http://trips:8081" }
+            - name: POSTGIS_URL
+              valueFrom:
+                secretKeyRef: { name: postgis, key: url, optional: true }
           ports: [{ containerPort: 8082 }]
           readinessProbe:
             httpGet: { path: /health, port: 8082 }
