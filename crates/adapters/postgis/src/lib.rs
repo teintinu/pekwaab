@@ -557,36 +557,73 @@ impl pekwaab_domain::ports::EnergyPriceProvider for PostgisEnergyPrices {
     fn prices(
         &self,
         region: &str,
-        _point: Option<(f64, f64)>,
+        point: Option<(f64, f64)>,
     ) -> Result<Vec<pekwaab_domain::use_cases::EnergyPrice>, DomainError> {
         use pekwaab_domain::entities::EnergySource;
         let mut client = self
             .client
             .lock()
             .map_err(|_| DomainError::Upstream("postgis connection lock poisoned".into()))?;
+        let mut prices: Vec<pekwaab_domain::use_cases::EnergyPrice> = Vec::new();
+        if let Some((lat, lon)) = point {
+            for (category, sources) in [
+                ("charging", vec![EnergySource::Electric]),
+                (
+                    "fuel",
+                    vec![
+                        EnergySource::Gasoline,
+                        EnergySource::Ethanol,
+                        EnergySource::Diesel,
+                        EnergySource::Cng,
+                    ],
+                ),
+            ] {
+                let row = client
+                    .query_opt(
+                        "SELECT price_per_unit FROM amenities
+                     WHERE category = $1 AND price_per_unit IS NOT NULL
+                     ORDER BY geom <-> ST_SetSRID(ST_MakePoint($2,$3),4326) LIMIT 1",
+                        &[&category, &lon, &lat],
+                    )
+                    .map_err(|error| {
+                        DomainError::Upstream(format!("station price query failed: {error}"))
+                    })?;
+                if let Some(row) = row {
+                    let value: f64 = row.get(0);
+                    for source in sources {
+                        prices.push(pekwaab_domain::use_cases::EnergyPrice {
+                            source,
+                            price_per_unit: value,
+                            currency: "BRL".into(),
+                            origin: "station".into(),
+                        });
+                    }
+                }
+            }
+        }
         let rows = client.query(
             "SELECT source, price_per_unit, currency FROM region_energy_prices WHERE region_code = $1",
             &[&region],
         ).map_err(|error| DomainError::Upstream(format!("energy price query failed: {error}")))?;
-        Ok(rows
-            .into_iter()
-            .filter_map(|row| {
-                let source = match row.get::<_, String>(0).as_str() {
-                    "electric" => EnergySource::Electric,
-                    "gasoline" => EnergySource::Gasoline,
-                    "ethanol" => EnergySource::Ethanol,
-                    "diesel" => EnergySource::Diesel,
-                    "cng" => EnergySource::Cng,
-                    _ => return None,
-                };
-                Some(pekwaab_domain::use_cases::EnergyPrice {
+        for row in rows {
+            let source = match row.get::<_, String>(0).as_str() {
+                "electric" => EnergySource::Electric,
+                "gasoline" => EnergySource::Gasoline,
+                "ethanol" => EnergySource::Ethanol,
+                "diesel" => EnergySource::Diesel,
+                "cng" => EnergySource::Cng,
+                _ => continue,
+            };
+            if !prices.iter().any(|price| price.source == source) {
+                prices.push(pekwaab_domain::use_cases::EnergyPrice {
                     source,
                     price_per_unit: row.get(1),
                     currency: row.get(2),
                     origin: "region".into(),
-                })
-            })
-            .collect())
+                });
+            }
+        }
+        Ok(prices)
     }
 }
 

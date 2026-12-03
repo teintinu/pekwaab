@@ -448,7 +448,7 @@ export function RoutePlannerPanel({
       return;
     }
     const controller = new AbortController();
-    forecastTrip(result.route.distance_m, result.route.duration_s, 'BR', controller.signal)
+    forecastTrip(result.route.distance_m, result.route.duration_s, 'BR', result.route.geometry[0]?.lat, result.route.geometry[0]?.lon, controller.signal)
       .then((next) => { if (!controller.signal.aborted) setForecast(next); })
       .catch(() => undefined);
     return () => controller.abort();

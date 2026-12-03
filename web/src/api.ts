@@ -320,11 +320,13 @@ export function forecastTrip(
   distanceM: number,
   durationS: number,
   region = 'BR',
+  lat?: number,
+  lon?: number,
   signal?: AbortSignal,
 ): Promise<TripForecast> {
   return requestJson<TripForecast>(
     '/v1/trips/forecast',
-    { method: 'POST', body: JSON.stringify({ distance_m: distanceM, duration_s: durationS, region }) },
+    { method: 'POST', body: JSON.stringify({ distance_m: distanceM, duration_s: durationS, region, lat, lon }) },
     signal,
   );
 }
