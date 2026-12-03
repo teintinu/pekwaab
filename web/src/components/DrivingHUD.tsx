@@ -1,4 +1,4 @@
-import { Gauge, Info, Navigation, Settings2, Square } from 'lucide-react';
+import { Gauge, Navigation, Settings2, Square } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { Route } from '../api';
 import { useI18n } from '../i18n/useI18n';
@@ -54,7 +54,6 @@ export function DrivingHUD({
   const { t, format } = useI18n();
   const [indicators, setIndicators] = useState<Indicator[]>(loadIndicators);
   const [settings, setSettings] = useState(false);
-  const [details, setDetails] = useState(false);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(indicators));
@@ -168,29 +167,6 @@ export function DrivingHUD({
       </div>
 
       <div className="absolute bottom-3 right-3 flex flex-col items-end gap-2">
-        {details && (
-          <div className="pointer-events-auto w-56 rounded-xl border border-slate-200 bg-white/95 p-2.5 text-xs shadow-lg backdrop-blur dark:border-slate-700 dark:bg-slate-900/95">
-            {[
-              ['common.accuracy', values.accuracy],
-              ['common.altitude', values.altitude],
-              ['common.distance', values.distance],
-              ['hud.time', values.time],
-            ].map(([key, value]) => (
-              <div key={key} className="flex justify-between py-0.5 text-slate-500 dark:text-slate-400">
-                <span>{t(key as 'common.accuracy')}</span>
-                <span className="font-medium text-slate-900 dark:text-slate-100">{value}</span>
-              </div>
-            ))}
-          </div>
-        )}
-        <button
-          type="button"
-          onClick={() => setDetails((value) => !value)}
-          className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/95 px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm backdrop-blur dark:border-slate-700/80 dark:bg-slate-900/95 dark:text-slate-200"
-        >
-          <Info className="size-3.5" aria-hidden="true" />
-          {details ? t('hud.hideDetails') : t('hud.details')}
-        </button>
       </div>
     </div>
   );

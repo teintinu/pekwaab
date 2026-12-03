@@ -2,7 +2,6 @@ import {
   CloudUpload,
   LoaderCircle,
   Radio,
-  Settings,
   RefreshCw,
   TriangleAlert,
 } from 'lucide-react';
@@ -27,9 +26,7 @@ import { HazardAlertBanner } from './components/HazardAlertBanner';
 import { RoutePlannerPanel } from './components/RoutePlannerPanel';
 import { SearchPanel } from './components/SearchPanel';
 import { Toast, type ToastTone } from './components/Toast';
-import { TrackerPanel } from './components/TrackerPanel';
 import { VehicleForm } from './components/VehicleForm';
-import { VehicleSwitcher } from './components/VehicleSwitcher';
 import { DrivingHUD } from './components/DrivingHUD';
 import { TollsPanel } from './components/TollsPanel';
 import { RoutePackPanel } from './components/RoutePackPanel';
@@ -386,79 +383,31 @@ export default function App() {
   return (
     <div className="flex min-h-dvh flex-col bg-slate-100 text-slate-900 md:h-dvh md:flex-row md:overflow-hidden dark:bg-slate-950 dark:text-slate-100">
       <aside className="order-2 w-full shrink-0 border-t border-slate-200 bg-slate-50 px-4 py-5 md:order-1 md:h-full md:w-[360px] md:overflow-y-auto md:border-t-0 md:border-r lg:w-[400px] dark:border-slate-800 dark:bg-slate-900/70">
-        <header className="mb-5 flex items-start gap-3">
-          <img
-            src="/icon.svg"
-            alt=""
-            width={40}
-            height={40}
-            className="size-10 shrink-0 rounded-2xl shadow-sm"
-          />
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <h1 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-50">
-                Pekwaab
-              </h1>
-              <ConnectionBadge online={online} />
-              {pendingCount > 0 && (
-                <span
-                  aria-label={t('app.pendingAria', { count: pendingCount })}
-                  className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900 dark:bg-amber-500/15 dark:text-amber-300"
-                >
-                  <CloudUpload className="size-3" aria-hidden="true" />
-                  {t('app.pendingBadge', { count: pendingCount })}
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {t('app.tagline')}
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <select
-              value={travelMode}
-              onChange={(event) => {
-                const mode = event.target.value as 'car' | 'walk' | 'bike';
-                setTravelMode(mode);
-                localStorage.setItem('pekwaab.travelMode.v1', mode);
-              }}
-              aria-label="Modo de viagem"
-              className="rounded-full border border-slate-200 bg-white px-2 py-1.5 text-xs font-medium text-slate-700 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+        <header className="mb-4 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            aria-label="Configurações"
+            className="shrink-0 rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+          >
+            <img src="/icon.svg" alt="" width={40} height={40} className="size-10 rounded-2xl shadow-sm" />
+          </button>
+          <ConnectionBadge online={online} />
+          {pendingCount > 0 && (
+            <span
+              aria-label={t('app.pendingAria', { count: pendingCount })}
+              className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900 dark:bg-amber-500/15 dark:text-amber-300"
             >
-              <option value="car">Carro</option>
-              <option value="walk">A pé</option>
-              <option value="bike">Bicicleta</option>
-            </select>
-            <button
-              type="button"
-              onClick={() => setSettingsOpen(true)}
-              aria-label="Settings"
-              className="rounded-full border border-slate-200 bg-white p-2 text-slate-600 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
-            >
-              <Settings className="size-4" />
-            </button>
-            <VehicleSwitcher
-              garage={garage}
-              online={online}
-              onChange={setGarage}
-              onAdd={() => setVehicleSetup(true)}
-            />
+              <CloudUpload className="size-3" aria-hidden="true" />
+              {t('app.pendingBadge', { count: pendingCount })}
+            </span>
+          )}
+          <div className="ml-auto">
             <LanguageSelector />
           </div>
         </header>
 
         <div className="space-y-4">
-          <TrackerPanel
-            tracking={tracker.tracking}
-            points={tracker.points}
-            latest={displayLatest}
-            distanceM={distanceM}
-            error={tracker.error}
-            online={online}
-            sessionId={tracker.sessionId}
-            onStart={tracker.start}
-            onStop={tracker.stop}
-          />
           <HazardAlertBanner
             alert={hazardAlerts.alert}
             muted={hazardAlerts.muted}
@@ -476,7 +425,14 @@ export default function App() {
             latest={tracker.latest}
             cacheEpoch={cacheEpoch}
             bookmarks={bookmarks.bookmarks}
+            garage={garage}
+            onGarageChange={setGarage}
+            onAddVehicle={() => setVehicleSetup(true)}
             travelMode={travelMode}
+            onTravelModeChange={(mode) => {
+              setTravelMode(mode);
+              localStorage.setItem('pekwaab.travelMode.v1', mode);
+            }}
             onRouteChange={handleRouteChange}
             onDetour={handleDetour}
             onSimulatedPoint={setSimulatedPoint}

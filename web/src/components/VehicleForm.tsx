@@ -6,6 +6,7 @@ import {
   isRetryableApiError,
   putVehicle,
   searchVehicleModels,
+  type ConnectorType,
   type EnergySource,
   type VehicleKind,
   type VehicleProfile,
@@ -77,7 +78,7 @@ type FormErrors = Partial<Record<NumericField, string>>;
 interface FormValues {
   kind: VehicleKind;
   sources: EnergySource[];
-  connector: 'type2' | 'ccs2' | 'chademo' | 'nacs' | 'schuko';
+  connectors: ConnectorType[];
   numbers: NumericValues;
 }
 
@@ -90,7 +91,7 @@ function emptyForm(): FormValues {
   return {
     kind: 'electric',
     sources: ['electric'],
-    connector: 'ccs2',
+    connectors: ['ccs2'],
     numbers: {
       battery_kwh_usable: '',
       reference_consumption_wh_per_km: '',
@@ -114,7 +115,7 @@ function profileToForm(profile: VehicleProfile): FormValues {
   return {
     kind: profile.kind,
     sources,
-    connector: (profile.connector ?? 'ccs2') as FormValues['connector'],
+    connectors: profile.connectors ?? (profile.connector ? [profile.connector] : ['ccs2']),
     numbers: {
       battery_kwh_usable: toInput(profile.battery_kwh_usable),
       reference_consumption_wh_per_km: toInput(profile.reference_consumption_wh_per_km),
@@ -141,7 +142,8 @@ function toProfile(values: FormValues): VehicleProfile {
   return {
     kind,
     energy_sources: values.sources,
-    connector: hasElectric ? values.connector : null,
+    connector: hasElectric ? (values.connectors[0] ?? null) : null,
+    connectors: hasElectric ? values.connectors : [],
     battery_kwh_usable: toOptionalNumber(values.numbers.battery_kwh_usable),
     reference_consumption_wh_per_km: toOptionalNumber(
       values.numbers.reference_consumption_wh_per_km,
@@ -344,7 +346,7 @@ export function VehicleForm({ online, onSaved }: VehicleFormProps) {
 
   const applyModel = (model: VehicleModel) => {
     const sources: EnergySource[] = model.kind === 'electric' ? ['electric'] : model.kind === 'hybrid' ? ['electric', 'gasoline'] : ['gasoline'];
-    setForm({ kind: model.kind, sources, connector: 'ccs2', numbers: modelToNumbers(model) });
+    setForm({ kind: model.kind, sources, connectors: ['ccs2'], numbers: modelToNumbers(model) });
     setSelectedModel(modelLabel(model));
     setTouched({});
   };
@@ -486,21 +488,27 @@ export function VehicleForm({ online, onSaved }: VehicleFormProps) {
         </fieldset>
 
         {hasElectric && (
-          <label className="block text-xs text-slate-600 dark:text-slate-300">
-            {t('vehicle.field.connector')}
-            <select
-              value={form.connector}
-              onChange={(event) => setForm((current) => ({ ...current, connector: event.target.value as FormValues['connector'] }))}
-              disabled={disabled}
-              className={FIELD_CLASS}
-            >
-              <option value="ccs2">CCS2</option>
-              <option value="type2">Type 2</option>
-              <option value="chademo">CHAdeMO</option>
-              <option value="nacs">NACS</option>
-              <option value="schuko">Schuko</option>
-            </select>
-          </label>
+          <fieldset className="text-xs text-slate-600 dark:text-slate-300">
+            <legend>{t('vehicle.field.connector')}</legend>
+            <div className="mt-1 flex flex-wrap gap-2">
+              {(['ccs2', 'type2', 'chademo', 'nacs', 'schuko'] as ConnectorType[]).map((connector) => (
+                <label key={connector} className="inline-flex items-center gap-1 rounded-full border border-slate-300 px-2 py-1 dark:border-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={form.connectors.includes(connector)}
+                    disabled={disabled}
+                    onChange={(event) => setForm((current) => ({
+                      ...current,
+                      connectors: event.target.checked
+                        ? [...current.connectors, connector]
+                        : current.connectors.filter((item) => item !== connector),
+                    }))}
+                  />
+                  {connector === 'ccs2' ? 'CCS2' : connector === 'type2' ? 'Type 2' : connector === 'chademo' ? 'CHAdeMO' : connector === 'nacs' ? 'NACS' : 'Schuko'}
+                </label>
+              ))}
+            </div>
+          </fieldset>
         )}
 
         <div className="grid grid-cols-2 gap-2.5">

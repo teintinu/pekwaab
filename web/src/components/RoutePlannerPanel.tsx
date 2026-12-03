@@ -13,6 +13,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Bike, Car, ChevronDown, Footprints, Fuel, Plus } from 'lucide-react';
 import {
   errorMessage,
   estimateTrip,
@@ -29,6 +30,7 @@ import {
   type TripPoint,
   type VehicleProfile,
 } from '../api';
+import { activeVehicle, selectVehicle, type Garage, type GarageVehicle } from '../garage';
 import type { Formatters } from '../format';
 import type { Translate } from '../i18n/en';
 import { useI18n } from '../i18n/useI18n';
@@ -308,6 +310,10 @@ interface RoutePlannerPanelProps {
   latest: TrackPoint | null;
   bookmarks?: readonly Bookmark[];
   travelMode?: 'car' | 'walk' | 'bike';
+  onTravelModeChange?: (mode: 'car' | 'walk' | 'bike') => void;
+  garage?: Garage;
+  onGarageChange?: (garage: Garage) => void;
+  onAddVehicle?: () => void;
   cacheEpoch: number;
   onRouteChange: (route: Route | null) => void;
   onDetour?: (route: Route) => void;
@@ -320,6 +326,10 @@ export function RoutePlannerPanel({
   latest,
   bookmarks = [],
   travelMode = 'car',
+  onTravelModeChange,
+  garage,
+  onGarageChange,
+  onAddVehicle,
   cacheEpoch,
   onRouteChange,
   onDetour,
@@ -333,6 +343,7 @@ export function RoutePlannerPanel({
   const [geoBusy, setGeoBusy] = useState(false);
   const [stops, setStops] = useState<Array<{ id: string; label: string; lat: number; lon: number }>>([]);
   const [selectedPlace, setSelectedPlace] = useState<{ label: string; lat: number; lon: number } | null>(null);
+  const [vehicleMenuOpen, setVehicleMenuOpen] = useState(false);
   const [alternatives, setAlternatives] = useState<Route[]>([]);
   const [signals, setSignals] = useState<UpcomingSignal[]>([]);
   const formRef = useRef<HTMLFormElement>(null);
@@ -840,6 +851,17 @@ export function RoutePlannerPanel({
     }
   };
 
+  const pickVehicle = (vehicle: GarageVehicle) => {
+    onGarageChange?.(selectVehicle(garage ?? { activeId: null, vehicles: [] }, vehicle.id));
+    onTravelModeChange?.('car');
+    setVehicleMenuOpen(false);
+  };
+
+  const chooseTravelMode = (mode: 'walk' | 'bike') => {
+    onTravelModeChange?.(mode);
+    setVehicleMenuOpen(false);
+  };
+
   const handleClear = () => {
     abortRef.current?.abort();
     abortRef.current = null;
@@ -878,6 +900,32 @@ export function RoutePlannerPanel({
         ) : undefined
       }
     >
+      <div className="relative mb-3">
+        <button
+          type="button"
+          onClick={() => setVehicleMenuOpen((value) => !value)}
+          className="flex w-full items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-left text-xs font-medium text-slate-700 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+        >
+          {travelMode === 'walk' ? <Footprints className="size-4" /> : travelMode === 'bike' ? <Bike className="size-4" /> : activeVehicle(garage ?? { activeId: null, vehicles: [] }) ? (
+            activeVehicle(garage ?? { activeId: null, vehicles: [] })?.kind === 'electric' ? <Zap className="size-4" /> : activeVehicle(garage ?? { activeId: null, vehicles: [] })?.kind === 'combustion' ? <Fuel className="size-4" /> : <Car className="size-4" />
+          ) : <Car className="size-4" />}
+          <span className="truncate">{travelMode === 'walk' ? 'A pé' : travelMode === 'bike' ? 'Bicicleta' : activeVehicle(garage ?? { activeId: null, vehicles: [] })?.label ?? 'Adicionar veículo'}</span>
+          <ChevronDown className="ml-auto size-3.5" />
+        </button>
+        {vehicleMenuOpen && (
+          <div className="absolute z-30 mt-1 w-full rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+            {(garage?.vehicles ?? []).map((vehicle) => (
+              <button key={vehicle.id} type="button" onClick={() => pickVehicle(vehicle)} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs hover:bg-slate-100 dark:hover:bg-slate-800">
+                {vehicle.kind === 'electric' ? <Zap className="size-4" /> : vehicle.kind === 'combustion' ? <Fuel className="size-4" /> : <Car className="size-4" />}
+                <span className="truncate">{vehicle.label}</span>
+              </button>
+            ))}
+            <button type="button" onClick={() => chooseTravelMode('walk')} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs hover:bg-slate-100 dark:hover:bg-slate-800"><Footprints className="size-4" /> A pé</button>
+            <button type="button" onClick={() => chooseTravelMode('bike')} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs hover:bg-slate-100 dark:hover:bg-slate-800"><Bike className="size-4" /> Bicicleta</button>
+            <button type="button" onClick={() => { setVehicleMenuOpen(false); onAddVehicle?.(); }} className="mt-1 flex w-full items-center gap-2 rounded-lg border-t border-slate-200 px-2 py-1.5 text-left text-xs font-medium text-emerald-700 dark:border-slate-700 dark:text-emerald-400"><Plus className="size-4" /> Adicionar veículo</button>
+          </div>
+        )}
+      </div>
       <form ref={formRef} onSubmit={handlePlan} noValidate className="space-y-3" aria-busy={loading}>
         <div role="group" aria-labelledby="route-origin-label" className="space-y-2">
           <div className="flex items-center justify-between gap-2">

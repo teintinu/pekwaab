@@ -143,9 +143,16 @@ impl PlanCharging<'_> {
                     *at > position_m + 1_000.0
                         && *at <= reachable_m
                         && station.power_kw > 0.0
-                        && vehicle
-                            .connector
-                            .is_none_or(|connector| station.connectors.contains(&connector))
+                        && if vehicle.connectors.is_empty() {
+                            vehicle
+                                .connector
+                                .is_none_or(|connector| station.connectors.contains(&connector))
+                        } else {
+                            vehicle
+                                .connectors
+                                .iter()
+                                .any(|connector| station.connectors.contains(connector))
+                        }
                 })
                 .max_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
 

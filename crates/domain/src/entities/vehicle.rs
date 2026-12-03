@@ -59,6 +59,9 @@ pub struct VehicleProfile {
     /// Fastest connector the car can use.
     #[serde(default)]
     pub connector: Option<ConnectorType>,
+    /// All connectors the car can use; preferred over the legacy single `connector`.
+    #[serde(default)]
+    pub connectors: Vec<ConnectorType>,
     /// Maximum power accepted by the car, kW.
     #[serde(default)]
     pub max_charge_power_kw: Option<f64>,
@@ -86,6 +89,7 @@ impl Default for VehicleProfile {
             energy_sources: vec![EnergySource::Electric],
             tank_percent: None,
             connector: None,
+            connectors: Vec::new(),
             max_charge_power_kw: None,
         }
     }

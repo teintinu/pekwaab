@@ -130,6 +130,7 @@ export interface VehicleProfile {
   energy_sources?: EnergySource[];
   tank_percent?: number | null;
   connector?: 'type2' | 'ccs2' | 'chademo' | 'nacs' | 'schuko' | null;
+  connectors?: ConnectorType[];
   max_charge_power_kw?: number | null;
 }
 

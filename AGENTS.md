@@ -42,6 +42,27 @@ match what the driver says; those phrases are data, not identifiers.
 
 `scripts/check-language.sh` enforces this in CI for code and documentation.
 
+## UI parity across PWA, Android and iPhone
+
+The three clients are one product, not three products. Every user-visible flow, field, label, validation
+message, empty/error state and business rule must stay in sync across `web/`, `android/` and `ios/`.
+Platform chrome may differ (Android Auto/CarPlay, runtime permissions, native pickers), but the
+information architecture and behaviour may not.
+
+When changing a screen or flow:
+
+1. Update the shared domain/API first when the rule changes.
+2. Update **all three clients in the same change**, or register an explicit TODO in `docs/TODO.md`
+   naming the missing clients and why they are temporarily behind.
+3. Keep copy in each platform's localization catalog; do not hardcode one language in a client.
+4. Verify the same acceptance scenario on web and, when a device/build is available, Android and iOS.
+5. If platform parity is impossible (for example Android Auto restrictions), document the exception in
+   `docs/REQUIREMENTS.md` instead of silently diverging.
+
+Examples that must match everywhere: multiple energy sources, multiple charging connectors per vehicle,
+vehicle picker (icon + name, then walk/bike/add), origin/destination search, stops and ordering, route
+options, simulator controls, hazard alerts and offline states.
+
 ## Repository layout
 
 ```
