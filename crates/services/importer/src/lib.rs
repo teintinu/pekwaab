@@ -331,6 +331,7 @@ async fn import(
        );
        CREATE INDEX IF NOT EXISTS amenities_geom_idx ON amenities USING gist (geom);
        CREATE TABLE IF NOT EXISTS toll_plazas (
+         node_id bigint NOT NULL,
          osm_id bigint NOT NULL,
          name text,
          operator text,
@@ -338,6 +339,7 @@ async fn import(
          currency text,
          geom geometry(Point,4326) NOT NULL
        );
+       ALTER TABLE toll_plazas ADD COLUMN IF NOT EXISTS node_id bigint;
        CREATE INDEX IF NOT EXISTS toll_plazas_geom_idx ON toll_plazas USING gist (geom);
        DELETE FROM amenities WHERE category IN ('fuel','charging');",
         )?;
@@ -436,7 +438,7 @@ async fn import(
             transaction.execute("DELETE FROM toll_plazas", &[])?;
             for (id, name, operator, country, currency, lon, lat) in tolls {
                 transaction.execute(
-                    "INSERT INTO toll_plazas (osm_id,name,operator,country_code,currency,geom) VALUES ($1,$2,$3,$4,$5,ST_SetSRID(ST_MakePoint($6,$7),4326))",
+                    "INSERT INTO toll_plazas (node_id,osm_id,name,operator,country_code,currency,geom) VALUES ($1,$1,$2,$3,$4,$5,ST_SetSRID(ST_MakePoint($6,$7),4326))",
                     &[&id, &name, &operator, &country, &currency, &lon, &lat],
                 )?;
             }
