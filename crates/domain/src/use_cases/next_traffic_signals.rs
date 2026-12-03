@@ -2,9 +2,7 @@
 
 use serde::Serialize;
 
-use crate::entities::{
-    haversine_m, GeoPoint, Route, TrafficSignal, TrafficSignalStatus,
-};
+use crate::entities::{haversine_m, GeoPoint, Route, TrafficSignal, TrafficSignalStatus};
 use crate::DomainError;
 
 pub const SIGNAL_CORRIDOR_M: f64 = 80.0;
