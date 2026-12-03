@@ -63,7 +63,9 @@ async function runCar(scenario, car) {
     body: JSON.stringify({ origin: scenario.origin, stops: scenario.stops, destination: scenario.destination }),
   });
   await call(car.base, '/speed', { method: 'POST', body: JSON.stringify({ kmh: 100 }) });
-  const logPath = `${OUT}/${scenario.id}-${car.name}.txt`;
+  const dir = `${OUT}/${scenario.id}`;
+  await mkdir(dir, { recursive: true });
+  const logPath = `${dir}/${car.name}.log`;
   const lines = [`scenario=${scenario.id}`, `car=${car.name}`, `route_m=${planned.route.distance_m}`, `duration_s=${planned.route.duration_s}`, 't,lat,lon,planned_lat,planned_lon,speed_kmh,progress_m,deviation_m,event'];
   let state = await call(car.base, '/state');
   let maxDeviation = 0;
