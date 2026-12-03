@@ -261,22 +261,70 @@ async fn kpi(AxumState(state): AxumState<AppState>) -> Response {
 async fn backup(AxumState(state): AxumState<AppState>) -> Response {
     let _guard = state.backup_lock.lock().await;
     match build_backup() {
-        Ok(bytes) => (
-            StatusCode::OK,
-            [
-                (header::CONTENT_TYPE, "application/zip"),
-                (
-                    header::CONTENT_DISPOSITION,
-                    "attachment; filename=\"pekwaab-backup.zip\"",
-                ),
-            ],
-            bytes,
-        )
-            .into_response(),
+        Ok(bytes) => {
+            if let Some(s3) = state.s3.as_ref() {
+                let key = format!("backups/pekwaab-{}.zip", now_ms());
+                let upload = s3
+                    .client
+                    .put_object()
+                    .bucket(&s3.bucket)
+                    .key(&key)
+                    .content_type("application/zip")
+                    .body(ByteStream::from(bytes.clone()))
+                    .send();
+                match tokio::time::timeout(std::time::Duration::from_secs(30), upload).await {
+                    Ok(Ok(_)) => {
+                        let url = s3
+                            .client
+                            .get_object()
+                            .bucket(&s3.bucket)
+                            .key(&key)
+                            .presigned(
+                                aws_sdk_s3::presigning::PresigningConfig::expires_in(
+                                    std::time::Duration::from_secs(3600),
+                                )
+                                .expect("presign expiry"),
+                            )
+                            .await
+                            .map(|request| request.uri().to_string())
+                            .ok();
+                        return Json(serde_json::json!({
+                            "stored": "s3",
+                            "bucket": s3.bucket,
+                            "key": key,
+                            "url": url,
+                        }))
+                        .into_response();
+                    }
+                    Ok(Err(error)) => {
+                        return (
+                            StatusCode::BAD_GATEWAY,
+                            format!("s3 upload failed: {error}"),
+                        )
+                            .into_response();
+                    }
+                    Err(_) => {
+                        return (StatusCode::GATEWAY_TIMEOUT, "s3 upload timed out")
+                            .into_response();
+                    }
+                }
+            }
+            (
+                StatusCode::OK,
+                [
+                    (header::CONTENT_TYPE, "application/zip"),
+                    (
+                        header::CONTENT_DISPOSITION,
+                        "attachment; filename=\"pekwaab-backup.zip\"",
+                    ),
+                ],
+                bytes,
+            )
+                .into_response()
+        }
         Err(error) => (StatusCode::INTERNAL_SERVER_ERROR, error).into_response(),
     }
 }
-
 impl S3Store {
     fn from_env() -> Option<Self> {
         let bucket = std::env::var("S3_BUCKET_BACKUPS").ok()?;
