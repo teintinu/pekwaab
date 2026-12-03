@@ -67,7 +67,7 @@ under `videos`.
 
 For every scenario/car the runner writes `artifacts/<scenario>-<car>.txt` and
 `artifacts/<scenario>-<car>.webm`; `artifacts/report.json` compares the simulated GPS position with the
-planned route point and reports average/max deviation and off-route samples. The artifacts directory is
+planned route point and reports average/max deviation, off-route samples and planned vs simulated duration/speed. The artifacts directory is
 ignored by Git.
 
 
