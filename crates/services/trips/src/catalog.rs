@@ -4,6 +4,32 @@ use pekwaab_domain::{VehicleKind, VehicleModel};
 pub fn models() -> Vec<VehicleModel> {
     vec![
         model(
+            "mg4-urban-luxury",
+            "MG",
+            "MG4 Urban Luxury",
+            2025,
+            VehicleKind::Electric,
+            Some(54.0),
+            Some(160.0),
+            None,
+            None,
+            1900.0,
+            0.62,
+        ),
+        model(
+            "renault-kwid-flex-2026",
+            "Renault",
+            "Kwid 1.0 Flex",
+            2026,
+            VehicleKind::Combustion,
+            None,
+            None,
+            Some(7.1),
+            Some(38.0),
+            1000.0,
+            0.68,
+        ),
+        model(
             "mg4-urban-elite",
             "MG",
             "MG4 Urban Elite",
