@@ -218,7 +218,12 @@ async fn import(
                 .build()?;
             let mut last = String::new();
             for url in urls {
-                match client.post(&url).form(&[("data", query.as_str())]).send() {
+                match client
+                    .post(&url)
+                    .header("User-Agent", "pekwaab-importer/0.0.1")
+                    .form(&[("data", query.as_str())])
+                    .send()
+                {
                     Ok(response) => match response.text() {
                         Ok(body) if body.trim_start().starts_with('{') => return Ok(body),
                         Ok(body) => {
