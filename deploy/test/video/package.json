@@ -1,1 +1,1 @@
-{ "name": "pekwaab-acceptance-video", "private": true, "type": "module", "dependencies": { "playwright": "1.55.0" } }
+{ "name": "pekwaab-acceptance-video", "private": true, "type": "module", "dependencies": { "playwright": "1.55.1" } }
