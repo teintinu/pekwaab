@@ -580,7 +580,7 @@ impl pekwaab_domain::ports::EnergyPriceProvider for PostgisEnergyPrices {
             ] {
                 let row = client
                     .query_opt(
-                        "SELECT price_per_unit FROM amenities
+                        "SELECT price_per_unit::double precision FROM amenities
                      WHERE category = $1 AND price_per_unit IS NOT NULL
                      ORDER BY geom <-> ST_SetSRID(ST_MakePoint($2,$3),4326) LIMIT 1",
                         &[&category, &lon, &lat],
