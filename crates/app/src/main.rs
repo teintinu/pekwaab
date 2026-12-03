@@ -114,7 +114,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         Role::Charging => {
             let state = pekwaab_charging::State::new(
-                Arc::new(StaticStations::new()),
+                charging_provider(),
                 env_url("TRIPS_URL", "http://127.0.0.1:8081"),
             )?;
             let server = bind_server(
@@ -239,8 +239,7 @@ async fn run_all() -> Result<(), Box<dyn std::error::Error>> {
     let flags_url = env_url("FLAGS_URL", &format!("http://127.0.0.1:{flags_port}"));
     let kv_url = env_url("KV_URL", &format!("http://127.0.0.1:{kv_port}"));
 
-    let charging =
-        pekwaab_charging::State::new(Arc::new(StaticStations::new()), trips_url.clone())?;
+    let charging = pekwaab_charging::State::new(charging_provider(), trips_url.clone())?;
     let gateway = pekwaab_gateway::State::new(
         trips_url,
         charging_url,
@@ -444,6 +443,20 @@ fn signals_provider() -> Arc<dyn pekwaab_domain::ports::TrafficSignalProvider> {
         }
     }
     Arc::new(pekwaab_domain::ports::NoTrafficSignals)
+}
+
+fn charging_provider() -> Arc<dyn pekwaab_domain::ports::ChargingStationProvider> {
+    if let Ok(url) = std::env::var("POSTGIS_URL") {
+        if !url.trim().is_empty() {
+            match tokio::task::block_in_place(|| {
+                pekwaab_postgis::PostgisChargingStations::new(&url)
+            }) {
+                Ok(provider) => return Arc::new(provider),
+                Err(error) => eprintln!("POSTGIS_URL is set but charging unavailable ({error})"),
+            }
+        }
+    }
+    Arc::new(StaticStations::new())
 }
 
 fn routing_state() -> pekwaab_routing::State {

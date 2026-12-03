@@ -7,9 +7,12 @@ use std::mem::ManuallyDrop;
 use std::sync::Mutex;
 
 use pekwaab_domain::entities::{
-    PlaceCandidate, PlaceCategory, SignalState, TollPlaza, TrafficSignal, TrafficSignalStatus,
+    ChargingStation, ConnectorType, PlaceCandidate, PlaceCategory, SignalState, TollPlaza,
+    TrafficSignal, TrafficSignalStatus,
 };
-use pekwaab_domain::ports::{AmenityProvider, TollProvider, TrafficSignalProvider};
+use pekwaab_domain::ports::{
+    AmenityProvider, ChargingStationProvider, TollProvider, TrafficSignalProvider,
+};
 use pekwaab_domain::DomainError;
 use postgres::{Client, NoTls};
 
@@ -300,5 +303,78 @@ mod tests {
         assert_eq!(category_of("food"), Some(PlaceCategory::Food));
         assert_eq!(category_of("restroom"), Some(PlaceCategory::Restroom));
         assert_eq!(category_of("bank"), None);
+    }
+}
+
+pub struct PostgisChargingStations {
+    client: Mutex<Client>,
+}
+
+impl PostgisChargingStations {
+    pub fn new(database_url: &str) -> Result<Self, DomainError> {
+        let client = Client::connect(database_url, NoTls)
+            .map_err(|error| DomainError::Upstream(error.to_string()))?;
+        Ok(Self {
+            client: Mutex::new(client),
+        })
+    }
+}
+
+impl ChargingStationProvider for PostgisChargingStations {
+    fn stations_bbox(
+        &self,
+        min_lat: f64,
+        min_lon: f64,
+        max_lat: f64,
+        max_lon: f64,
+    ) -> Result<Vec<ChargingStation>, DomainError> {
+        let mut client = self
+            .client
+            .lock()
+            .map_err(|_| DomainError::Upstream("postgis connection lock poisoned".into()))?;
+        let rows = client
+            .query(
+                "SELECT osm_id, name, power_kw, connectors, ST_Y(geom), ST_X(geom)
+                 FROM amenities
+                 WHERE category = 'charging' AND geom && ST_MakeEnvelope($1,$2,$3,$4,4326)
+                 LIMIT 500",
+                &[&min_lon, &min_lat, &max_lon, &max_lat],
+            )
+            .map_err(|error| DomainError::Upstream(format!("charging query failed: {error}")))?;
+        Ok(rows
+            .into_iter()
+            .map(|row| {
+                let osm_id: i64 = row.get(0);
+                let name: Option<String> = row.get(1);
+                let power: Option<f32> = row.get(2);
+                let connectors: Option<String> = row.get(3);
+                let connectors = connectors
+                    .unwrap_or_default()
+                    .split(',')
+                    .filter_map(|value| match value {
+                        "type2" => Some(ConnectorType::Type2),
+                        "ccs2" => Some(ConnectorType::Ccs2),
+                        "chademo" => Some(ConnectorType::Chademo),
+                        "nacs" => Some(ConnectorType::Nacs),
+                        _ => None,
+                    })
+                    .collect::<Vec<_>>();
+                ChargingStation {
+                    id: format!("osm/{osm_id}"),
+                    name: name.unwrap_or_else(|| "Charging station".into()),
+                    lat: row.get(4),
+                    lon: row.get(5),
+                    power_kw: power.unwrap_or(50.0) as f64,
+                    connectors: if connectors.is_empty() {
+                        vec![ConnectorType::Ccs2, ConnectorType::Type2]
+                    } else {
+                        connectors
+                    },
+                    price_per_kwh: None,
+                    available: None,
+                    total: None,
+                }
+            })
+            .collect())
     }
 }
