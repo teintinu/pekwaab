@@ -27,7 +27,7 @@
     <header><h1>Pekwaab KPI</h1><span class="muted">kpi.pekwaab.info · public v0.0.1</span></header>
     <main>
       <div class="toolbar">
-        <a class="button" href="/api/backup">Baixar backup (dados próprios)</a>
+        <button id="backup" class="button" type="button">Baixar backup (dados próprios)</button>
         <span class="note">O backup contém apenas dados gerados (DB) pelo Pekwaab (vehicle, hazards, flags, kv). O extrato PostGIS/OSM e dados de terceiros ficam de fora.</span>
       </div>
       <div id="grid" class="grid"></div>
@@ -56,6 +56,20 @@
           </article>`).join('');
         document.getElementById('updated').textContent = `Atualizado ${new Date(data.generated_at_ms).toLocaleString()} · dados próprios: ${fmtBytes(data.data_bytes)} · PostGIS/OSM excluído`;
       }
+      document.getElementById('backup').addEventListener('click', async () => {
+        const response = await fetch('/api/backup');
+        if ((response.headers.get('content-type') ?? '').includes('json')) {
+          const payload = await response.json();
+          if (payload.url) window.location.href = payload.url;
+          return;
+        }
+        const blob = await response.blob();
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'pekwaab-backup.zip';
+        link.click();
+        URL.revokeObjectURL(link.href);
+      });
       refresh();
       setInterval(refresh, 15000);
     </script>

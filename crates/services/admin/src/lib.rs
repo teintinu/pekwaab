@@ -11,6 +11,8 @@ use std::io::{Cursor, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use aws_sdk_s3::primitives::ByteStream;
+use aws_sdk_s3::types::ServerSideEncryption;
 use axum::extract::State as AxumState;
 use axum::http::{header, StatusCode};
 use axum::response::{Html, IntoResponse, Response};
@@ -82,6 +84,13 @@ impl KubeClient {
 pub struct AppState {
     inner: State,
     backup_lock: std::sync::Arc<Mutex<()>>,
+    s3: Option<S3Store>,
+}
+
+#[derive(Clone)]
+struct S3Store {
+    client: aws_sdk_s3::Client,
+    bucket: String,
 }
 
 pub fn router() -> Router {
@@ -90,6 +99,7 @@ pub fn router() -> Router {
             kube: KubeClient::from_env(),
         },
         backup_lock: std::sync::Arc::new(Mutex::new(())),
+        s3: S3Store::from_env(),
     };
     Router::new()
         .route("/health", get(health))
@@ -265,6 +275,26 @@ async fn backup(AxumState(state): AxumState<AppState>) -> Response {
         )
             .into_response(),
         Err(error) => (StatusCode::INTERNAL_SERVER_ERROR, error).into_response(),
+    }
+}
+
+impl S3Store {
+    fn from_env() -> Option<Self> {
+        let bucket = std::env::var("S3_BUCKET_BACKUPS").ok()?;
+        let endpoint = std::env::var("S3_ENDPOINT").ok()?;
+        let region = std::env::var("S3_REGION").unwrap_or_else(|_| "us-east-1".into());
+        let access = std::env::var("S3_ACCESS_KEY").ok()?;
+        let secret = std::env::var("S3_SECRET_KEY").ok()?;
+        let credentials = aws_sdk_s3::config::Credentials::new(access, secret, None, None, "env");
+        let config = aws_sdk_s3::config::Builder::new()
+            .behavior_version_latest()
+            .region(aws_sdk_s3::config::Region::new(region))
+            .credentials_provider(credentials)
+            .endpoint_url(endpoint)
+            .force_path_style(true)
+            .build();
+        let client = aws_sdk_s3::Client::from_conf(config);
+        Some(Self { client, bucket })
     }
 }
 
