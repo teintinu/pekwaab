@@ -1170,19 +1170,21 @@ export function RoutePlannerPanel({
           </div>
         </details>
 
-        {selectedPlace !== null && (
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => {
-              setStops((current) => [...current, { ...selectedPlace, id: crypto.randomUUID() }]);
-              setSelectedPlace(null);
-              setDestination({ lat: '', lon: '' });
-            }}
-          >
-            + Adicionar parada
-          </Button>
-        )}
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => {
+            if (selectedPlace === null) {
+              document.getElementById('route-destination-search')?.focus();
+              return;
+            }
+            setStops((current) => [...current, { ...selectedPlace, id: crypto.randomUUID() }]);
+            setSelectedPlace(null);
+            setDestination({ lat: '', lon: '' });
+          }}
+        >
+          + Adicionar parada
+        </Button>
 
         {isAlpha && (
           <div className="space-y-2 rounded-xl border border-dashed border-emerald-600/40 bg-emerald-50/40 p-2 dark:bg-emerald-500/5">
