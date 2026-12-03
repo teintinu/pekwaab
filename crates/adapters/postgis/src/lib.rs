@@ -580,7 +580,7 @@ impl pekwaab_domain::ports::EnergyPriceProvider for PostgisEnergyPrices {
             ] {
                 let row = client
                     .query_opt(
-                        "SELECT price_per_unit::double precision FROM amenities
+                        "SELECT price_per_unit::double precision, COALESCE(price_currency, 'BRL') FROM amenities
                      WHERE category = $1 AND price_per_unit IS NOT NULL
                      ORDER BY geom <-> ST_SetSRID(ST_MakePoint($2,$3),4326) LIMIT 1",
                         &[&category, &lon, &lat],
@@ -590,11 +590,12 @@ impl pekwaab_domain::ports::EnergyPriceProvider for PostgisEnergyPrices {
                     })?;
                 if let Some(row) = row {
                     let value: f64 = row.get(0);
+                    let currency: String = row.get(1);
                     for source in sources {
                         prices.push(pekwaab_domain::use_cases::EnergyPrice {
                             source,
                             price_per_unit: value,
-                            currency: "BRL".into(),
+                            currency: currency.clone(),
                             origin: "station".into(),
                         });
                     }

@@ -13,7 +13,17 @@ use axum::{Json, Router};
 use postgres::{Client, NoTls};
 use serde::Deserialize;
 
-type PoiRow = (i64, Option<String>, String, Option<f32>, String, f64, f64);
+type PoiRow = (
+    i64,
+    Option<String>,
+    String,
+    Option<f32>,
+    String,
+    Option<f32>,
+    String,
+    f64,
+    f64,
+);
 type TollRow = (
     i64,
     Option<String>,
@@ -80,6 +90,10 @@ struct Tags {
     operator: Option<String>,
     #[serde(default)]
     currency: Option<String>,
+    #[serde(default)]
+    charge: Option<String>,
+    #[serde(default)]
+    fee: Option<String>,
 }
 
 #[derive(Clone)]
@@ -330,6 +344,7 @@ async fn import(
          geom geometry(Point,4326) NOT NULL
        );
        ALTER TABLE amenities ADD COLUMN IF NOT EXISTS price_per_unit real;
+       ALTER TABLE amenities ADD COLUMN IF NOT EXISTS price_currency text;
        CREATE INDEX IF NOT EXISTS amenities_geom_idx ON amenities USING gist (geom);
        CREATE TABLE IF NOT EXISTS toll_plazas (
          node_id bigint NOT NULL,
@@ -399,12 +414,20 @@ async fn import(
             if element.tags.socket_chademo.is_some() {
                 connectors.push("chademo");
             }
+            let price = element
+                .tags
+                .charge
+                .as_deref()
+                .and_then(parse_price)
+                .or_else(|| (element.tags.fee.as_deref() == Some("no")).then_some(0.0));
             rows.push((
                 element.id,
                 element.tags.name,
                 if amenity == "charging_station" { "charging" } else { "fuel" }.to_string(),
                 power,
                 connectors.join(","),
+                price,
+                element.tags.currency.unwrap_or_else(|| "BRL".into()),
                 lon,
                 lat,
             ));
@@ -412,15 +435,15 @@ async fn import(
         }
         for chunk in rows.chunks(500) {
             let mut sql = String::from(
-                "INSERT INTO amenities (node_id, osm_id, name, category, power_kw, connectors, geom) VALUES ",
+                "INSERT INTO amenities (node_id, osm_id, name, category, power_kw, connectors, price_per_unit, price_currency, geom) VALUES ",
             );
             let mut params: Vec<Box<dyn postgres::types::ToSql + Sync>> = Vec::new();
-            for (index, (id, name, category, power, connectors, lon, lat)) in chunk.iter().enumerate() {
+            for (index, (id, name, category, power, connectors, price, currency, lon, lat)) in chunk.iter().enumerate() {
                 if index > 0 { sql.push(','); }
-                let base = index * 8 + 1;
+                let base = index * 10 + 1;
                 sql.push_str(&format!(
-                    "(${base},${},${},${},${},${},ST_SetSRID(ST_MakePoint(${},${}),4326))",
-                    base + 1, base + 2, base + 3, base + 4, base + 5, base + 6, base + 7
+                    "(${base},${},${},${},${},${},${},${},ST_SetSRID(ST_MakePoint(${},${}),4326))",
+                    base + 1, base + 2, base + 3, base + 4, base + 5, base + 6, base + 7, base + 8, base + 9
                 ));
                 params.push(Box::new(*id));
                 params.push(Box::new(*id));
@@ -428,6 +451,8 @@ async fn import(
                 params.push(Box::new(category.clone()));
                 params.push(Box::new(*power));
                 params.push(Box::new(connectors.clone()));
+                params.push(Box::new(*price));
+                params.push(Box::new(currency.clone()));
                 params.push(Box::new(*lon));
                 params.push(Box::new(*lat));
             }
@@ -463,4 +488,14 @@ fn now_ms() -> u64 {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|duration| duration.as_millis() as u64)
         .unwrap_or(0)
+}
+
+fn parse_price(value: &str) -> Option<f32> {
+    let normalized = value.replace(',', ".");
+    let start = normalized.find(|c: char| c.is_ascii_digit())?;
+    let number: String = normalized[start..]
+        .chars()
+        .take_while(|c| c.is_ascii_digit() || *c == '.')
+        .collect();
+    number.parse().ok().filter(|price: &f32| *price >= 0.0)
 }
