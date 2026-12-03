@@ -297,6 +297,38 @@ export interface EnergyBreakdown {
   aux_wh: number;
 }
 
+export interface ForecastEnergy {
+  source: EnergySource;
+  quantity: number | null;
+  unit: string;
+  unit_price: number | null;
+  currency: string | null;
+  cost_cents: number | null;
+  price_source: 'station' | 'region' | 'unknown' | string;
+}
+
+export interface TripForecast {
+  distance_m: number;
+  duration_s: number;
+  energy: ForecastEnergy[];
+  total_cost_cents: number | null;
+  currency: string | null;
+  unknown: EnergySource[];
+}
+
+export function forecastTrip(
+  distanceM: number,
+  durationS: number,
+  region = 'BR',
+  signal?: AbortSignal,
+): Promise<TripForecast> {
+  return requestJson<TripForecast>(
+    '/v1/trips/forecast',
+    { method: 'POST', body: JSON.stringify({ distance_m: distanceM, duration_s: durationS, region }) },
+    signal,
+  );
+}
+
 export interface TripEstimate {
   distance_m: number;
   duration_s: number;

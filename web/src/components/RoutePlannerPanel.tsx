@@ -17,6 +17,8 @@ import { Bike, Car, ChevronDown, Footprints, Fuel, Plus } from 'lucide-react';
 import {
   errorMessage,
   estimateTrip,
+  forecastTrip,
+  type TripForecast,
   getVehicle,
   getRouteSignals,
   planAlternatives,
@@ -31,6 +33,7 @@ import {
   type VehicleProfile,
 } from '../api';
 import { activeVehicle, selectVehicle, type Garage, type GarageVehicle } from '../garage';
+import { convertBrl, loadMoney } from '../money';
 import type { Formatters } from '../format';
 import type { Translate } from '../i18n/en';
 import { useI18n } from '../i18n/useI18n';
@@ -343,6 +346,7 @@ export function RoutePlannerPanel({
   const [originResults, setOriginResults] = useState<Array<{ display_name: string; lat: string; lon: string }>>([]);
   const [originError, setOriginError] = useState<string | null>(null);
   const [routeOptions, setRouteOptions] = useState({ highways: true, tolls: true, ferries: true });
+  const [forecast, setForecast] = useState<TripForecast | null>(null);
   const [geoResults, setGeoResults] = useState<Array<{ display_name: string; lat: string; lon: string }>>([]);
   const [geoBusy, setGeoBusy] = useState(false);
   const [stops, setStops] = useState<Array<{ id: string; label: string; lat: number; lon: number }>>([]);
@@ -437,6 +441,18 @@ export function RoutePlannerPanel({
     setStatus('idle');
     onRouteChange(null);
   }, [cacheEpoch, onRouteChange]);
+
+  useEffect(() => {
+    if (result === null) {
+      setForecast(null);
+      return;
+    }
+    const controller = new AbortController();
+    forecastTrip(result.route.distance_m, result.route.duration_s, 'BR', controller.signal)
+      .then((next) => { if (!controller.signal.aborted) setForecast(next); })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [result]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -1354,6 +1370,24 @@ export function RoutePlannerPanel({
               value={averageSpeed === null ? '—' : format.speed(averageSpeed)}
             />
           </dl>
+
+          {forecast !== null && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-xs dark:border-emerald-900 dark:bg-emerald-500/5">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">Previsão da viagem</p>
+              <div className="mt-1 grid grid-cols-2 gap-1">
+                {forecast.energy.map((line) => (
+                  <p key={line.source} className="text-slate-600 dark:text-slate-300">
+                    {line.source}: {line.quantity === null ? '—' : line.quantity.toFixed(2)} {line.unit}
+                  </p>
+                ))}
+                <p className="col-span-2 font-semibold text-emerald-900 dark:text-emerald-200">
+                  Custo aproximado: {forecast.total_cost_cents === null
+                    ? 'desconhecido'
+                    : new Intl.NumberFormat(undefined, { style: 'currency', currency: loadMoney().currency }).format(convertBrl(forecast.total_cost_cents / 100, loadMoney()))}
+                </p>
+              </div>
+            </div>
+          )}
 
           <RouteSteps steps={result.route.steps ?? []} />
 
