@@ -445,3 +445,4 @@ const ru = {
 } satisfies LocaleMessages;
 
 export default ru;
+

@@ -143,6 +143,7 @@ export default function App() {
   const [garage, setGarage] = useState<Garage>(() => loadGarage());
   const [vehicleSetup, setVehicleSetup] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [languageChosen, setLanguageChosen] = useState(() => localStorage.getItem('pekwaab.lang') !== null);
   const [money, setMoney] = useState<MoneySettings>(loadMoney);
   const [units, setUnits] = useState<UnitSettings>(loadUnits);
   const [showInternal, setShowInternal] = useState(
@@ -351,6 +352,22 @@ export default function App() {
         : t('hazards.updatedAt', { time: format.clockTime(hazardsUpdatedAt) });
 
   const activeGarageVehicle = activeVehicle(garage);
+  if (activeGarageVehicle === null && !languageChosen) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-slate-100 px-4 py-8 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+        <div className="w-full max-w-sm space-y-5 text-center">
+          <img src="/icon.svg" alt="" width={56} height={56} className="mx-auto size-14 rounded-2xl shadow-sm" />
+          <div>
+            <h1 className="text-xl font-semibold tracking-tight">{t('common.language')}</h1>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{t('app.tagline')}</p>
+          </div>
+          <div className="flex justify-center">
+            <LanguageSelector onChosen={() => setLanguageChosen(true)} />
+          </div>
+        </div>
+      </div>
+    );
+  }
   if (activeGarageVehicle === null || vehicleSetup) {
     return (
       <div className="min-h-dvh bg-slate-100 px-4 py-8 text-slate-900 dark:bg-slate-950 dark:text-slate-100">

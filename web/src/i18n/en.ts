@@ -448,3 +448,4 @@ const pluralMessages: Record<PluralKey, string> = {
 export const en: LocaleMessages = { ...simpleMessages, ...pluralMessages };
 
 export default en;
+

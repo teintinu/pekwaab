@@ -420,3 +420,4 @@ const pt = {
 } satisfies LocaleMessages;
 
 export default pt;
+

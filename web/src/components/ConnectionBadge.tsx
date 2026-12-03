@@ -11,15 +11,15 @@ export function ConnectionBadge({ online }: ConnectionBadgeProps) {
   const label = online ? t('common.online') : t('common.offline');
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+      title={label}
+      aria-label={label}
+      className={`inline-grid size-7 place-items-center rounded-full ${
         online
           ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300'
           : 'bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300'
       }`}
-      aria-label={label}
     >
-      <Icon className="size-3" aria-hidden="true" />
-      {label}
+      <Icon className="size-3.5" aria-hidden="true" />
     </span>
   );
 }

@@ -445,3 +445,4 @@ const de = {
 } satisfies LocaleMessages;
 
 export default de;
+

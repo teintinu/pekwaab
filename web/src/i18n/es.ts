@@ -424,3 +424,4 @@ const es = {
 } satisfies LocaleMessages;
 
 export default es;
+

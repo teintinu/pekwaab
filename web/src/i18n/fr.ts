@@ -436,3 +436,4 @@ const fr = {
 } satisfies LocaleMessages;
 
 export default fr;
+
