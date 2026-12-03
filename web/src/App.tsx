@@ -30,6 +30,7 @@ import { TrackerPanel } from './components/TrackerPanel';
 import { VehicleForm } from './components/VehicleForm';
 import { VehicleSwitcher } from './components/VehicleSwitcher';
 import { DrivingHUD } from './components/DrivingHUD';
+import { TollsPanel } from './components/TollsPanel';
 import { activeVehicle, loadGarage, upsertVehicle, type Garage } from './garage';
 import {
   pathDistanceMeters,
@@ -397,6 +398,7 @@ export default function App() {
             bookmarks={bookmarks.bookmarks}
             onRouteChange={handleRouteChange}
           />
+          <TollsPanel route={plannedRoute} online={online} />
         </div>
 
         <footer className="mt-5 space-y-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
@@ -534,7 +536,7 @@ export default function App() {
                 onRouteRemoved={() => setCacheEpoch((current) => current + 1)}
               />
             )}
-            <VehicleForm
+          <VehicleForm
               online={online}
               onSaved={(profile, label) =>
                 setGarage((current) => upsertVehicle(current, profile, label))

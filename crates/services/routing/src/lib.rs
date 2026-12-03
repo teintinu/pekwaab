@@ -11,10 +11,11 @@ use axum::{
     routing::{get, post},
     Json, Router,
 };
-use pekwaab_domain::entities::{GeoPoint, PlaceCandidate, VehicleKind};
-use pekwaab_domain::ports::{AmenityProvider, RoutingProvider};
+use pekwaab_domain::entities::{GeoPoint, PlaceCandidate, TollClass, TollProfile, VehicleKind};
+use pekwaab_domain::ports::{AmenityProvider, NoTolls, RoutingProvider, TollProvider};
 use pekwaab_domain::use_cases::{
-    FindUpcomingPlaces, InsertNextStop, PlanRoute, UpcomingRequest, DEFAULT_CORRIDOR_M,
+    EstimateTolls, FindUpcomingPlaces, InsertNextStop, PlanRoute, UpcomingRequest,
+    DEFAULT_CORRIDOR_M, DEFAULT_TOLL_CORRIDOR_M,
 };
 use pekwaab_http::{health, to_response};
 use serde::Deserialize;
@@ -23,11 +24,21 @@ use serde::Deserialize;
 pub struct State {
     pub routing: Arc<dyn RoutingProvider>,
     pub amenities: Arc<dyn AmenityProvider>,
+    pub tolls: Arc<dyn TollProvider>,
 }
 
 impl State {
     pub fn new(routing: Arc<dyn RoutingProvider>, amenities: Arc<dyn AmenityProvider>) -> Self {
-        Self { routing, amenities }
+        Self {
+            routing,
+            amenities,
+            tolls: Arc::new(NoTolls),
+        }
+    }
+
+    pub fn with_tolls(mut self, tolls: Arc<dyn TollProvider>) -> Self {
+        self.tolls = tolls;
+        self
     }
 }
 
@@ -37,6 +48,7 @@ pub fn router(state: State) -> Router {
         .route("/v1/route", post(plan_route))
         .route("/v1/route/upcoming", post(upcoming))
         .route("/v1/route/insert-stop", post(insert_stop))
+        .route("/v1/route/tolls", post(tolls))
         .with_state(state)
 }
 
@@ -179,4 +191,61 @@ fn bounds(points: &[GeoPoint], corridor_m: f64) -> (f64, f64, f64, f64) {
         .fold(f64::MIN, f64::max)
         + lon_delta;
     (min_lat, min_lon, max_lat, max_lon)
+}
+
+#[derive(Debug, Deserialize)]
+struct TollRequest {
+    waypoints: Vec<GeoPoint>,
+    #[serde(default = "default_toll_class")]
+    toll_class: TollClass,
+    #[serde(default)]
+    axles: Option<u8>,
+}
+
+fn default_toll_class() -> TollClass {
+    TollClass::Car
+}
+
+async fn tolls(AxumState(state): AxumState<State>, Json(body): Json<TollRequest>) -> Response {
+    if body.waypoints.len() < 2 {
+        return to_response(pekwaab_domain::DomainError::Validation(
+            "waypoints must contain at least two points".into(),
+        ));
+    }
+    let provider = state.routing.clone();
+    let route = match tokio::task::spawn_blocking(move || {
+        PlanRoute {
+            routing: provider.as_ref(),
+        }
+        .execute(&body.waypoints)
+    })
+    .await
+    {
+        Ok(Ok(route)) => route,
+        Ok(Err(error)) => return to_response(error),
+        Err(_) => {
+            return to_response(pekwaab_domain::DomainError::Upstream(
+                "routing task failed".into(),
+            ))
+        }
+    };
+    let (min_lat, min_lon, max_lat, max_lon) = bounds(&route.geometry, DEFAULT_TOLL_CORRIDOR_M);
+    let provider = state.tolls.clone();
+    let plazas = tokio::task::spawn_blocking(move || {
+        provider
+            .plazas(min_lat, min_lon, max_lat, max_lon)
+            .unwrap_or_default()
+    })
+    .await
+    .unwrap_or_default();
+    let profile = TollProfile {
+        class: body.toll_class,
+        axles: body.axles,
+    };
+    match EstimateTolls.execute(&route, &plazas, profile, DEFAULT_TOLL_CORRIDOR_M * 2.0) {
+        Ok(estimate) => {
+            Json(serde_json::json!({ "route": route, "tolls": estimate })).into_response()
+        }
+        Err(error) => to_response(error),
+    }
 }

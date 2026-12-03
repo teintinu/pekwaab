@@ -308,6 +308,10 @@ const fr = {
     'Aucun plan de recharge n’est disponible pour cet itinéraire.',
   'route.chargingNotNeeded':
     'Aucune recharge nécessaire — l’itinéraire est dans l’autonomie actuelle.',
+  "route.tolls": "Péages",
+  "route.tollPlazas": "gares de péage",
+  "route.tollUnknown": "à confirmer",
+  "route.tollUnknownHint": "prix à confirmer",
   'route.chargingInfeasible':
     'Non réalisable avec le niveau de charge actuel, la réserve et les bornes le long de cet itinéraire.',
   'route.chargeStop':

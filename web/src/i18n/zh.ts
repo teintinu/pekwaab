@@ -272,6 +272,10 @@ const zh = {
   'route.chargingNeedsEstimate': '充电停靠点需要路线能耗估算。',
   'route.chargingUnavailable': '此路线没有可用的充电方案。',
   'route.chargingNotNeeded': '无需充电 — 路线在当前续航范围内。',
+  "route.tolls": "过路费",
+  "route.tollPlazas": "收费站",
+  "route.tollUnknown": "待确认",
+  "route.tollUnknownHint": "价格待确认",
   'route.chargingInfeasible':
     '按当前电量、预留量和沿途充电站，此路线不可行。',
   'route.chargeStop': '充电 {duration} · 电量 {arrival} → {departure}',

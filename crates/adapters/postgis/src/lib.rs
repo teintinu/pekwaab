@@ -5,8 +5,8 @@
 
 use std::sync::Mutex;
 
-use pekwaab_domain::entities::{PlaceCandidate, PlaceCategory};
-use pekwaab_domain::ports::AmenityProvider;
+use pekwaab_domain::entities::{PlaceCandidate, PlaceCategory, TollPlaza};
+use pekwaab_domain::ports::{AmenityProvider, TollProvider};
 use pekwaab_domain::DomainError;
 use postgres::{Client, NoTls};
 
@@ -106,5 +106,65 @@ mod tests {
         assert_eq!(category_of("food"), Some(PlaceCategory::Food));
         assert_eq!(category_of("restroom"), Some(PlaceCategory::Restroom));
         assert_eq!(category_of("bank"), None);
+    }
+}
+
+/// Reads `toll_plazas` (osm_id, name, operator, country_code, currency, geom in EPSG:4326).
+pub struct PostgisTolls {
+    client: Mutex<Client>,
+}
+
+impl PostgisTolls {
+    pub fn new(database_url: &str) -> Result<Self, DomainError> {
+        let client = Client::connect(database_url, NoTls)
+            .map_err(|error| DomainError::Upstream(error.to_string()))?;
+        Ok(Self {
+            client: Mutex::new(client),
+        })
+    }
+}
+
+impl TollProvider for PostgisTolls {
+    fn plazas(
+        &self,
+        min_lat: f64,
+        min_lon: f64,
+        max_lat: f64,
+        max_lon: f64,
+    ) -> Result<Vec<TollPlaza>, DomainError> {
+        let mut client = self
+            .client
+            .lock()
+            .map_err(|_| DomainError::Upstream("postgis connection lock poisoned".into()))?;
+        let rows = client
+            .query(
+                "SELECT osm_id, name, operator, country_code, currency, ST_Y(geom), ST_X(geom)
+                 FROM toll_plazas
+                 WHERE geom && ST_MakeEnvelope($1, $2, $3, $4, 4326)
+                 LIMIT 500",
+                &[&min_lon, &min_lat, &max_lon, &max_lat],
+            )
+            .map_err(|error| DomainError::Upstream(format!("tolls query failed: {error}")))?;
+        let mut plazas = Vec::with_capacity(rows.len());
+        for row in rows {
+            let osm_id: i64 = row.get(0);
+            let name: Option<String> = row.get(1);
+            let operator: Option<String> = row.get(2);
+            let country_code: Option<String> = row.get(3);
+            let currency: Option<String> = row.get(4);
+            let lat: f64 = row.get(5);
+            let lon: f64 = row.get(6);
+            plazas.push(TollPlaza {
+                id: format!("osm/{osm_id}"),
+                name: name.unwrap_or_else(|| "Toll plaza".into()),
+                operator,
+                lat,
+                lon,
+                country_code: country_code.unwrap_or_else(|| "BR".into()),
+                currency: currency.unwrap_or_else(|| "BRL".into()),
+                prices: Vec::new(),
+            });
+        }
+        Ok(plazas)
     }
 }

@@ -1,17 +1,19 @@
 //! Estimates the toll plazas and total price along a route for a vehicle category.
 
+use serde::Serialize;
+
 use crate::entities::{haversine_m, GeoPoint, Route, TollPlaza, TollProfile};
 use crate::DomainError;
 
 pub const DEFAULT_TOLL_CORRIDOR_M: f64 = 2_000.0;
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct TollOnRoute {
     pub plaza: TollPlaza,
     pub distance_m: f64,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct TollEstimate {
     pub plazas: Vec<TollOnRoute>,
     pub total_cents: u64,

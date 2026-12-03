@@ -313,6 +313,10 @@ const ru = {
     'Для этого маршрута нет плана зарядки.',
   'route.chargingNotNeeded':
     'Зарядка не нужна — маршрут укладывается в текущий запас хода.',
+  "route.tolls": "Платные дороги",
+  "route.tollPlazas": "пунктов оплаты",
+  "route.tollUnknown": "уточняется",
+  "route.tollUnknownHint": "цена уточняется",
   'route.chargingInfeasible':
     'Невозможно при текущем уровне заряда, резерве и станциях на этом маршруте.',
   'route.chargeStop': 'Зарядка {duration} · батарея {arrival} → {departure}',

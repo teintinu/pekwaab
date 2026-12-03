@@ -298,6 +298,10 @@ const es = {
     'No hay ningún plan de carga disponible para esta ruta.',
   'route.chargingNotNeeded':
     'No hace falta cargar — la ruta está dentro de la autonomía actual.',
+  "route.tolls": "Peajes",
+  "route.tollPlazas": "plazas de peaje",
+  "route.tollUnknown": "por confirmar",
+  "route.tollUnknownHint": "precio por confirmar",
   'route.chargingInfeasible':
     'No es viable con el estado de carga actual, la reserva y las estaciones a lo largo de esta ruta.',
   'route.chargeStop': 'Cargar {duration} · batería {arrival} → {departure}',

@@ -11,6 +11,7 @@ mod kv;
 mod offline;
 mod place_search;
 mod routing;
+mod toll;
 mod traffic;
 mod vehicle;
 
@@ -23,5 +24,6 @@ pub use kv::*;
 pub use offline::*;
 pub use place_search::*;
 pub use routing::*;
+pub use toll::*;
 pub use traffic::*;
 pub use vehicle::*;

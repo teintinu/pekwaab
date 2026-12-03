@@ -74,6 +74,14 @@ data:
       { column = 'category', type = 'text', not_null = true },
       { column = 'geom', type = 'point', projection = 4326, not_null = true },
     })
+    tables.toll_plazas = osm2pgsql.define_node_table('toll_plazas', {
+      { column = 'osm_id', type = 'int8', not_null = true },
+      { column = 'name', type = 'text' },
+      { column = 'operator', type = 'text' },
+      { column = 'country_code', type = 'text' },
+      { column = 'currency', type = 'text' },
+      { column = 'geom', type = 'point', projection = 4326, not_null = true },
+    })
     local function category(tags)
       local amenity = tags.amenity
       if amenity == 'fuel' then return 'fuel' end
@@ -87,6 +95,16 @@ data:
     end
 
     function osm2pgsql.process_node(object)
+      if object.tags.barrier == 'toll_booth' then
+        tables.toll_plazas:insert({
+          osm_id = object.id,
+          name = object.tags.name,
+          operator = object.tags.operator,
+          country_code = 'BR',
+          currency = 'BRL',
+          geom = object:as_point(),
+        })
+      end
       local value = category(object.tags)
       if value == nil then return end
       tables.amenities:insert({

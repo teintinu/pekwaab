@@ -173,6 +173,42 @@ export function putVehicle(
   );
 }
 
+export interface TollPlaza {
+  id: string;
+  name: string;
+  operator: string | null;
+  lat: number;
+  lon: number;
+  country_code: string;
+  currency: string;
+  prices: Array<{
+    class: string;
+    axles: number | null;
+    amount_cents: number | null;
+    currency: string;
+  }>;
+}
+
+export interface TollEstimate {
+  plazas: Array<{ plaza: TollPlaza; distance_m: number }>;
+  total_cents: number;
+  currency: string | null;
+  unknown_count: number;
+}
+
+export async function estimateTolls(
+  waypoints: readonly TripPoint[],
+  tollClass: 'motorcycle' | 'car' | 'truck' | 'bus' = 'car',
+  axles?: number,
+  signal?: AbortSignal,
+): Promise<{ route: Route; tolls: TollEstimate }> {
+  return requestJson<{ route: Route; tolls: TollEstimate }>(
+    '/v1/route/tolls',
+    { method: 'POST', body: JSON.stringify({ waypoints, toll_class: tollClass, axles }) },
+    signal,
+  );
+}
+
 export interface TripPoint {
   lat: number;
   lon: number;

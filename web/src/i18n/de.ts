@@ -317,6 +317,10 @@ const de = {
     'Für diese Route ist kein Ladeplan verfügbar.',
   'route.chargingNotNeeded':
     'Kein Laden nötig — die Route liegt innerhalb der aktuellen Reichweite.',
+  "route.tolls": "Maut",
+  "route.tollPlazas": "Mautstellen",
+  "route.tollUnknown": "zu bestätigen",
+  "route.tollUnknownHint": "Preis zu bestätigen",
   'route.chargingInfeasible':
     'Mit dem aktuellen Ladezustand, der Reserve und den Stationen entlang dieser Route nicht machbar.',
   'route.chargeStop': 'Laden {duration} · Batterie {arrival} → {departure}',

@@ -296,6 +296,10 @@ const simpleMessages = {
   'route.chargingUnavailable': 'No charging plan is available for this route.',
   'route.chargingNotNeeded':
     'No charging needed — the route is within the current range.',
+  "route.tolls": "Tolls",
+  "route.tollPlazas": "toll plazas",
+  "route.tollUnknown": "to confirm",
+  "route.tollUnknownHint": "price to confirm",
   'route.chargingInfeasible':
     'Not feasible with the current state of charge, reserve and stations along this route.',
   'route.chargeStop': 'Charge {duration} · battery {arrival} → {departure}',

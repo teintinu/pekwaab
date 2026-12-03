@@ -294,6 +294,10 @@ const pt = {
     'Não há plano de carregamento disponível para este percurso.',
   'route.chargingNotNeeded':
     'Não é necessário carregar — o percurso está dentro da autonomia atual.',
+  "route.tolls": "Pedágios",
+  "route.tollPlazas": "praças de pedágio",
+  "route.tollUnknown": "a confirmar",
+  "route.tollUnknownHint": "preço a confirmar",
   'route.chargingInfeasible':
     'Não é viável com o estado de carga atual, a reserva e as estações ao longo deste percurso.',
   'route.chargeStop': 'Carregar {duration} · bateria {arrival} → {departure}',

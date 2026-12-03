@@ -310,6 +310,10 @@ const nl = {
     'Voor deze route is geen laadplan beschikbaar.',
   'route.chargingNotNeeded':
     'Laden niet nodig — de route valt binnen het huidige bereik.',
+  "route.tolls": "Tol",
+  "route.tollPlazas": "tolpoorten",
+  "route.tollUnknown": "te bevestigen",
+  "route.tollUnknownHint": "prijs te bevestigen",
   'route.chargingInfeasible':
     'Niet haalbaar met het huidige laadniveau, de reserve en de stations langs deze route.',
   'route.chargeStop': 'Laden {duration} · accu {arrival} → {departure}',
