@@ -197,6 +197,10 @@ export default function App() {
       .catch(() => undefined);
   }, []);
   const handleCloseReport = useCallback(() => setReportPoint(null), []);
+  const handleDetour = useCallback((route: Route) => {
+    setPlannedRoute(route);
+  }, []);
+
   const handleRouteChange = useCallback((route: Route | null) => {
     setPlannedRoute(route);
     setMainRoute(route);
@@ -433,6 +437,7 @@ export default function App() {
             cacheEpoch={cacheEpoch}
             bookmarks={bookmarks.bookmarks}
             onRouteChange={handleRouteChange}
+            onDetour={handleDetour}
           />
           <TollsPanel route={plannedRoute} online={online} />
         </div>

@@ -253,6 +253,7 @@ interface RoutePlannerPanelProps {
   bookmarks?: readonly Bookmark[];
   cacheEpoch: number;
   onRouteChange: (route: Route | null) => void;
+  onDetour?: (route: Route) => void;
 }
 
 export function RoutePlannerPanel({
@@ -262,6 +263,7 @@ export function RoutePlannerPanel({
   bookmarks = [],
   cacheEpoch,
   onRouteChange,
+  onDetour,
 }: RoutePlannerPanelProps) {
   const { t, format } = useI18n();
   const [origin, setOrigin] = useState<PointInput>({ lat: '', lon: '' });
@@ -273,10 +275,18 @@ export function RoutePlannerPanel({
   const [selectedPlace, setSelectedPlace] = useState<{ label: string; lat: number; lon: number } | null>(null);
   const [alternatives, setAlternatives] = useState<Route[]>([]);
   const formRef = useRef<HTMLFormElement>(null);
+  const latestRef = useRef(latest);
+  latestRef.current = latest;
+  const stopsRef = useRef(stops);
+  stopsRef.current = stops;
+  const destinationRef = useRef(destination);
+  destinationRef.current = destination;
   const [errors, setErrors] = useState<FieldErrors>({});
   const [status, setStatus] = useState<'idle' | 'loading'>('idle');
   const [routeError, setRouteError] = useState<string | null>(null);
   const [result, setResult] = useState<RoutePlan | null>(null);
+  const resultRef = useRef(result);
+  resultRef.current = result;
   const [source, setSource] = useState<RouteSource | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
@@ -456,6 +466,46 @@ export function RoutePlannerPanel({
     return () => window.clearInterval(timer);
   }, [online, tracking, result]);
 
+
+  useEffect(() => {
+    if (!online || !tracking) return;
+    const timer = window.setInterval(() => {
+      const current = latestRef.current;
+      const plan = resultRef.current;
+      if (current === null || plan === null) return;
+      if (distanceToRouteMeters(current, plan.route) < 150) return;
+      const next = stopsRef.current[0];
+      const lat = next?.lat ?? Number(destinationRef.current.lat);
+      const lon = next?.lon ?? Number(destinationRef.current.lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+      void planRoute([
+        { lat: current.lat, lon: current.lon, timestamp_ms: Date.now() },
+        { lat, lon, timestamp_ms: Date.now() + 1000 },
+      ])
+        .then((leg) => onDetour?.(leg))
+        .catch(() => undefined);
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [online, tracking, onDetour, planRoute]);
+
+  function distanceToRouteMeters(point: { lat: number; lon: number }, route: Route): number {
+    let best = Infinity;
+    for (let index = 0; index + 1 < route.geometry.length; index += 1) {
+      const a = route.geometry[index];
+      const b = route.geometry[index + 1];
+      const scale = 111_320 * Math.cos((point.lat * Math.PI) / 180);
+      const ax = (a.lon - point.lon) * scale;
+      const ay = (a.lat - point.lat) * 110_540;
+      const bx = (b.lon - point.lon) * scale;
+      const by = (b.lat - point.lat) * 110_540;
+      const dx = bx - ax;
+      const dy = by - ay;
+      const length = dx * dx + dy * dy;
+      const t = length === 0 ? 0 : Math.max(0, Math.min(1, -(ax * dx + ay * dy) / length));
+      best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+    }
+    return best;
+  }
   const handlePlan = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!online || status === 'loading' || (tracking && latest === null)) {
