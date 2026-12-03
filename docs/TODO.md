@@ -36,3 +36,18 @@ Route options are UI-only on web; the routing adapter still needs to honour the 
 - P2P toll-price exchange with signatures.
 - Native libp2p on Android/iOS and js-libp2p in the web client.
 - Validate the production image tag/rollout and store artifacts.
+
+## Trip forecast, per-source consumption and prices (R32–R35)
+
+- Add `EnergyConsumption` per source to `VehicleProfile` (kWh/100 km, L/100 km, kg/100 km) and expose
+  one input per selected source in all three clients.
+- Extend `EnergyEstimate`/`/v1/trips/estimate` with kilometers, duration, per-source quantity and an
+  approximate cost plus currency/known/unknown state.
+- Store station prices: charging kWh, fuel liter, CNG kg. Extend PostGIS `amenities` with `price` and
+  `price_unit`; keep the value nullable.
+- Add `region_energy_prices(region_code, source, price, unit, currency, updated_ms)` and a resolver:
+  station price first, then region average; unknown when both are missing.
+- Import/update station prices where OSM/OCM provides them; seed regional averages for the alpha.
+- Show the forecast (km, time, kWh/liters, cost) in the PWA, Android and iPhone before starting.
+- No migrations before 1.0.0: update `CREATE TABLE IF NOT EXISTS`, recreate alpha DBs and importer data.
+
