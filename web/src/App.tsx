@@ -347,6 +347,13 @@ export default function App() {
           </div>
           <h1 className="text-2xl font-semibold tracking-tight">{t('vehicle.onboardingTitle')}</h1>
           <p className="text-sm text-slate-600 dark:text-slate-300">{t('vehicle.onboardingLead')}</p>
+          <VehicleForm
+            online={online}
+            onSaved={(profile, label) => {
+              setGarage((current) => upsertVehicle(current, profile, label));
+              setVehicleSetup(false);
+            }}
+          />
           {activeGarageVehicle !== null && (
             <button
               type="button"
