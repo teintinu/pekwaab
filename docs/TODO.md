@@ -25,7 +25,7 @@ honour it. The same disabled state and tooltip must appear on Android and iPhone
 ## Route planner UX
 
 Web is done. Android/iOS still need the same controls: origin search, permission-aware current location,
-explicit origin while simulating, stops add/reorder/remove, route options and "Planejar percurso".
+explicit origin while simulating, stops add/reorder/remove, route options and "Planejar viagem".
 Route options are UI-only on web; the routing adapter still needs to honour the avoid flags.
 
 ## Data and infrastructure
