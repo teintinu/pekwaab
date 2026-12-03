@@ -354,6 +354,7 @@ async fn import(
                     base + 1, base + 2, base + 3, base + 4, base + 5, base + 6, base + 7
                 ));
                 params.push(Box::new(*id));
+                params.push(Box::new(*id));
                 params.push(Box::new(name.clone()));
                 params.push(Box::new(category.clone()));
                 params.push(Box::new(*power));
