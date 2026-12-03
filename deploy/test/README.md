@@ -4,6 +4,7 @@ Starts two independent Pekwaab car stacks (trips/charging/gateway/web/controller
 PostGIS, routing and hazards. This mirrors "both drivers on alpha, separate screens".
 
 ```sh
+docker build -t pekwaab-test:local .
 docker compose -f deploy/test/compose.yaml up --build
 ```
 

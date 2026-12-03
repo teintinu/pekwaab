@@ -1,9 +1,6 @@
 name: pekwaab-acceptance
 x-app: &app
   image: pekwaab-test:local
-  build:
-    context: ../..
-    dockerfile: Dockerfile
   restart: unless-stopped
   user: "0:0"
 
