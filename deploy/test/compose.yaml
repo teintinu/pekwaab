@@ -91,7 +91,9 @@ services:
       CHARGING_PORT: 8082
       TRIPS_URL: http://car1-trips:8081
       POSTGIS_URL: postgres://pekwaab:pekwaab@postgis:5432/pekwaab
-    depends_on: [car1-trips, postgis]
+    depends_on:
+      car1-trips: { condition: service_started }
+      postgis: { condition: service_healthy }
 
   car1-gateway:
     <<: *app
@@ -145,7 +147,9 @@ services:
       CHARGING_PORT: 8082
       TRIPS_URL: http://car2-trips:8081
       POSTGIS_URL: postgres://pekwaab:pekwaab@postgis:5432/pekwaab
-    depends_on: [car2-trips, postgis]
+    depends_on:
+      car2-trips: { condition: service_started }
+      postgis: { condition: service_healthy }
 
   car2-gateway:
     <<: *app

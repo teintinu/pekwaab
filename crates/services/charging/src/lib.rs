@@ -59,12 +59,15 @@ async fn charging_stations(
         Ok(bbox) => bbox,
         Err(error) => return to_response(error),
     };
-    match state
-        .stations
-        .stations_bbox(min_lat, min_lon, max_lat, max_lon)
+    let stations = state.stations.clone();
+    match tokio::task::spawn_blocking(move || {
+        stations.stations_bbox(min_lat, min_lon, max_lat, max_lon)
+    })
+    .await
     {
-        Ok(stations) => Json(stations).into_response(),
-        Err(error) => to_response(error),
+        Ok(Ok(stations)) => Json(stations).into_response(),
+        Ok(Err(error)) => to_response(error),
+        Err(_) => to_response(DomainError::Upstream("charging query failed".into())),
     }
 }
 
@@ -94,17 +97,24 @@ async fn plan_charging(
         Ok(None) => return error_response(StatusCode::NOT_FOUND, "vehicle not configured"),
         Err(detail) => return to_response(DomainError::Upstream(detail)),
     };
-    let use_case = PlanCharging {
-        stations: state.stations.as_ref(),
-    };
-    match use_case.execute(
-        &vehicle,
-        &request.points,
-        request.reserve_percent,
-        request.start_soc_percent,
-    ) {
-        Ok(plan) => Json(plan).into_response(),
-        Err(error) => to_response(error),
+    let stations = state.stations.clone();
+    let points = request.points;
+    let result = tokio::task::spawn_blocking(move || {
+        PlanCharging {
+            stations: stations.as_ref(),
+        }
+        .execute(
+            &vehicle,
+            &points,
+            request.reserve_percent,
+            request.start_soc_percent,
+        )
+    })
+    .await;
+    match result {
+        Ok(Ok(plan)) => Json(plan).into_response(),
+        Ok(Err(error)) => to_response(error),
+        Err(_) => to_response(DomainError::Upstream("charging plan failed".into())),
     }
 }
 
