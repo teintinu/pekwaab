@@ -14,6 +14,15 @@ use postgres::{Client, NoTls};
 use serde::Deserialize;
 
 type PoiRow = (i64, Option<String>, String, Option<f32>, String, f64, f64);
+type TollRow = (
+    i64,
+    Option<String>,
+    Option<String>,
+    String,
+    String,
+    f64,
+    f64,
+);
 
 #[derive(Clone)]
 struct Status {
@@ -316,7 +325,7 @@ async fn import(
         )?;
         let mut count = 0;
         let mut rows: Vec<PoiRow> = Vec::new();
-        let mut tolls: Vec<(i64, Option<String>, Option<String>, String, String, f64, f64)> = Vec::new();
+        let mut tolls: Vec<TollRow> = Vec::new();
         let mut transaction = client.transaction()?;
         for element in parsed.elements {
             let is_toll = element.tags.barrier.as_deref() == Some("toll_booth")
