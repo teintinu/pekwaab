@@ -8,7 +8,7 @@ export interface GarageVehicle {
   kind: VehicleKind;
   profile: VehicleProfile;
   color?: string;
-  icon?: 'car' | 'zap' | 'fuel';
+  icon?: string;
 }
 
 export interface Garage {
@@ -56,7 +56,7 @@ export function activeVehicle(garage: Garage): GarageVehicle | null {
 
 export interface VehicleStyle {
   color?: string;
-  icon?: 'car' | 'zap' | 'fuel';
+  icon?: string;
 }
 
 export function upsertVehicle(

@@ -1,4 +1,5 @@
 import { Car, LoaderCircle, RefreshCw, Save } from 'lucide-react';
+import { VEHICLE_GLYPHS, VehicleGlyph } from './VehicleGlyph';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   errorMessage,
@@ -63,13 +64,6 @@ const NUMBER_FIELD_DEFINITIONS: readonly NumberFieldDefinition[] = [
   { name: 'tank_liters', labelKey: 'vehicle.field.tank', unitKey: 'unit.liters' },
   { name: 'mass_kg', labelKey: 'vehicle.field.mass', unitKey: 'unit.kg' },
   { name: 'drag_area', labelKey: 'vehicle.field.dragArea', unitKey: 'unit.squareMeters' },
-  {
-    name: 'battery_soc_percent',
-    labelKey: 'vehicle.field.soc',
-    unitKey: 'unit.percent',
-    max: 100,
-    maxErrorKey: 'vehicle.error.socRange',
-  },
 ];
 
 type NumericValues = Record<NumericField, string>;
@@ -80,6 +74,7 @@ interface FormValues {
   sources: EnergySource[];
   connectors: ConnectorType[];
   consumption: Partial<Record<EnergySource, string>>;
+  states: Partial<Record<EnergySource, string>>;
   numbers: NumericValues;
 }
 
@@ -94,6 +89,7 @@ function emptyForm(): FormValues {
     sources: ['electric'],
     connectors: ['ccs2'],
     consumption: {},
+    states: {},
     numbers: {
       battery_kwh_usable: '',
       reference_consumption_wh_per_km: '',
@@ -119,6 +115,7 @@ function profileToForm(profile: VehicleProfile): FormValues {
     sources,
     connectors: profile.connectors ?? (profile.connector ? [profile.connector] : ['ccs2']),
     consumption: Object.fromEntries((profile.consumption_per_source ?? []).map((item) => [item.source, String(item.value_per_100km)])),
+    states: Object.fromEntries((profile.energy_state_per_source ?? []).map((item) => [item.source, String(item.percent)])),
     numbers: {
       battery_kwh_usable: toInput(profile.battery_kwh_usable),
       reference_consumption_wh_per_km: toInput(profile.reference_consumption_wh_per_km),
@@ -191,7 +188,9 @@ function validateNumbers(
 
 interface VehicleFormProps {
   online: boolean;
-  onSaved?: (profile: VehicleProfile, label: string, style?: { color: string; icon: 'car' | 'zap' | 'fuel' }) => void;
+  initialLabel?: string;
+  initialIcon?: string;
+  onSaved?: (profile: VehicleProfile, label: string, style?: { color: string; icon: string }) => void;
 }
 
 function modelLabel(model: VehicleModel): string {
@@ -212,12 +211,13 @@ function modelToNumbers(model: VehicleModel): NumericValues {
   };
 }
 
-export function VehicleForm({ online, onSaved }: VehicleFormProps) {
+export function VehicleForm({ online, initialLabel, initialIcon, onSaved }: VehicleFormProps) {
   const [modelQuery, setModelQuery] = useState('');
   const [models, setModels] = useState<VehicleModel[]>([]);
   const [selectedModel, setSelectedModel] = useState<string | null>(null);
   const [color, setColor] = useState('#0f766e');
-  const [vehicleIcon, setVehicleIcon] = useState<'car' | 'zap' | 'fuel'>('car');
+  const [vehicleIcon, setVehicleIcon] = useState(initialIcon ?? 'car');
+  const [name, setName] = useState(initialLabel ?? '');
   const { t, format } = useI18n();
   const tRef = useLatest(t);
   const formatRef = useLatest(format);
@@ -354,7 +354,7 @@ export function VehicleForm({ online, onSaved }: VehicleFormProps) {
 
   const applyModel = (model: VehicleModel) => {
     const sources: EnergySource[] = model.kind === 'electric' ? ['electric'] : model.kind === 'hybrid' ? ['electric', 'gasoline'] : ['gasoline'];
-    setForm({ kind: model.kind, sources, connectors: ['ccs2'], consumption: form.consumption, numbers: modelToNumbers(model) });
+    setForm({ kind: model.kind, sources, connectors: ['ccs2'], consumption: form.consumption, states: form.states, numbers: modelToNumbers(model) });
     setSelectedModel(modelLabel(model));
     setTouched({});
   };
@@ -379,7 +379,7 @@ export function VehicleForm({ online, onSaved }: VehicleFormProps) {
         tone: 'warning',
         text: t('vehicle.savedOnDevice'),
       });
-      onSaved?.(profile, selectedModel ?? t('vehicle.defaultLabel'), { color, icon: vehicleIcon });
+      onSaved?.(profile, name.trim() || selectedModel || t('vehicle.defaultLabel'), { color, icon: vehicleIcon });
       return;
     }
 
@@ -396,7 +396,7 @@ export function VehicleForm({ online, onSaved }: VehicleFormProps) {
       setMessage({ tone: 'success', text: t('vehicle.saved') });
       onSaved?.(
         saved ?? profile,
-        selectedModel ?? t('vehicle.defaultLabel'),
+        name.trim() || selectedModel || t('vehicle.defaultLabel'),
       );
     } catch (requestError) {
       if (isRetryableApiError(requestError)) {
@@ -420,7 +420,23 @@ export function VehicleForm({ online, onSaved }: VehicleFormProps) {
   return (
     <Panel title={t('vehicle.panel')} icon={Car}>
       <form onSubmit={handleSubmit} noValidate className="space-y-3">
-        <div className="space-y-1">
+        <label className="block text-xs font-medium text-slate-600 dark:text-slate-300">
+          Nome do veículo
+          <input
+            type="text"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="Ex.: MG4 da família"
+            className={FIELD_CLASS}
+            disabled={disabled}
+          />
+        </label>
+
+        <details className="rounded-xl border border-slate-200 bg-white p-2 text-xs dark:border-slate-700 dark:bg-slate-900" open={!profileExists}>
+          <summary className="cursor-pointer font-medium text-slate-600 dark:text-slate-300">
+            {selectedModel ?? (profileExists ? 'Modelo já cadastrado — alterar' : 'Escolher modelo')}
+          </summary>
+        <div className="mt-2 space-y-1">
           <label
             htmlFor="vehicle-model-search"
             className="text-xs font-medium text-slate-600 dark:text-slate-300"
@@ -459,7 +475,8 @@ export function VehicleForm({ online, onSaved }: VehicleFormProps) {
           <p className="text-[10px] leading-snug text-slate-500 dark:text-slate-400">
             {t('vehicle.searchHint')}
           </p>
-        </div>
+          </div>
+        </details>
 
         <fieldset className="space-y-1">
           <legend className="text-xs font-medium text-slate-600 dark:text-slate-300">
@@ -534,6 +551,18 @@ export function VehicleForm({ online, onSaved }: VehicleFormProps) {
                 onChange={(event) => setForm((current) => ({ ...current, consumption: { ...current.consumption, [source]: event.target.value } }))}
                 className={FIELD_CLASS}
               />
+            </label>
+          ))}
+        </fieldset>
+
+        <fieldset className="grid grid-cols-2 gap-2.5">
+          <legend className="col-span-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Estado atual por fonte
+          </legend>
+          {form.sources.map((source) => (
+            <label key={source} className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
+              {source === 'electric' ? 'Carga da bateria' : `Combustível restante — ${t(`energy.${source}` as SimpleKey)}`} (%)
+              <input type="number" min="0" max="100" step="1" value={form.states[source] ?? ''} onChange={(event) => setForm((current) => ({ ...current, states: { ...current.states, [source]: event.target.value } }))} className={FIELD_CLASS} />
             </label>
           ))}
         </fieldset>
@@ -618,14 +647,16 @@ export function VehicleForm({ online, onSaved }: VehicleFormProps) {
               ))}
             </div>
           </div>
-          <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
+          <div className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
             Ícone
-            <select value={vehicleIcon} onChange={(event) => setVehicleIcon(event.target.value as 'car' | 'zap' | 'fuel')} className={FIELD_CLASS}>
-              <option value="car">Carro</option>
-              <option value="zap">Elétrico</option>
-              <option value="fuel">Combustão</option>
-            </select>
-          </label>
+            <div className="mt-1 flex flex-wrap gap-1">
+              {VEHICLE_GLYPHS.map((glyph) => (
+                <button key={glyph.id} type="button" title={glyph.label} aria-label={glyph.label} onClick={() => setVehicleIcon(glyph.id)} className={`grid size-8 place-items-center rounded-lg border ${vehicleIcon === glyph.id ? 'border-emerald-600 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-white text-slate-600'}`}>
+                  <VehicleGlyph icon={glyph.id} />
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
         <div className="flex gap-2">

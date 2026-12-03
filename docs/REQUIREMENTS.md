@@ -90,6 +90,12 @@ Settings is tabbed: General (language, units, reference currency, offline corrid
 select, edit, remove, add), Offline (cache/sync) and Advanced (alpha internals). Opening Settings must
 not force a new vehicle form; existing garage vehicles are listed and managed.
 
+## Vehicle profile form (R43)
+
+The vehicle form keeps the chosen model visible instead of asking again, has an editable vehicle name,
+offers free SVG glyphs for car/truck/bus/motorcycle, and records energy level per source (battery,
+gasoline, ethanol, diesel, CNG). Labels distinguish consumption from current level.
+
 ## Peer-to-peer swarm (R19)
 
 - Domain: geohash cells (`encode`, `bounds`, precision 4–7) and `AdaptiveSwarmRegion`: target 8 peers

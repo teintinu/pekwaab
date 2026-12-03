@@ -25,6 +25,13 @@ pub enum EnergySource {
     Cng,
 }
 
+/// Current level of one energy source, in percent.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EnergyState {
+    pub source: EnergySource,
+    pub percent: f64,
+}
+
 /// Average consumption for one energy source, in its natural unit per 100 km.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EnergyConsumption {
@@ -71,6 +78,8 @@ pub struct VehicleProfile {
     pub connectors: Vec<ConnectorType>,
     #[serde(default)]
     pub consumption_per_source: Vec<EnergyConsumption>,
+    #[serde(default)]
+    pub energy_state_per_source: Vec<EnergyState>,
     /// Maximum power accepted by the car, kW.
     #[serde(default)]
     pub max_charge_power_kw: Option<f64>,
@@ -100,6 +109,7 @@ impl Default for VehicleProfile {
             connector: None,
             connectors: Vec::new(),
             consumption_per_source: Vec::new(),
+            energy_state_per_source: Vec::new(),
             max_charge_power_kw: None,
         }
     }
@@ -117,6 +127,13 @@ impl VehicleProfile {
             return Err(DomainError::Validation(
                 "drag_area must be in (0, 10]".into(),
             ));
+        }
+        for state in &self.energy_state_per_source {
+            if !state.percent.is_finite() || !(0.0..=100.0).contains(&state.percent) {
+                return Err(DomainError::Validation(
+                    "energy state must be between 0 and 100".into(),
+                ));
+            }
         }
         for consumption in &self.consumption_per_source {
             if !consumption.value_per_100km.is_finite() || consumption.value_per_100km <= 0.0 {
