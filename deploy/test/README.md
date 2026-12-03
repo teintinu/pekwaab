@@ -43,3 +43,14 @@ Niterói, two planned stops, acceleration from 0 to 100 km/h over some seconds, 
 charging and fuel stops from the imported PostGIS data, and a hazard sent by car 1 and read by car 2.
 
 The MG4 profile declares CCS2 and 120 kW; every selected stop is checked for CCS2 and power ≤ 120 kW. The Kwid plans fuel stops from the imported PostGIS fuel stations (2 stops in this run).
+
+## Test videos
+
+The `video` service records one browser video per vehicle while the orchestrator runs:
+
+- `deploy/test/artifacts/car1-mg4.webm`
+- `deploy/test/artifacts/car2-kwid.webm`
+
+The folder is ignored by Git, so the videos stay local for easy viewing. The orchestrator calls the
+recorder at the start and closes it at the end; the filenames are also reported in the acceptance JSON
+under `videos`.

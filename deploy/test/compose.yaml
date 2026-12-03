@@ -230,12 +230,23 @@ services:
     depends_on:
       minio-init: { condition: service_completed_successfully }
 
+  video:
+    build: { context: ./video }
+    environment:
+      CAR1_WEB: http://car1-web
+      CAR2_WEB: http://car2-web
+      VIDEO_DIR: /out
+    volumes:
+      - ./artifacts:/out
+    depends_on: [car1-web, car2-web]
+
   orchestrator:
     build: { context: ./orchestrator }
     environment:
       CAR1: http://car1-controller:7001
       CAR2: http://car2-controller:7002
-    depends_on: [car1-controller, car2-controller]
+      VIDEO_URL: http://video:7800
+    depends_on: [car1-controller, car2-controller, video]
     restart: "no"
 
 volumes:

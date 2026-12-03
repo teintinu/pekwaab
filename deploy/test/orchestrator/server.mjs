@@ -1,5 +1,6 @@
 const CAR1 = (process.env.CAR1 ?? 'http://localhost:7001').replace(/\/$/, '');
 const CAR2 = (process.env.CAR2 ?? 'http://localhost:7002').replace(/\/$/, '');
+const VIDEO = (process.env.VIDEO_URL ?? '').replace(/\/$/, '');
 const FALLBACK = {
   Umuarama: { lat: -23.65, lon: -53.32 },
   Parati: { lat: -23.22, lon: -44.71 },
@@ -33,6 +34,7 @@ async function waitFor(base) {
 const report = { startedAt: new Date().toISOString(), steps: [] };
 try {
   await Promise.all([waitFor(CAR1), waitFor(CAR2)]);
+  if (VIDEO) await call(VIDEO, '/start', { method: 'POST' }).catch((error) => { report.videoError = String(error); });
   report.steps.push('both controllers healthy');
   await Promise.all([
     retry(() => call(CAR1, '/register', { method: 'POST', body: '{}' })),
@@ -72,10 +74,14 @@ try {
   );
   report.feasible = planned.charging?.feasible === true;
   report.ok = report.chargingStops > 0 && report.compatible && report.feasible && report.fuelStops > 0 && report.stops === 2 && report.acceleration && report.controlsSeen > 0 && report.stoppedSeconds > 0 && report.hazard.received;
+  if (VIDEO) {
+    try { report.videos = (await call(VIDEO, '/finish', { method: 'POST' })).files; } catch (error) { report.videoError = String(error); }
+  }
   report.finishedAt = new Date().toISOString();
   console.log(JSON.stringify(report, null, 2));
   process.exit(report.ok ? 0 : 2);
 } catch (error) {
+  if (VIDEO) { try { report.videos = (await call(VIDEO, '/finish', { method: 'POST' })).files; } catch {} }
   report.error = String(error);
   console.log(JSON.stringify(report, null, 2));
   process.exit(1);
