@@ -7,6 +7,8 @@ export interface GarageVehicle {
   label: string;
   kind: VehicleKind;
   profile: VehicleProfile;
+  color?: string;
+  icon?: 'car' | 'zap' | 'fuel';
 }
 
 export interface Garage {
@@ -58,11 +60,14 @@ export function upsertVehicle(
   label: string,
   id = crypto.randomUUID(),
 ): Garage {
+  const palette = ['#0f766e', '#2563eb', '#b45309', '#7c3aed', '#be123c', '#0369a1'];
   const entry: GarageVehicle = {
     id,
     label,
     kind: profile.kind,
     profile,
+    color: palette[garage.vehicles.length % palette.length],
+    icon: profile.kind === 'electric' ? 'zap' : profile.kind === 'combustion' ? 'fuel' : 'car',
   };
   const existing = garage.vehicles.findIndex((vehicle) => vehicle.id === id);
   const vehicles =

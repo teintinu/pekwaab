@@ -956,7 +956,10 @@ export function RoutePlannerPanel({
           className="flex w-full items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-left text-xs font-medium text-slate-700 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
         >
           {travelMode === 'walk' ? <Footprints className="size-4" /> : travelMode === 'bike' ? <Bike className="size-4" /> : activeVehicle(garage ?? { activeId: null, vehicles: [] }) ? (
-            activeVehicle(garage ?? { activeId: null, vehicles: [] })?.kind === 'electric' ? <Zap className="size-4" /> : activeVehicle(garage ?? { activeId: null, vehicles: [] })?.kind === 'combustion' ? <Fuel className="size-4" /> : <Car className="size-4" />
+            <>
+              <span className="size-2 rounded-full" style={{ backgroundColor: activeVehicle(garage ?? { activeId: null, vehicles: [] })?.color ?? '#0f766e' }} />
+              {activeVehicle(garage ?? { activeId: null, vehicles: [] })?.kind === 'electric' ? <Zap className="size-4" /> : activeVehicle(garage ?? { activeId: null, vehicles: [] })?.kind === 'combustion' ? <Fuel className="size-4" /> : <Car className="size-4" />}
+            </>
           ) : <Car className="size-4" />}
           <span className="truncate">{travelMode === 'walk' ? 'A pé' : travelMode === 'bike' ? 'Bicicleta' : activeVehicle(garage ?? { activeId: null, vehicles: [] })?.label ?? 'Adicionar veículo'}</span>
           <ChevronDown className="ml-auto size-3.5" />
@@ -965,6 +968,7 @@ export function RoutePlannerPanel({
           <div className="absolute z-30 mt-1 w-full rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-700 dark:bg-slate-900">
             {(garage?.vehicles ?? []).map((vehicle) => (
               <button key={vehicle.id} type="button" onClick={() => pickVehicle(vehicle)} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs hover:bg-slate-100 dark:hover:bg-slate-800">
+                <span className="size-2 rounded-full" style={{ backgroundColor: vehicle.color ?? '#0f766e' }} />
                 {vehicle.kind === 'electric' ? <Zap className="size-4" /> : vehicle.kind === 'combustion' ? <Fuel className="size-4" /> : <Car className="size-4" />}
                 <span className="truncate">{vehicle.label}</span>
               </button>
