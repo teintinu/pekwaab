@@ -14,8 +14,8 @@ use axum::{
 use pekwaab_domain::entities::{GeoPoint, PlaceCandidate, TollClass, TollProfile, VehicleKind};
 use pekwaab_domain::ports::{AmenityProvider, NoTolls, RoutingProvider, TollProvider};
 use pekwaab_domain::use_cases::{
-    EstimateTolls, FindUpcomingPlaces, InsertNextStop, PlanRoute, UpcomingRequest,
-    DEFAULT_CORRIDOR_M, DEFAULT_TOLL_CORRIDOR_M,
+    EstimateTolls, FindUpcomingPlaces, InsertNextStop, PlanRoute, PlanRoutePack, RoutePackRequest,
+    UpcomingRequest, DEFAULT_CORRIDOR_M, DEFAULT_TOLL_CORRIDOR_M,
 };
 use pekwaab_http::{health, to_response};
 use serde::Deserialize;
@@ -50,6 +50,7 @@ pub fn router(state: State) -> Router {
         .route("/v1/route/insert-stop", post(insert_stop))
         .route("/v1/route/tolls", post(tolls))
         .route("/v1/route/alternatives", post(alternatives))
+        .route("/v1/offline/route-pack", post(route_pack))
         .with_state(state)
 }
 
@@ -268,5 +269,12 @@ async fn alternatives(
         Err(_) => to_response(pekwaab_domain::DomainError::Upstream(
             "routing task failed".into(),
         )),
+    }
+}
+
+async fn route_pack(Json(request): Json<RoutePackRequest>) -> Response {
+    match PlanRoutePack.execute(request) {
+        Ok(plan) => Json(plan).into_response(),
+        Err(error) => to_response(error),
     }
 }

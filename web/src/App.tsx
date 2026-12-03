@@ -32,6 +32,7 @@ import { VehicleForm } from './components/VehicleForm';
 import { VehicleSwitcher } from './components/VehicleSwitcher';
 import { DrivingHUD } from './components/DrivingHUD';
 import { TollsPanel } from './components/TollsPanel';
+import { RoutePackPanel } from './components/RoutePackPanel';
 import { activeVehicle, loadGarage, upsertVehicle, type Garage } from './garage';
 import {
   pathDistanceMeters,
@@ -430,6 +431,7 @@ export default function App() {
             bookmarks={bookmarks.bookmarks}
             origin={tracker.latest}
             onSelect={(place) => setFocus({ lat: place.lat, lon: place.lon, label: place.name })} />
+          <RoutePackPanel routeDistanceM={plannedRoute?.distance_m ?? 0} online={online} />
           <RoutePlannerPanel
             online={online}
             tracking={tracker.tracking}

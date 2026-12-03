@@ -173,6 +173,35 @@ export function putVehicle(
   );
 }
 
+export interface RoutePackPlan {
+  bands: Array<{ from_m: number; to_m: number; zoom: number; estimated_tiles: number; estimated_bytes: number }>;
+  total_tiles: number;
+  total_bytes: number;
+  within_limit: boolean;
+  max_bytes: number;
+}
+
+export async function estimateRoutePack(
+  routeDistanceM: number,
+  corridorWidthKm: number,
+  maxBytes = 2_000_000_000,
+  signal?: AbortSignal,
+): Promise<RoutePackPlan> {
+  return requestJson<RoutePackPlan>(
+    '/v1/offline/route-pack',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        route_distance_m: routeDistanceM,
+        corridor_width_km: corridorWidthKm,
+        max_bytes: maxBytes,
+        latitude_deg: -15,
+      }),
+    },
+    signal,
+  );
+}
+
 export async function planAlternatives(
   waypoints: readonly TripPoint[],
   signal?: AbortSignal,
