@@ -2452,6 +2452,7 @@ dependencies = [
  "pekwaab-flags",
  "pekwaab-gateway",
  "pekwaab-hazards",
+ "pekwaab-importer",
  "pekwaab-kv",
  "pekwaab-ocm",
  "pekwaab-osrm",
@@ -2570,6 +2571,19 @@ dependencies = [
  "reqwest",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "pekwaab-importer"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "axum",
+ "postgres",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]

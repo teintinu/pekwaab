@@ -22,6 +22,7 @@ pekwaab-flags.workspace = true
 pekwaab-kv.workspace = true
 pekwaab-swarm.workspace = true
 pekwaab-seed.workspace = true
+pekwaab-importer.workspace = true
 pekwaab-admin.workspace = true
 pekwaab-trips.workspace = true
 pekwaab-charging.workspace = true

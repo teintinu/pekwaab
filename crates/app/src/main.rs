@@ -39,6 +39,7 @@ enum Role {
     Swarm,
     Seed,
     Admin,
+    Importer,
 }
 
 impl Role {
@@ -57,6 +58,7 @@ impl Role {
             "swarm" => Some(Self::Swarm),
             "seed" => Some(Self::Seed),
             "admin" => Some(Self::Admin),
+            "importer" => Some(Self::Importer),
             _ => None,
         }
     }
@@ -86,7 +88,7 @@ async fn main() {
 async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let raw = std::env::var("PEKWAAB_ROLE").unwrap_or_else(|_| "all".into());
     let role = Role::parse(&raw).ok_or_else(|| {
-        format!("unknown PEKWAAB_ROLE {raw:?}; expected all|gateway|trips|charging|hazards|traffic|routing|search|flags|kv|swarm|seed|admin")
+        format!("unknown PEKWAAB_ROLE {raw:?}; expected all|gateway|trips|charging|hazards|traffic|routing|search|flags|kv|swarm|seed|admin|importer")
     })?;
     tracing::info!(?role, "starting pekwaab");
 
@@ -203,6 +205,19 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
                 env_port("SEED_HEALTH_PORT", 8095),
             )
             .await?;
+            Ok(())
+        }
+        Role::Importer => {
+            let url = std::env::var("POSTGIS_URL").unwrap_or_default();
+            let overpass = std::env::var("OVERPASS_URL")
+                .unwrap_or_else(|_| "https://overpass-api.de/api/interpreter".into());
+            let bbox =
+                std::env::var("IMPORT_BBOX").unwrap_or_else(|_| "-24.5,-54.5,-22.0,-42.0".into());
+            let hours = std::env::var("IMPORT_INTERVAL_HOURS")
+                .ok()
+                .and_then(|value| value.parse().ok())
+                .unwrap_or(24);
+            pekwaab_importer::run(url, overpass, bbox, hours).await?;
             Ok(())
         }
         Role::Admin => {

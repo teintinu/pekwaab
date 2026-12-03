@@ -20,6 +20,7 @@ members = [
   "crates/services/kv",
   "crates/services/swarm",
   "crates/services/seed",
+  "crates/services/importer",
   "crates/services/admin",
   "crates/services/gateway",
   "crates/app",
@@ -43,6 +44,7 @@ pekwaab-flags = { path = "crates/services/flags" }
 pekwaab-kv = { path = "crates/services/kv" }
 pekwaab-swarm = { path = "crates/services/swarm" }
 pekwaab-seed = { path = "crates/services/seed" }
+pekwaab-importer = { path = "crates/services/importer" }
 pekwaab-admin = { path = "crates/services/admin" }
 pekwaab-obd2 = { path = "crates/adapters/obd2" }
 pekwaab-osrm = { path = "crates/adapters/osrm" }
