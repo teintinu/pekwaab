@@ -190,7 +190,8 @@ interface VehicleFormProps {
   online: boolean;
   initialLabel?: string;
   initialIcon?: string;
-  onSaved?: (profile: VehicleProfile, label: string, style?: { color: string; icon: string }) => void;
+  initialModel?: string;
+  onSaved?: (profile: VehicleProfile, label: string, style?: { color: string; icon: string; model?: string }) => void;
 }
 
 function modelLabel(model: VehicleModel): string {
@@ -211,10 +212,10 @@ function modelToNumbers(model: VehicleModel): NumericValues {
   };
 }
 
-export function VehicleForm({ online, initialLabel, initialIcon, onSaved }: VehicleFormProps) {
+export function VehicleForm({ online, initialLabel, initialIcon, initialModel, onSaved }: VehicleFormProps) {
   const [modelQuery, setModelQuery] = useState('');
   const [models, setModels] = useState<VehicleModel[]>([]);
-  const [selectedModel, setSelectedModel] = useState<string | null>(null);
+  const [selectedModel, setSelectedModel] = useState<string | null>(initialModel ?? null);
   const [color, setColor] = useState('#0f766e');
   const [vehicleIcon, setVehicleIcon] = useState(initialIcon ?? 'car');
   const [name, setName] = useState(initialLabel ?? '');
@@ -379,7 +380,7 @@ export function VehicleForm({ online, initialLabel, initialIcon, onSaved }: Vehi
         tone: 'warning',
         text: t('vehicle.savedOnDevice'),
       });
-      onSaved?.(profile, name.trim() || selectedModel || t('vehicle.defaultLabel'), { color, icon: vehicleIcon });
+      onSaved?.(profile, name.trim() || selectedModel || t('vehicle.defaultLabel'), { color, icon: vehicleIcon, model: selectedModel ?? initialModel });
       return;
     }
 
@@ -434,7 +435,7 @@ export function VehicleForm({ online, initialLabel, initialIcon, onSaved }: Vehi
 
         <details className="rounded-xl border border-slate-200 bg-white p-2 text-xs dark:border-slate-700 dark:bg-slate-900" open={!profileExists}>
           <summary className="cursor-pointer font-medium text-slate-600 dark:text-slate-300">
-            {selectedModel ?? (profileExists ? 'Modelo já cadastrado — alterar' : 'Escolher modelo')}
+            {selectedModel ?? initialModel ?? (profileExists ? name || initialLabel || 'Modelo' : 'Escolher modelo')}
           </summary>
         <div className="mt-2 space-y-1">
           <label

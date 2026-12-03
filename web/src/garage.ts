@@ -9,6 +9,7 @@ export interface GarageVehicle {
   profile: VehicleProfile;
   color?: string;
   icon?: string;
+  model?: string;
 }
 
 export interface Garage {
@@ -57,6 +58,7 @@ export function activeVehicle(garage: Garage): GarageVehicle | null {
 export interface VehicleStyle {
   color?: string;
   icon?: string;
+  model?: string;
 }
 
 export function upsertVehicle(
@@ -74,6 +76,7 @@ export function upsertVehicle(
     profile,
     color: style?.color ?? palette[garage.vehicles.length % palette.length],
     icon: style?.icon ?? (profile.kind === 'electric' ? 'zap' : profile.kind === 'combustion' ? 'fuel' : 'car'),
+    model: style?.model,
   };
   const existing = garage.vehicles.findIndex((vehicle) => vehicle.id === id);
   const vehicles =
