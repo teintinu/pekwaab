@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::entities::ConnectorType;
 use crate::DomainError;
 
 /// Powertrain family. Hybrids are planned as combustion with an electric assist for v0.0.1.
@@ -55,6 +56,12 @@ pub struct VehicleProfile {
     pub energy_sources: Vec<EnergySource>,
     #[serde(default)]
     pub tank_percent: Option<f64>,
+    /// Fastest connector the car can use.
+    #[serde(default)]
+    pub connector: Option<ConnectorType>,
+    /// Maximum power accepted by the car, kW.
+    #[serde(default)]
+    pub max_charge_power_kw: Option<f64>,
 }
 
 fn default_mass() -> f64 {
@@ -78,6 +85,8 @@ impl Default for VehicleProfile {
             soc_percent: Some(80.0),
             energy_sources: vec![EnergySource::Electric],
             tank_percent: None,
+            connector: None,
+            max_charge_power_kw: None,
         }
     }
 }
@@ -94,6 +103,13 @@ impl VehicleProfile {
             return Err(DomainError::Validation(
                 "drag_area must be in (0, 10]".into(),
             ));
+        }
+        if let Some(power) = self.max_charge_power_kw {
+            if !(0.0..=1000.0).contains(&power) {
+                return Err(DomainError::Validation(
+                    "max_charge_power_kw must be in (0, 1000]".into(),
+                ));
+            }
         }
         if let Some(tank) = self.tank_percent {
             if !(0.0..=100.0).contains(&tank) {

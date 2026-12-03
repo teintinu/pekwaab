@@ -136,10 +136,16 @@ impl PlanCharging<'_> {
                 });
             }
 
+            let max_power = vehicle.max_charge_power_kw.unwrap_or(1_000.0);
             let candidate = projected
                 .iter()
                 .filter(|(at, station)| {
-                    *at > position_m + 1_000.0 && *at <= reachable_m && station.power_kw > 0.0
+                    *at > position_m + 1_000.0
+                        && *at <= reachable_m
+                        && station.power_kw > 0.0
+                        && vehicle
+                            .connector
+                            .is_none_or(|connector| station.connectors.contains(&connector))
                 })
                 .max_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
 
@@ -160,7 +166,9 @@ impl PlanCharging<'_> {
             let needed_soc = remaining_km / km_per_percent + reserve_percent;
             let target_soc = DEFAULT_MAX_CHARGE_PERCENT.max(needed_soc).min(95.0);
             let added_kwh = battery_kwh * (target_soc - arrival_soc).max(0.0) / 100.0;
-            let minutes = station.minutes_for(added_kwh).unwrap_or(0.0);
+            let minutes = station
+                .minutes_for_with_limit(added_kwh, max_power)
+                .unwrap_or(0.0);
 
             stops.push(ChargingStop {
                 station: station.clone(),

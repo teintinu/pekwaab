@@ -7,7 +7,7 @@ const car = process.env.CAR ?? 'car';
 const model = process.env.MODEL ?? 'MG4 Urban Luxury';
 const vehicle = process.env.VEHICLE === 'kwid'
   ? { kind: 'combustion', battery_kwh_usable: null, reference_consumption_wh_per_km: null, fuel_l_per_100km: 7.1, tank_liters: 38, mass_kg: 1000, drag_area: 0.68, battery_soc_percent: null, energy_sources: ['gasoline', 'ethanol'], tank_percent: 90 }
-  : { kind: 'electric', battery_kwh_usable: 54, reference_consumption_wh_per_km: 160, fuel_l_per_100km: null, tank_liters: null, mass_kg: 1900, drag_area: 0.62, battery_soc_percent: 80, energy_sources: ['electric'], tank_percent: null };
+  : { kind: 'electric', battery_kwh_usable: 54, reference_consumption_wh_per_km: 160, fuel_l_per_100km: null, tank_liters: null, mass_kg: 1900, drag_area: 0.62, battery_soc_percent: 80, energy_sources: ['electric'], tank_percent: null, connector: 'ccs2', max_charge_power_kw: 120 };
 
 const state = {
   car, model, vehicle, speedKmh: 0, targetSpeedKmh: 0, progressM: 0,
