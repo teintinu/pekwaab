@@ -178,6 +178,7 @@ async fn import(
     bbox: &str,
     status: &Status,
 ) -> anyhow::Result<u64> {
+    eprintln!("importer: starting import");
     let bbox = bbox.to_string();
     let query = format!(
     "[out:json][timeout:180];(node[\"amenity\"~\"^(fuel|charging_station)$\"]({bbox});way[\"amenity\"~\"^(fuel|charging_station)$\"]({bbox}););out center tags;"
@@ -206,7 +207,9 @@ async fn import(
             .send()
             .await;
     }
+    eprintln!("importer: parsing overpass");
     let parsed: OverpassResponse = serde_json::from_str(&body)?;
+    eprintln!("importer: parsing done, writing postgis");
     let db = postgis_url.to_string();
     let count = tokio::task::spawn_blocking(move || -> anyhow::Result<u64> {
         let mut client = Client::connect(&db, NoTls)?;
