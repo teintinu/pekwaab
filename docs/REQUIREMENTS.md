@@ -63,6 +63,12 @@ state, never a fabricated zero. Currency follows the station/region; mixed curre
 Prices are collected in their local currency (BRL for the current data); the forecast converts the
 final known cost to the reference currency. Unknown prices/currencies stay unknown.
 
+## Measurement units (R39)
+
+Settings expose distance units (automatic, km, miles) and consumption units (L/100 km, L/km, km/L).
+Consumption is stored canonically per 100 km; the client converts only for display. Android and iPhone
+must expose the same choices.
+
 ## Peer-to-peer swarm (R19)
 
 - Domain: geohash cells (`encode`, `bounds`, precision 4–7) and `AdaptiveSwarmRegion`: target 8 peers

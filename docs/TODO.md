@@ -58,3 +58,10 @@ Route options are UI-only on web; the routing adapter still needs to honour the 
 Update the manual `1 BRL = X` rate automatically from a trusted exchange-rate provider, cache it with a
 timestamp, show staleness, and keep the manual override for offline use. The trip cost must always be
 rendered in the driver's reference currency on PWA, Android and iPhone.
+
+
+## Measurement units
+
+The settings store distance/consumption preferences, and the vehicle form shows the converted
+consumption. Distance formatting still uses the locale default; wire the selected distance unit through
+every distance/speed label in PWA, Android and iPhone.

@@ -32,6 +32,7 @@ import { TollsPanel } from './components/TollsPanel';
 import { RoutePackPanel } from './components/RoutePackPanel';
 import { activeVehicle, loadGarage, upsertVehicle, type Garage } from './garage';
 import { CURRENCIES, loadMoney, saveMoney, type MoneySettings } from './money';
+import { loadUnits, saveUnits, type UnitSettings } from './units';
 import {
   pathDistanceMeters,
   pointsBbox,
@@ -145,6 +146,7 @@ export default function App() {
   const [vehicleSetup, setVehicleSetup] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [money, setMoney] = useState<MoneySettings>(loadMoney);
+  const [units, setUnits] = useState<UnitSettings>(loadUnits);
   const [showInternal, setShowInternal] = useState(
     () => localStorage.getItem('pekwaab.internal.v1') === 'true',
   );
@@ -595,6 +597,35 @@ export default function App() {
               >
                 {t('common.cancel')}
               </button>
+            </div>
+            <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 text-xs dark:border-slate-700 dark:bg-slate-900">
+              <p className="font-semibold text-slate-700 dark:text-slate-200">Unidades de medida</p>
+              <div className="grid grid-cols-2 gap-2">
+                <label>
+                  Distância
+                  <select
+                    value={units.distance}
+                    onChange={(event) => { const next = { ...units, distance: event.target.value as UnitSettings['distance'] }; setUnits(next); saveUnits(next); }}
+                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 dark:border-slate-700 dark:bg-slate-950"
+                  >
+                    <option value="auto">Automático</option>
+                    <option value="km">Quilômetros</option>
+                    <option value="mi">Milhas</option>
+                  </select>
+                </label>
+                <label>
+                  Consumo
+                  <select
+                    value={units.consumption}
+                    onChange={(event) => { const next = { ...units, consumption: event.target.value as UnitSettings['consumption'] }; setUnits(next); saveUnits(next); }}
+                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 dark:border-slate-700 dark:bg-slate-950"
+                  >
+                    <option value="l_per_100km">L/100 km</option>
+                    <option value="l_per_km">L/km</option>
+                    <option value="km_per_l">km/L</option>
+                  </select>
+                </label>
+              </div>
             </div>
             <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 text-xs dark:border-slate-700 dark:bg-slate-900">
               <p className="font-semibold text-slate-700 dark:text-slate-200">Moeda de referência</p>
