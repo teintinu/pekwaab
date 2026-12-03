@@ -16,7 +16,7 @@ route Umuarama-PR → Parati-RJ → Niterói-RJ.
 1. Driver A uses **alpha**; driver B uses **beta** (separate trips databases and screens).
 2. Register the MG4 on alpha and the Kwid on beta.
 3. Search “Umuarama”, “Parati” and “Niterói”; add Parati as stop and Niterói as destination.
-4. Enable the simulator and travel at the speed shown; stop at Parati.
+4. Enable the simulator and travel at the speed shown; use **advance time (+1 h)** to avoid waiting. The jump stops at Parati, at the next traffic control and at the destination; at a stop speed becomes 0.
 5. Check the charging/fuel stops chosen by the planner.
 6. Report a hazard from A and verify B receives the alert.
 7. Add/remove/reorder two stops and confirm the main route survives.
