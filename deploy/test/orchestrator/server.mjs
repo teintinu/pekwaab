@@ -93,7 +93,7 @@ async function runCar(scenario, car) {
 const report = { startedAt: new Date().toISOString(), scenarios: [] };
 try {
   await mkdir(OUT, { recursive: true });
-  await Promise.all([waitFor(CAR1), waitFor(CAR2)]);
+  await waitFor(CAR1);
   for (const scenario of SCENARIOS) {
     let videoStarted = false;
     if (VIDEO) {
