@@ -30,6 +30,7 @@ Status legend: **done** · **partial** · **planned** · **blocked**.
 | R19 | Peer-to-peer WebRTC swarm for hazards/traffic with torrent-like discovery and density-adaptive regions | partial: signaling, domain policy and web gossip wired; signing/TURN/native clients pending | `crates/services/swarm`, `docs/adr/0002-p2p-swarm.md` |
 | R27 | Public KPI panel at kpi.pekwaab.info (per-service CPU/memory/storage, owned-data backup; no site/app link, no auth in v1) | done | `crates/services/admin`, `deploy/k8s-app/admin.yaml` |
 | R28 | End-to-end Playwright benchmark of the deployed alpha PWA with reference routes | done | `web/scripts/benchmark-e2e.mjs` |
+| R29 | Route session: main + active sub-route, ordered stops (remove/reorder), alternatives, 3 min / 3 h recalculation | in progress | ADR 0006 |
 | R26 | Tolls and prices along the route, from a self-hosted database synced peer-to-peer, with optional third-party/paid API adapters | planned | ADR 0005 |
 | R25 | Offline route packs: corridor `X km`, progressive download, graded detail and rolling window over PMTiles | proposed (ADR 0003) | `docs/adr/0003-offline-route-packs.md` |
 | R23 | Beta channel with its own namespace, hosts, TLS and signed beta app artifacts | done | `deploy/k8s-app/beta.yaml`, `dist/beta/`, `docs/STORE_RELEASE.md` |
