@@ -54,6 +54,7 @@ spec:
               valueFrom: { secretKeyRef: { name: pekwaab-s3, key: secret_key, optional: true } }
             - name: S3_BUCKET_BACKUPS
               valueFrom: { secretKeyRef: { name: pekwaab-s3, key: bucket_backups, optional: true } }
+            - { name: IMPORTER_URL, value: "http://importer:8091" }
           ports: [{ containerPort: 8092 }]
           readinessProbe:
             httpGet: { path: /health, port: 8092 }
