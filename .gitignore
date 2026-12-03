@@ -21,3 +21,7 @@ android/local.properties
 
 # acceptance-test videos
 deploy/test/artifacts/
+
+# agent worktrees and acceptance artifacts
+/.worktrees/
+/artifacts/
