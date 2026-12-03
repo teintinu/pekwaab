@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises';
 
 const CAR1 = (process.env.CAR1 ?? 'http://localhost:7001').replace(/\/$/, '');
 const CAR2 = (process.env.CAR2 ?? 'http://localhost:7002').replace(/\/$/, '');
@@ -17,6 +17,18 @@ const SCENARIOS = [
     hours: 2,
   },
 ];
+
+async function archivePreviousRun() {
+  await mkdir(OUT, { recursive: true });
+  await rm(`${OUT}/last-run`, { recursive: true, force: true });
+  const entries = await readdir(OUT);
+  const results = entries.filter((entry) => entry !== 'last-run' && (entry === 'report.json' || /^[SML]\d+$/.test(entry)));
+  if (results.length === 0) return;
+  await mkdir(`${OUT}/last-run`, { recursive: true });
+  for (const entry of results) {
+    await rename(`${OUT}/${entry}`, `${OUT}/last-run/${entry}`).catch(() => {});
+  }
+}
 
 async function call(base, path, init) {
   const response = await fetch(`${base}${path}`, {
@@ -93,7 +105,7 @@ async function runCar(scenario, car) {
 
 const report = { startedAt: new Date().toISOString(), scenarios: [] };
 try {
-  await mkdir(OUT, { recursive: true });
+  await archivePreviousRun();
   await waitFor(CAR1);
   for (const scenario of SCENARIOS) {
     let videoStarted = false;
