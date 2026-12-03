@@ -15,7 +15,7 @@ use aws_sdk_s3::primitives::ByteStream;
 use axum::extract::State as AxumState;
 use axum::http::{header, StatusCode};
 use axum::response::{Html, IntoResponse, Response};
-use axum::routing::get;
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::Serialize;
 use tokio::sync::Mutex;
@@ -84,6 +84,7 @@ pub struct AppState {
     inner: State,
     backup_lock: std::sync::Arc<Mutex<()>>,
     s3: Option<S3Store>,
+    importer_url: Option<String>,
 }
 
 #[derive(Clone)]
@@ -99,6 +100,7 @@ pub fn router() -> Router {
         },
         backup_lock: std::sync::Arc::new(Mutex::new(())),
         s3: S3Store::from_env(),
+        importer_url: std::env::var("IMPORTER_URL").ok(),
     };
     Router::new()
         .route("/health", get(health))
@@ -106,7 +108,35 @@ pub fn router() -> Router {
         .route("/robots.txt", get(robots))
         .route("/api/kpi", get(kpi))
         .route("/api/backup", get(backup))
+        .route("/api/import", post(trigger_import))
         .with_state(state)
+}
+
+async fn trigger_import(AxumState(state): AxumState<AppState>) -> Response {
+    let Some(url) = state.importer_url.as_ref() else {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            "IMPORTER_URL is not configured",
+        )
+            .into_response();
+    };
+    match reqwest::Client::new()
+        .post(format!("{}/import", url.trim_end_matches('/')))
+        .timeout(std::time::Duration::from_secs(300))
+        .send()
+        .await
+    {
+        Ok(response) => {
+            let status = response.status();
+            let body = response.text().await.unwrap_or_default();
+            (status, body).into_response()
+        }
+        Err(error) => (
+            StatusCode::BAD_GATEWAY,
+            format!("importer request failed: {error}"),
+        )
+            .into_response(),
+    }
 }
 
 async fn health() -> Json<serde_json::Value> {

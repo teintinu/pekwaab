@@ -224,6 +224,7 @@ services:
       S3_ACCESS_KEY: pekwaab
       S3_SECRET_KEY: pekwaab-secret
       S3_BUCKET_BACKUPS: pekwaab-backups
+      IMPORTER_URL: http://importer:8091
     ports: ["18092:8092"]
     depends_on:
       minio-init: { condition: service_completed_successfully }
