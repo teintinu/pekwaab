@@ -38,3 +38,43 @@ When they are absent it falls back to the previous inline ZIP download.
 - Importer writes raw PBF/JSON to `pekwaab-imports` before/after PostGIS update.
 - Build pipeline uploads PMTiles to `pekwaab-maps` and releases to `pekwaab-releases`.
 - Web/site can be served from S3/CDN, removing the nginx pods from k3s.
+
+
+## MEGA S4
+
+MEGA S4 is S3-compatible (SigV4). Use the endpoint and region shown in the MEGA S4 settings; current
+documented examples include:
+
+- `https://s3.eu-central-1.s4.mega.io` (Amsterdam, region `eu-central-1`)
+- `https://s3.eu-central-2.s4.mega.io` (Luxembourg, region `eu-central-2`)
+- older help pages may show `https://s3.eu-amsterdam.megas4.com`; always copy the exact endpoint from
+  the MEGA S4 control panel.
+
+The client here uses path-style addressing, which MEGA S4 accepts.
+
+### CORS limitation
+
+MEGA S4 does **not** provide bucket CORS configuration. That means:
+
+- private backend uploads (backups/imports/releases) work fine;
+- the PWA must **not** fetch PMTiles directly from MEGA; put a CDN that supports CORS/Range in front
+  (MEGA has Cloudflare/Fastly/Bunny guides) or proxy through the backend.
+
+### k3s secret
+
+```sh
+kubectl -n pekwaab create secret generic pekwaab-s3 \
+  --from-literal=endpoint='https://s3.eu-central-1.s4.mega.io' \
+  --from-literal=region='eu-central-1' \
+  --from-literal=access_key='<access key>' \
+  --from-literal=secret_key='<secret key>' \
+  --from-literal=bucket_backups='pekwaab-backups'
+```
+
+The admin deployment reads these keys optionally. Recreate the admin pod after changing the secret.
+
+### Buckets to create in MEGA S4
+
+Create `pekwaab-backups`, `pekwaab-imports`, `pekwaab-releases` as private buckets, and
+`pekwaab-maps` if you will front it with a CDN. Keep all four private at the bucket level; public
+map delivery should be through the CDN/origin-pull, not a public MEGA bucket.
