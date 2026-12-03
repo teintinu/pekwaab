@@ -1,4 +1,4 @@
-import { Car, LoaderCircle, RefreshCw, Save } from 'lucide-react';
+import { Car, ChevronDown, ChevronRight, LoaderCircle, RefreshCw, Save } from 'lucide-react';
 import { VEHICLE_GLYPHS, VehicleGlyph } from './VehicleGlyph';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
@@ -219,6 +219,7 @@ export function VehicleForm({ online, initialLabel, initialIcon, initialModel, o
   const [color, setColor] = useState('#0f766e');
   const [vehicleIcon, setVehicleIcon] = useState(initialIcon ?? 'car');
   const [name, setName] = useState(initialLabel ?? '');
+  const [openSources, setOpenSources] = useState<Partial<Record<EnergySource, boolean>>>({ electric: true });
   const { t, format } = useI18n();
   const tRef = useLatest(t);
   const formatRef = useLatest(format);
@@ -479,93 +480,70 @@ export function VehicleForm({ online, initialLabel, initialIcon, initialModel, o
           </div>
         </details>
 
-        <fieldset className="space-y-1">
+        <fieldset className="space-y-2">
           <legend className="text-xs font-medium text-slate-600 dark:text-slate-300">
             {t('vehicle.energySources')}
           </legend>
-          <div className="flex flex-wrap gap-2">
-            {ENERGY_SOURCES.map((source) => (
-              <label
-                key={source.value}
-                className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${
-                  form.sources.includes(source.value)
-                    ? 'border-emerald-600 bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300'
-                    : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'
-                }`}
-              >
-                <input
-                  type="checkbox"
-                  checked={form.sources.includes(source.value)}
-                  onChange={() => {
-                    setForm((current) => {
-                      const includes = current.sources.includes(source.value);
-                      const sources = includes
-                        ? current.sources.filter((item) => item !== source.value)
-                        : [...current.sources, source.value];
-                      return sources.length === 0 ? current : { ...current, sources };
-                    });
-                  }}
-                  disabled={disabled}
-                />
-                {t(source.labelKey)}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
-        {hasElectric && (
-          <fieldset className="text-xs text-slate-600 dark:text-slate-300">
-            <legend>{t('vehicle.field.connector')}</legend>
-            <div className="mt-1 flex flex-wrap gap-2">
-              {(['ccs2', 'type2', 'chademo', 'nacs', 'schuko'] as ConnectorType[]).map((connector) => (
-                <label key={connector} className="inline-flex items-center gap-1 rounded-full border border-slate-300 px-2 py-1 dark:border-slate-700">
+          {ENERGY_SOURCES.map((source) => {
+            const active = form.sources.includes(source.value);
+            const open = active && (openSources[source.value] ?? true);
+            return (
+              <div key={source.value} className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+                <div className={`flex items-center gap-2 px-2.5 py-2 ${active ? 'bg-emerald-50/60 dark:bg-emerald-500/10' : ''}`}>
                   <input
                     type="checkbox"
-                    checked={form.connectors.includes(connector)}
+                    checked={active}
                     disabled={disabled}
-                    onChange={(event) => setForm((current) => ({
-                      ...current,
-                      connectors: event.target.checked
-                        ? [...current.connectors, connector]
-                        : current.connectors.filter((item) => item !== connector),
-                    }))}
+                    aria-label={t(source.labelKey)}
+                    onChange={() => {
+                      setForm((current) => {
+                        const includes = current.sources.includes(source.value);
+                        const sources = includes
+                          ? current.sources.filter((item) => item !== source.value)
+                          : [...current.sources, source.value];
+                        return sources.length === 0 ? current : { ...current, sources };
+                      });
+                      setOpenSources((current) => ({ ...current, [source.value]: !active }));
+                    }}
                   />
-                  {connector === 'ccs2' ? 'CCS2' : connector === 'type2' ? 'Type 2' : connector === 'chademo' ? 'CHAdeMO' : connector === 'nacs' ? 'NACS' : 'Schuko'}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        )}
-
-        <fieldset className="grid grid-cols-2 gap-2.5">
-          <legend className="col-span-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            Consumo médio por fonte
-          </legend>
-          {form.sources.map((source) => (
-            <label key={source} className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
-              {t(`energy.${source}` as SimpleKey)} ({source === 'electric' ? 'kWh' : source === 'cng' ? 'kg' : 'L'}/100 km)
-              <input
-                type="number"
-                min="0"
-                step="0.1"
-                value={form.consumption[source] ?? ''}
-                onChange={(event) => setForm((current) => ({ ...current, consumption: { ...current.consumption, [source]: event.target.value } }))}
-                className={FIELD_CLASS}
-              />
-            </label>
-          ))}
-        </fieldset>
-
-        <fieldset className="grid grid-cols-2 gap-2.5">
-          <legend className="col-span-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            Estado atual por fonte
-          </legend>
-          {form.sources.map((source) => (
-            <label key={source} className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
-              {source === 'electric' ? 'Carga da bateria' : `Combustível restante — ${t(`energy.${source}` as SimpleKey)}`} (%)
-              <input type="number" min="0" max="100" step="1" value={form.states[source] ?? ''} onChange={(event) => setForm((current) => ({ ...current, states: { ...current.states, [source]: event.target.value } }))} className={FIELD_CLASS} />
-            </label>
-          ))}
+                  <button
+                    type="button"
+                    disabled={!active}
+                    onClick={() => setOpenSources((current) => ({ ...current, [source.value]: !open }))}
+                    className="flex flex-1 items-center gap-1.5 text-left text-xs font-semibold text-slate-700 disabled:opacity-50 dark:text-slate-200"
+                  >
+                    {open ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
+                    {t(source.labelKey)}
+                  </button>
+                </div>
+                {open && (
+                  <div className="grid grid-cols-2 gap-2.5 border-t border-slate-200 p-2.5 dark:border-slate-700">
+                    <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                      Consumo médio ({source.value === 'electric' ? 'kWh' : source.value === 'cng' ? 'kg' : 'L'}/100 km)
+                      <input type="number" min="0" step="0.1" value={form.consumption[source.value] ?? ''} onChange={(event) => setForm((current) => ({ ...current, consumption: { ...current.consumption, [source.value]: event.target.value } }))} className={FIELD_CLASS} />
+                    </label>
+                    <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                      {source.value === 'electric' ? 'Carga da bateria' : 'Combustível restante'} (%)
+                      <input type="number" min="0" max="100" step="1" value={form.states[source.value] ?? ''} onChange={(event) => setForm((current) => ({ ...current, states: { ...current.states, [source.value]: event.target.value } }))} className={FIELD_CLASS} />
+                    </label>
+                    {source.value === 'electric' && (
+                      <div className="col-span-2">
+                        <p className="mb-1 text-[11px] font-medium text-slate-600 dark:text-slate-300">{t('vehicle.field.connector')}</p>
+                        <div className="flex flex-wrap gap-2">
+                          {(['ccs2', 'type2', 'chademo', 'nacs', 'schuko'] as ConnectorType[]).map((connector) => (
+                            <label key={connector} className="inline-flex items-center gap-1 rounded-full border border-slate-300 px-2 py-1 text-[11px] dark:border-slate-700">
+                              <input type="checkbox" checked={form.connectors.includes(connector)} disabled={disabled} onChange={(event) => setForm((current) => ({ ...current, connectors: event.target.checked ? [...current.connectors, connector] : current.connectors.filter((item) => item !== connector) }))} />
+                              {connector === 'ccs2' ? 'CCS2' : connector === 'type2' ? 'Type 2' : connector === 'chademo' ? 'CHAdeMO' : connector === 'nacs' ? 'NACS' : 'Schuko'}
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </fieldset>
 
         <div className="grid grid-cols-2 gap-2.5">
