@@ -6,6 +6,7 @@ import {
   isRetryableApiError,
   putVehicle,
   searchVehicleModels,
+  type EnergySource,
   type VehicleKind,
   type VehicleProfile,
   type VehicleModel,
@@ -19,10 +20,12 @@ import type { SimpleKey } from '../i18n/en';
 import { useLatest } from '../hooks/useLatest';
 import { Button, FIELD_CLASS, Panel } from './ui';
 
-const VEHICLE_KINDS: readonly { value: VehicleKind; labelKey: SimpleKey }[] = [
-  { value: 'electric', labelKey: 'vehicle.kind.electric' },
-  { value: 'combustion', labelKey: 'vehicle.kind.combustion' },
-  { value: 'hybrid', labelKey: 'vehicle.kind.hybrid' },
+const ENERGY_SOURCES: readonly { value: EnergySource; labelKey: SimpleKey }[] = [
+  { value: 'electric', labelKey: 'energy.electric' },
+  { value: 'gasoline', labelKey: 'energy.gasoline' },
+  { value: 'ethanol', labelKey: 'energy.ethanol' },
+  { value: 'diesel', labelKey: 'energy.diesel' },
+  { value: 'cng', labelKey: 'energy.cng' },
 ];
 
 type NumericField =
@@ -32,7 +35,8 @@ type NumericField =
   | 'tank_liters'
   | 'mass_kg'
   | 'drag_area'
-  | 'battery_soc_percent';
+  | 'battery_soc_percent'
+  | 'tank_percent';
 
 interface NumberFieldDefinition {
   name: NumericField;
@@ -71,6 +75,7 @@ type FormErrors = Partial<Record<NumericField, string>>;
 
 interface FormValues {
   kind: VehicleKind;
+  sources: EnergySource[];
   numbers: NumericValues;
 }
 
@@ -82,6 +87,7 @@ interface FormMessage {
 function emptyForm(): FormValues {
   return {
     kind: 'electric',
+    sources: ['electric'],
     numbers: {
       battery_kwh_usable: '',
       reference_consumption_wh_per_km: '',
@@ -90,6 +96,7 @@ function emptyForm(): FormValues {
       mass_kg: '',
       drag_area: '',
       battery_soc_percent: '',
+      tank_percent: '',
     },
   };
 }
@@ -99,8 +106,10 @@ function toInput(value: number | null): string {
 }
 
 function profileToForm(profile: VehicleProfile): FormValues {
+  const sources = profile.energy_sources ?? (profile.kind === 'electric' ? ['electric'] : profile.kind === 'hybrid' ? ['electric', 'gasoline'] : ['gasoline']);
   return {
     kind: profile.kind,
+    sources,
     numbers: {
       battery_kwh_usable: toInput(profile.battery_kwh_usable),
       reference_consumption_wh_per_km: toInput(profile.reference_consumption_wh_per_km),
@@ -109,6 +118,7 @@ function profileToForm(profile: VehicleProfile): FormValues {
       mass_kg: toInput(profile.mass_kg),
       drag_area: toInput(profile.drag_area),
       battery_soc_percent: toInput(profile.battery_soc_percent),
+      tank_percent: toInput(profile.tank_percent ?? null),
     },
   };
 }
@@ -119,8 +129,12 @@ function toOptionalNumber(value: string): number | null {
 }
 
 function toProfile(values: FormValues): VehicleProfile {
+  const hasElectric = values.sources.includes('electric');
+  const hasLiquid = values.sources.some((source) => source !== 'electric');
+  const kind: VehicleKind = hasElectric ? (hasLiquid ? 'hybrid' : 'electric') : 'combustion';
   return {
-    kind: values.kind,
+    kind,
+    energy_sources: values.sources,
     battery_kwh_usable: toOptionalNumber(values.numbers.battery_kwh_usable),
     reference_consumption_wh_per_km: toOptionalNumber(
       values.numbers.reference_consumption_wh_per_km,
@@ -130,6 +144,7 @@ function toProfile(values: FormValues): VehicleProfile {
     mass_kg: toOptionalNumber(values.numbers.mass_kg),
     drag_area: toOptionalNumber(values.numbers.drag_area),
     battery_soc_percent: toOptionalNumber(values.numbers.battery_soc_percent),
+    tank_percent: toOptionalNumber(values.numbers.tank_percent),
   };
 }
 
@@ -158,10 +173,6 @@ function validateNumbers(
   return errors;
 }
 
-function isVehicleKind(value: string): value is VehicleKind {
-  return VEHICLE_KINDS.some((kind) => kind.value === value);
-}
-
 interface VehicleFormProps {
   online: boolean;
   onSaved?: (profile: VehicleProfile, label: string) => void;
@@ -180,6 +191,7 @@ function modelToNumbers(model: VehicleModel): NumericValues {
     mass_kg: toInput(model.mass_kg),
     drag_area: toInput(model.drag_area),
     battery_soc_percent: '',
+    tank_percent: '',
   };
 }
 
@@ -198,6 +210,17 @@ export function VehicleForm({ online, onSaved }: VehicleFormProps) {
   const [message, setMessage] = useState<FormMessage | null>(null);
 
   const errors = validateNumbers(form.numbers, t);
+  const hasElectric = form.sources.includes('electric');
+  const hasLiquid = form.sources.some((source) => source !== 'electric');
+  const visibleFields = NUMBER_FIELD_DEFINITIONS.filter((field) => {
+    if (['battery_kwh_usable', 'reference_consumption_wh_per_km', 'battery_soc_percent'].includes(field.name)) {
+      return hasElectric;
+    }
+    if (['fuel_l_per_100km', 'tank_liters', 'tank_percent'].includes(field.name)) {
+      return hasLiquid;
+    }
+    return true;
+  });
 
   const load = useCallback(
     async (signal?: AbortSignal) => {
@@ -289,11 +312,6 @@ export function VehicleForm({ online, onSaved }: VehicleFormProps) {
     }));
   };
 
-  const handleKindChange = (value: string) => {
-    if (isVehicleKind(value)) {
-      setForm((current) => ({ ...current, kind: value }));
-    }
-  };
 
   useEffect(() => {
     if (!online) {
@@ -316,7 +334,8 @@ export function VehicleForm({ online, onSaved }: VehicleFormProps) {
   }, [modelQuery, online]);
 
   const applyModel = (model: VehicleModel) => {
-    setForm({ kind: model.kind, numbers: modelToNumbers(model) });
+    const sources: EnergySource[] = model.kind === 'electric' ? ['electric'] : model.kind === 'hybrid' ? ['electric', 'gasoline'] : ['gasoline'];
+    setForm({ kind: model.kind, sources, numbers: modelToNumbers(model) });
     setSelectedModel(modelLabel(model));
     setTouched({});
   };
@@ -423,30 +442,42 @@ export function VehicleForm({ online, onSaved }: VehicleFormProps) {
           </p>
         </div>
 
-        <div className="space-y-1">
-          <label
-            htmlFor="vehicle-kind"
-            className="text-xs font-medium text-slate-600 dark:text-slate-300"
-          >
-            {t('vehicle.kindLabel')}
-          </label>
-          <select
-            id="vehicle-kind"
-            value={form.kind}
-            onChange={(event) => handleKindChange(event.target.value)}
-            disabled={disabled}
-            className={FIELD_CLASS}
-          >
-            {VEHICLE_KINDS.map((kind) => (
-              <option key={kind.value} value={kind.value}>
-                {t(kind.labelKey)}
-              </option>
+        <fieldset className="space-y-1">
+          <legend className="text-xs font-medium text-slate-600 dark:text-slate-300">
+            {t('vehicle.energySources')}
+          </legend>
+          <div className="flex flex-wrap gap-2">
+            {ENERGY_SOURCES.map((source) => (
+              <label
+                key={source.value}
+                className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${
+                  form.sources.includes(source.value)
+                    ? 'border-emerald-600 bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300'
+                    : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={form.sources.includes(source.value)}
+                  onChange={() => {
+                    setForm((current) => {
+                      const includes = current.sources.includes(source.value);
+                      const sources = includes
+                        ? current.sources.filter((item) => item !== source.value)
+                        : [...current.sources, source.value];
+                      return sources.length === 0 ? current : { ...current, sources };
+                    });
+                  }}
+                  disabled={disabled}
+                />
+                {t(source.labelKey)}
+              </label>
             ))}
-          </select>
-        </div>
+          </div>
+        </fieldset>
 
         <div className="grid grid-cols-2 gap-2.5">
-          {NUMBER_FIELD_DEFINITIONS.map((field) => {
+          {visibleFields.map((field) => {
             const error = touched[field.name] === true ? errors[field.name] : undefined;
             const inputId = `vehicle-${field.name}`;
             return (

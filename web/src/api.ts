@@ -116,6 +116,7 @@ async function requestJson<T>(
 }
 
 export type VehicleKind = 'electric' | 'combustion' | 'hybrid';
+export type EnergySource = 'electric' | 'gasoline' | 'ethanol' | 'diesel' | 'cng';
 
 export interface VehicleProfile {
   kind: VehicleKind;
@@ -126,6 +127,8 @@ export interface VehicleProfile {
   mass_kg: number | null;
   drag_area: number | null;
   battery_soc_percent: number | null;
+  energy_sources?: EnergySource[];
+  tank_percent?: number | null;
 }
 
 export interface VehicleModel {
