@@ -1,67 +1,42 @@
 # Pekwaab v0.0.1 status
 
-Last verified: 2026-12-03.
+Last verified: 2026-12-03. **Project paused by the user.**
 
 ## Alpha
 
 - PWA: https://alpha.app.pekwaab.com
 - API gateway: same origin `/v1/*`
-- Importer: 7,222 POIs committed to PostGIS (`last_success_ms` set).
-- Charging: PostGIS stations, CCS2/Type2, connector and max-power filtering for MG4.
-- Fuel: PostGIS fuel stations, 2 stops for the Kwid on the acceptance route.
+- PostGIS: 17,636 amenities imported; 32 with `price_per_unit`/`price_currency`.
+- Charging: PostGIS stations, connector and max-power filtering.
+- Fuel: PostGIS stations; per-station fuel prices still sparse (regional fallback).
+- Forecast: distance/time/energy/cost, station price before region, currency conversion on the PWA.
 
-Toll plazas are imported from the mirror; the alpha API returns 1 plaza and accepts a price update
-(total_cents 500 after setting car price).
+## Acceptance
 
-Evidence from the public API:
+Only **S1** is enabled: Praia das Fontes → Morro Branco, Beberibe-CE, electric `car-mg4`, full,
+no stops. The compose run produced:
 
-```json
-{
-  "route_km": 1113,
-  "charging_feasible": true,
-  "charging_stops": 4,
-  "fuel_stops": 2
-}
+```text
+deploy/test/artifacts/S1/car-mg4.webm
+deploy/test/artifacts/S1/car-mg4.log
+deploy/test/artifacts/S1/car-mg4.txt
+deploy/test/artifacts/S1/report.json
+deploy/test/artifacts/last-run/...
 ```
 
-## Docker Compose acceptance
-
-`deploy/test/compose.yaml` runs two independent car stacks, controllers, orchestrator,
-MinIO, admin and importer.
-
-```json
-{
-  "stops": 2,
-  "acceleration": true,
-  "controlsSeen": 2,
-  "stoppedSeconds": 20,
-  "chargingStops": 4,
-  "charging_feasible": true,
-  "compatible_connector_and_power": true,
-  "fuelStops": 2,
-  "city_search": true,
-  "hazard_sent_and_received": true,
-  "ok": true
-}
-```
-
-## S3
-
-- Admin uploads backups to `S3_BUCKET_BACKUPS` and returns a presigned URL.
-- Importer archives raw snapshots to `S3_BUCKET_IMPORTS`.
-- `deploy/sync-s3.sh` mirrors web/APK/PMTiles.
-- MEGA S4 is S3-compatible but has no bucket CORS; maps need a CDN.
+S1 report: route 2.6 km, progress 2.6 km, average GPS deviation 4.2 m, max 5 m, 0 off-route samples,
+simulated average 90 km/h. **Known limitation:** the video currently shows only the opening/planning
+page, not the route execution (P0 TODO). S2–S4/M1–M4/L1–L2 are planned but disabled.
 
 ## Quality gates
 
 - `cargo clippy --workspace --all-targets -- -D warnings`
-- `cargo test --workspace` -> 254 passed
+- `cargo test --workspace`
 - `tsc --noEmit`
+- S1 compose scenario (run before any push/deploy).
 
 ## Known gaps
 
-- PMTiles/route-pack generation and CDN.
-- Editable/P2P toll prices.
-- Native libp2p on Android/iOS; js-libp2p in the web client.
-- Production image tag/rollout and store artifacts.
-- MEGA S4 real credentials/endpoint validation.
+See `docs/TODO.md` P0/P1. The most important are the S1 video coverage, removing raw coordinates from
+the normal UI, station-currency conversion, fuel prices, PMTiles/offline, route-option enforcement,
+P2P and Android/iOS parity.

@@ -1,87 +1,113 @@
-# TODO
+# TODO — project paused
 
-Tracked follow-ups that are intentionally not part of the current alpha screen.
+Status: **paused by the user** after the S1 acceptance run. No code changes until the user resumes.
+This file is the prioritized backlog. Priorities:
 
-## Live tracker and telemetry details
+- **P0** — blocks trustworthy validation, correctness or the next acceptance scenario.
+- **P1** — required for the v0.0.1/v1 product scope.
+- **P2** — later polish or explicitly deferred.
 
-The live tracker panel and the "Ocultar detalhes" telemetry card were removed from the PWA while the
-navigation screen is simplified. Reintroduce them after the driving flow is validated, preferably in a
-dedicated "Trip" tab that shows speed, altitude, accuracy, distance, time, energy and the GPS state.
-Android/iOS must expose the same tab.
+Done recently (kept only as context, not as work): trip forecast with km/time/energy/cost; regional
+prices and station-price precedence; OSM `charge`/`currency` import; per-source consumption and state;
+multi-connector vehicles; vehicle name/model/icon/colour; settings tabs; language-first gate; compact
+planner; automatic BRL→reference rate on the PWA; S1 runner with video/log/txt/report and `last-run`.
 
-## Vehicle icons and colours
+## P0 — validation and correctness
 
-The PWA now lets the driver choose a colour and icon in the vehicle form; each garage vehicle keeps its own style. Android and iPhone must expose the same controls.
+### 1. S1 video covers only the first page
 
-Future: allow the driver to upload a vehicle photo (or paste an image URL) and use an LLM/vision model
-to generate a matching icon. Keep the original photo local by default and document privacy/retention.
+The S1 `.webm` currently records the PWA opening/planning page; it does not show the route being
+executed, speed, progress or GPS comparison. Fix the recorder/orchestrator so the video walks through
+the actual S1 journey (planned route, simulation/advance, indicators) or records a dedicated live test
+dashboard fed by the controller. Acceptance requires the video, `.log`, `.txt` and `report.json` to
+show the same run.
 
-## Unpaved-road avoidance
+### 2. Hide latitude/longitude from the normal UI
 
-Route options must offer "Evitar estradas não pavimentadas". It is disabled with the tooltip
-"Em desenvolvimento" until a surface dataset is imported into PostGIS and the routing adapter can
-honour it. The same disabled state and tooltip must appear on Android and iPhone.
+The planner still exposes raw latitude/longitude inputs (`route.origin`/destination coordinate grids).
+Remove them from the primary flow. Everything must be searched, selected and displayed by **name**
+(place, address, saved place, vehicle, station). Coordinates may appear only behind an explicit
+advanced/diagnostic action (e.g. simulator/debug panel), never in normal driving or planning. Apply to
+PWA, Android and iPhone, including the simulator.
 
-## Route planner UX
+### 3. S1 must be approved by the user
 
-Web is done. Android/iOS still need the same controls: origin search, permission-aware current location,
-explicit origin while simulating, stops add/reorder/remove, route options and "Planejar viagem".
-Route options are UI-only on web; the routing adapter still needs to honour the avoid flags.
+S1 is the only enabled scenario. Do not enable S2–S4, M1–M4 or L1–L2 until the user validates S1
+(video, logs and report). The S1 route is Praia das Fontes → Morro Branco, Beberibe-CE, one electric
+`car-mg4`, full battery, no stops.
 
-## Data and infrastructure
+### 4. Currency correctness in the forecast
 
+The forecast can return a station price in a non-BRL currency, but the PWA currently formats the total
+with `convertBrl` (assumes BRL). Convert using the returned `currency` and the reference rate, or mark
+the cost unknown when conversion is unavailable. Never add mixed currencies.
+
+### 5. Fuel prices are still mostly regional
+
+32 charging prices were imported, but fuel stations generally have no per-station price. Import
+`fuel:*`/price tags where available, store currency, and use the station price before the regional
+average. Keep unknown when neither exists.
+
+## P1 — v0.0.1 product scope
+
+### Acceptance ladder
+
+- S2: same corridor, one charging stop.
+- S3: combustion car, full tank, no stops.
+- S4: flex car, consumption and fuel-price checks.
+- M1: one planned stop.
+- M2: toll plaza on route.
+- M3: cross-border route with currency change.
+- M4: low battery + specific connector constraint.
+- L1: Umuarama → Parati → Niterói, electric + flex, two cars.
+- L2: multiple stops, hazards, tolls and mixed currencies.
+- Keep one video + `.log` + `.txt` + report per scenario/car and `last-run` for the previous run.
+
+### Route and energy behaviour
+
+- Route options “avoid highways/tolls/ferries” are UI-only; make the routing adapter honour them.
+- “Avoid unpaved roads” remains disabled until a surface dataset exists; keep the tooltip and parity.
+- Use the per-source fuel state in the HUD and in all fuel planning; flex shares one tank.
+- Apply the configured distance/consumption units to every label and API presentation.
+- Corridor width is configured; wire “Mapa offline da rota” to a real PMTiles/route-pack download.
+- Search places during the trip (voice/single tap, detour ordering, no map obstruction). The old
+  standalone search panel stays removed.
+
+### Offline and data
+
+- PMTiles/route-pack generation, progressive download, sliding window, cache limits and CDN.
 - Replace the pinned GitHub mirror with a versioned S3 object and cache-busting.
-- Import real toll plazas (`toll_booth`/`toll_gate`) in the alpha mirror.
-- PMTiles/route packs, progressive download and CDN in front of `pekwaab-maps`.
-- P2P toll-price exchange with signatures.
-- Native libp2p on Android/iOS and js-libp2p in the web client.
-- Validate the production image tag/rollout and store artifacts.
+- Import real toll plazas and editable prices; add P2P toll-price exchange with signatures.
+- P2P: js-libp2p in web, native libp2p Android/iOS, signed messages, peer-first/backend fallback.
+- Validate MEGA S4 credentials/endpoint (no bucket CORS; maps need a CDN).
+- Backup/restore and importer scheduling evidence in alpha.
 
-## Trip forecast, per-source consumption and prices (R32–R35)
+### Android / iPhone parity
 
-- Add `EnergyConsumption` per source to `VehicleProfile` (kWh/100 km, L/100 km, kg/100 km) and expose
-  one input per selected source in all three clients.
-- Extend `EnergyEstimate`/`/v1/trips/estimate` with kilometers, duration, per-source quantity and an
-  approximate cost plus currency/known/unknown state.
-- Store station prices: charging kWh, fuel liter, CNG kg. Extend PostGIS `amenities` with `price` and
-  `price_unit`; keep the value nullable.
-- Add `region_energy_prices(region_code, source, price, unit, currency, updated_ms)` and a resolver:
-  station price first, then region average; unknown when both are missing.
-- Station price column now exists; import/update real prices from OSM/OCM and make the forecast prefer the nearest station price before the regional average.
-- Show the forecast (km, time, kWh/liters, cost) in the PWA, Android and iPhone before starting.
-- No migrations before 1.0.0: update `CREATE TABLE IF NOT EXISTS`, recreate alpha DBs and importer data.
+Recent PWA work still needs the same flows on both native clients:
 
+- language-first screen, flag-only selector, system language + English fallback;
+- compact name-based planner, stops reorder, route options, offline option;
+- settings tabs and vehicle list/add/edit/remove;
+- vehicle name, persisted model, icon picker, per-source consumption and state;
+- reference currency + automatic rate + units;
+- forecast card with km/time/energy/cost in reference currency;
+- icon-only connection badge with online/offline tooltip;
+- remove raw coordinates from normal UI;
+- loading/empty/error states and the same labels/validations.
 
+Android Auto/CarPlay must expose the equivalent route/voice surfaces, not touch-only panels.
 
-## Reference currency rate
+### Testing and delivery
 
-Update the manual `1 BRL = X` rate automatically from a trusted exchange-rate provider, cache it with a
-timestamp, show staleness, and keep the manual override for offline use. The trip cost must always be
-rendered in the driver's reference currency on PWA, Android and iPhone.
+- Android/iOS builds/tests in the regular gate; current clients have their own test suites but not a
+  cross-client parity test.
+- Store artifacts (APK/AAB, iOS archive), production image tag/rollout and signed releases.
+- Privacy policy/store metadata and final v0.0.1 validation.
 
+## P2 — later
 
-## Measurement units
-
-The settings store distance/consumption preferences, and the vehicle form shows the converted
-consumption. Distance formatting still uses the locale default; wire the selected distance unit through
-every distance/speed label in PWA, Android and iPhone.
-
-
-## Search places during the trip
-
-The standalone "Search places" panel was removed from the driving screen. Reintroduce place search as an
-in-trip action (voice or a single tap), with results ordered by detour/time and without covering the
-maneuver map. Android Auto/CarPlay must use their voice/search surfaces instead of the touch panel.
-
-
-## Offline route option
-
-The corridor width selector is now in Settings and "Mapa offline da rota" is a route option. Wire the
-option to the PMTiles/route-pack download so it actually caches the corridor before driving.
-
-
-## Per-source fuel state
-
-Charging already uses the electric `energy_state_per_source`. Fuel planning still uses the legacy
-single `tank_percent`. For flex vehicles, split the shared tank between gasoline and ethanol using the
-per-source percentages, and show both levels in the HUD.
+- Reintroduce live tracker/telemetry in a dedicated Trip tab (PWA/Android/iOS).
+- Vehicle photo/URL → LLM-generated icon, keeping the photo local by default.
+- Expand the vehicle catalogue and richer model data.
+- Additional analytics/KPI panels and admin tooling.
