@@ -13,3 +13,24 @@ docker compose -f deploy/test/compose.yaml up --build
 - Orchestrator runs the Umuarama → Parati + Resende → Niterói scenario and exits with the JSON report.
 
 The `importer` service downloads/updates fuel and charging POIs from Overpass into the persistent `postgis-data` volume. It refreshes every 24 h and exposes `/import` on port 8091.
+
+
+## Latest run (local compose)
+
+```json
+{
+  "route_km": 1113,
+  "chargingStops": 4,
+  "total_charge_minutes": 198.06,
+  "simulated_hours": 12,
+  "hazard_sent_and_received": true,
+  "ok": true
+}
+```
+
+The orchestrator exercises: two independent car stacks, registration, Umuarama → Parati + Resende →
+Niterói, 12 simulated hours at 100 km/h, automatic charging stops from the imported PostGIS data, and a
+hazard sent by car 1 and read by car 2.
+
+Known gaps: charging stops use a 30 km detour corridor and are not yet filtered by the vehicle connector /
+max charging power; the Kwid side is registered and routed but fuel-stop planning is not implemented yet.
