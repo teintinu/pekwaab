@@ -124,6 +124,10 @@ export default function App() {
   const [garage, setGarage] = useState<Garage>(() => loadGarage());
   const [vehicleSetup, setVehicleSetup] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [showInternal, setShowInternal] = useState(
+    () => localStorage.getItem('pekwaab.internal.v1') === 'true',
+  );
+  const isAlpha = window.location.hostname.startsWith('alpha.');
   const toastTimerRef = useRef<number | null>(null);
 
   const showToast = useCallback((message: string, tone: ToastTone = 'success') => {
@@ -393,10 +397,6 @@ export default function App() {
             bookmarks={bookmarks.bookmarks}
             onRouteChange={handleRouteChange}
           />
-          <OfflineLibraryPanel
-            onNotify={showToast}
-            onRouteRemoved={() => setCacheEpoch((current) => current + 1)}
-          />
         </div>
 
         <footer className="mt-5 space-y-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
@@ -515,6 +515,25 @@ export default function App() {
                 {t('common.cancel')}
               </button>
             </div>
+            {isAlpha && (
+              <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                <input
+                  type="checkbox"
+                  checked={showInternal}
+                  onChange={(event) => {
+                    setShowInternal(event.target.checked);
+                    localStorage.setItem('pekwaab.internal.v1', String(event.target.checked));
+                  }}
+                />
+                Mostrar dados internos (alfa)
+              </label>
+            )}
+            {isAlpha && showInternal && (
+              <OfflineLibraryPanel
+                onNotify={showToast}
+                onRouteRemoved={() => setCacheEpoch((current) => current + 1)}
+              />
+            )}
             <VehicleForm
               online={online}
               onSaved={(profile, label) =>
