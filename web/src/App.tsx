@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   errorMessage,
   isRetryableApiError,
+  planRoute,
   reportHazard,
   voteHazard,
   type HazardKind,
@@ -120,6 +121,8 @@ export default function App() {
 
   const [reportPoint, setReportPoint] = useState<LatLon | null>(null);
   const [plannedRoute, setPlannedRoute] = useState<Route | null>(null);
+  const [mainRoute, setMainRoute] = useState<Route | null>(null);
+  const [placeInfo, setPlaceInfo] = useState<{ lat: number; lon: number; name: string; address: string } | null>(null);
   const [cacheEpoch, setCacheEpoch] = useState(0);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [garage, setGarage] = useState<Garage>(() => loadGarage());
@@ -177,11 +180,44 @@ export default function App() {
   } = useHazardQueue(online, handleQueueSynced);
 
   const handleBoundsChange = useCallback((next: Bbox) => setBbox(next), []);
-  const handleMapClick = useCallback((point: LatLon) => setReportPoint(point), []);
+  const handleMapClick = useCallback((point: LatLon) => {
+    setPlaceInfo({ ...point, name: 'Local selecionado', address: '' });
+    fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${point.lat}&lon=${point.lon}&accept-language=${encodeURIComponent(navigator.language)}`,
+      { headers: { Accept: 'application/json' } },
+    )
+      .then((response) => (response.ok ? response.json() : null))
+      .then((result: { display_name?: string } | null) => {
+        if (result?.display_name) {
+          setPlaceInfo((current) =>
+            current === null ? current : { ...current, name: result.display_name ?? current.name, address: result.display_name ?? '' },
+          );
+        }
+      })
+      .catch(() => undefined);
+  }, []);
   const handleCloseReport = useCallback(() => setReportPoint(null), []);
   const handleRouteChange = useCallback((route: Route | null) => {
     setPlannedRoute(route);
+    setMainRoute(route);
   }, []);
+
+  const addPlaceAsStop = useCallback(async () => {
+    if (placeInfo === null) return;
+    const from = tracker.latest ?? plannedRoute?.geometry[0];
+    if (from === undefined) return;
+    try {
+      const route = await planRoute([
+        { lat: from.lat, lon: from.lon, timestamp_ms: Date.now() },
+        { lat: placeInfo.lat, lon: placeInfo.lon, timestamp_ms: Date.now() + 1000 },
+      ]);
+      setPlannedRoute(route);
+      setPlaceInfo(null);
+      showToast('Parada adicionada. A rota principal continua guardada.', 'success');
+    } catch (requestError) {
+      showToast(errorMessage(requestError, t), 'error');
+    }
+  }, [placeInfo, plannedRoute, tracker.latest, showToast, t]);
 
   const handleVote = useCallback(
     async (id: string, vote: HazardVote) => {
@@ -424,6 +460,43 @@ export default function App() {
           onMapClick={handleMapClick}
           onVote={handleVote}
         />
+
+        {placeInfo !== null && (
+          <div className="absolute inset-x-3 bottom-24 z-[960] mx-auto max-w-md rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-xl backdrop-blur dark:border-slate-700 dark:bg-slate-900/95">
+            <p className="text-sm font-semibold text-slate-900 dark:text-slate-50">{placeInfo.name}</p>
+            {placeInfo.address !== '' && (
+              <p className="mt-0.5 line-clamp-2 text-[11px] text-slate-500 dark:text-slate-400">{placeInfo.address}</p>
+            )}
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button type="button" onClick={() => void addPlaceAsStop()} className="rounded-full bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white dark:bg-emerald-500 dark:text-emerald-950">
+                Adicionar como próxima parada
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setReportPoint({ lat: placeInfo.lat, lon: placeInfo.lon });
+                  setPlaceInfo(null);
+                }}
+                className="rounded-full border border-slate-300 px-3 py-1.5 text-xs dark:border-slate-700"
+              >
+                Reportar perigo
+              </button>
+              <button type="button" onClick={() => setPlaceInfo(null)} className="ml-auto text-xs text-slate-500">
+                {t('common.cancel')}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {mainRoute !== null && plannedRoute !== mainRoute && (
+          <button
+            type="button"
+            onClick={() => setPlannedRoute(mainRoute)}
+            className="absolute left-1/2 top-20 z-[960] -translate-x-1/2 rounded-full bg-white/95 px-3 py-1.5 text-xs font-semibold text-emerald-800 shadow-lg dark:bg-slate-900/95 dark:text-emerald-300"
+          >
+            Voltar à rota principal
+          </button>
+        )}
 
         <DrivingHUD
           tracking={tracker.tracking}
