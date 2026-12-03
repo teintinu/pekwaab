@@ -264,6 +264,32 @@ function pointAlongRoute(route: Route, distance: number): { lat: number; lon: nu
   return last ? { lat: last.lat, lon: last.lon } : null;
 }
 
+
+function stopDistanceAlongRoute(route: Route, lat: number, lon: number): number | null {
+  let covered = 0;
+  let best: { distance: number; offset: number } | null = null;
+  for (let index = 0; index + 1 < route.geometry.length; index += 1) {
+    const a = route.geometry[index];
+    const b = route.geometry[index + 1];
+    const segment = haversineMeters(a, b);
+    const scale = 111_320 * Math.cos((lat * Math.PI) / 180);
+    const ax = (a.lon - lon) * scale;
+    const ay = (a.lat - lat) * 110_540;
+    const bx = (b.lon - lon) * scale;
+    const by = (b.lat - lat) * 110_540;
+    const dx = bx - ax;
+    const dy = by - ay;
+    const length = dx * dx + dy * dy;
+    const t = length === 0 ? 0 : Math.max(0, Math.min(1, -(ax * dx + ay * dy) / length));
+    const offset = Math.hypot(ax + t * dx, ay + t * dy);
+    if (best === null || offset < best.offset) {
+      best = { distance: covered + segment * t, offset };
+    }
+    covered += segment;
+  }
+  return best === null || best.offset > 100 ? null : best.distance;
+}
+
 function haversineMeters(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
   const radius = 6_371_000;
   const dLat = ((b.lat - a.lat) * Math.PI) / 180;
@@ -309,6 +335,7 @@ export function RoutePlannerPanel({
   const [simulator, setSimulator] = useState(false);
   const [simulatorSpeed, setSimulatorSpeed] = useState(50);
   const simulatorProgress = useRef(0);
+  const reachedStops = useRef<Set<number>>(new Set());
   const latestRef = useRef(latest);
   latestRef.current = latest;
   const stopsRef = useRef(stops);
@@ -548,23 +575,37 @@ export function RoutePlannerPanel({
     }
     const total = result.route.distance_m;
     simulatorProgress.current = 0;
+    reachedStops.current = new Set();
     const timer = window.setInterval(() => {
       simulatorProgress.current = Math.min(
         total,
         simulatorProgress.current + (simulatorSpeed * 1000) / 3600,
       );
-      const atEnd = simulatorProgress.current >= total;
+      let atEnd = simulatorProgress.current >= total;
+      let atStop = false;
+      for (let index = 0; index < stops.length; index += 1) {
+        if (reachedStops.current.has(index)) continue;
+        const stop = stops[index];
+        const distance = stopDistanceAlongRoute(result.route, stop.lat, stop.lon);
+        if (distance !== null && simulatorProgress.current >= distance) {
+          simulatorProgress.current = distance;
+          atStop = true;
+          reachedStops.current.add(index);
+          break;
+        }
+      }
+      if (atStop) atEnd = false;
       const point = pointAlongRoute(result.route, simulatorProgress.current);
       if (point !== null) {
         onSimulatedPoint?.({
           ...point,
           accuracyM: 5,
           altitudeM: null,
-          speedKmh: atEnd ? 0 : simulatorSpeed,
+          speedKmh: atEnd || atStop ? 0 : simulatorSpeed,
           timestampMs: Date.now(),
         });
       }
-      if (atEnd) setSimulatorSpeed(0);
+      if (atEnd || atStop) setSimulatorSpeed(0);
     }, 1000);
     return () => window.clearInterval(timer);
   }, [simulator, simulatorSpeed, result, onSimulatedPoint]);

@@ -125,7 +125,18 @@ export default function App() {
   const [mainRoute, setMainRoute] = useState<Route | null>(null);
   const [placeInfo, setPlaceInfo] = useState<{ lat: number; lon: number; name: string; address: string } | null>(null);
   const [simulatedPoint, setSimulatedPoint] = useState<TrackPoint | null>(null);
+  const [stoppedMs, setStoppedMs] = useState(0);
   const displayLatest = simulatedPoint ?? tracker.latest;
+
+  useEffect(() => {
+    if (!tracker.tracking && simulatedPoint === null) return;
+    const timer = window.setInterval(() => {
+      if ((displayLatest?.speedKmh ?? 0) < 3) {
+        setStoppedMs((current) => current + 1000);
+      }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [tracker.tracking, simulatedPoint, displayLatest]);
   const [cacheEpoch, setCacheEpoch] = useState(0);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [garage, setGarage] = useState<Garage>(() => loadGarage());
@@ -522,6 +533,7 @@ export default function App() {
           accuracyM={displayLatest?.accuracyM ?? null}
           distanceM={distanceM}
           route={plannedRoute}
+          stoppedMs={stoppedMs}
           onStart={tracker.start}
           onStop={tracker.stop}
         />

@@ -35,6 +35,7 @@ interface Props {
   accuracyM: number | null;
   distanceM: number;
   route: Route | null;
+  stoppedMs?: number;
   onStart: () => void;
   onStop: () => void;
 }
@@ -46,6 +47,7 @@ export function DrivingHUD({
   accuracyM,
   distanceM,
   route,
+  stoppedMs = 0,
   onStart,
   onStop,
 }: Props) {
@@ -62,7 +64,7 @@ export function DrivingHUD({
   const eta =
     route === null
       ? '—'
-      : new Date(Date.now() + route.duration_s * 1000).toLocaleTimeString([], {
+      : new Date(Date.now() + route.duration_s * 1000 + stoppedMs).toLocaleTimeString([], {
           hour: '2-digit',
           minute: '2-digit',
         });
