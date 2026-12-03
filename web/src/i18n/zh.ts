@@ -130,6 +130,8 @@ const zh = {
   "energy.ethanol": "乙醇",
   "energy.diesel": "柴油",
   "energy.cng": "天然气",
+  "vehicle.field.connector": "接口",
+  "vehicle.field.maxChargePower": "最大充电功率",
   "vehicle.field.batteryCurrent": "当前电池电量",
   "vehicle.field.tankPercent": "当前油箱液位",
   "vehicle.energyRequired": "请至少选择一种能源。",

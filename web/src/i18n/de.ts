@@ -146,6 +146,8 @@ const de = {
   "energy.ethanol": "Ethanol",
   "energy.diesel": "Diesel",
   "energy.cng": "CNG",
+  "vehicle.field.connector": "Anschluss",
+  "vehicle.field.maxChargePower": "Maximale Ladeleistung",
   "vehicle.field.batteryCurrent": "Aktueller Batteriestand",
   "vehicle.field.tankPercent": "Aktueller Tankstand",
   "vehicle.energyRequired": "Wähle mindestens eine Energiequelle.",

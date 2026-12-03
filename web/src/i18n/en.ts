@@ -147,6 +147,8 @@ const simpleMessages = {
   "energy.ethanol": "Ethanol",
   "energy.diesel": "Diesel",
   "energy.cng": "CNG",
+  "vehicle.field.connector": "Connector",
+  "vehicle.field.maxChargePower": "Maximum charging power",
   "vehicle.field.batteryCurrent": "Current battery charge",
   "vehicle.field.tankPercent": "Current tank level",
   "vehicle.energyRequired": "Select at least one energy source.",

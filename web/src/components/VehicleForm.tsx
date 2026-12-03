@@ -36,7 +36,8 @@ type NumericField =
   | 'mass_kg'
   | 'drag_area'
   | 'battery_soc_percent'
-  | 'tank_percent';
+  | 'tank_percent'
+  | 'max_charge_power_kw';
 
 interface NumberFieldDefinition {
   name: NumericField;
@@ -76,6 +77,7 @@ type FormErrors = Partial<Record<NumericField, string>>;
 interface FormValues {
   kind: VehicleKind;
   sources: EnergySource[];
+  connector: 'type2' | 'ccs2' | 'chademo' | 'nacs' | 'schuko';
   numbers: NumericValues;
 }
 
@@ -88,6 +90,7 @@ function emptyForm(): FormValues {
   return {
     kind: 'electric',
     sources: ['electric'],
+    connector: 'ccs2',
     numbers: {
       battery_kwh_usable: '',
       reference_consumption_wh_per_km: '',
@@ -97,6 +100,7 @@ function emptyForm(): FormValues {
       drag_area: '',
       battery_soc_percent: '',
       tank_percent: '',
+      max_charge_power_kw: '',
     },
   };
 }
@@ -110,6 +114,7 @@ function profileToForm(profile: VehicleProfile): FormValues {
   return {
     kind: profile.kind,
     sources,
+    connector: (profile.connector ?? 'ccs2') as FormValues['connector'],
     numbers: {
       battery_kwh_usable: toInput(profile.battery_kwh_usable),
       reference_consumption_wh_per_km: toInput(profile.reference_consumption_wh_per_km),
@@ -119,6 +124,7 @@ function profileToForm(profile: VehicleProfile): FormValues {
       drag_area: toInput(profile.drag_area),
       battery_soc_percent: toInput(profile.battery_soc_percent),
       tank_percent: toInput(profile.tank_percent ?? null),
+      max_charge_power_kw: toInput(profile.max_charge_power_kw ?? null),
     },
   };
 }
@@ -135,6 +141,7 @@ function toProfile(values: FormValues): VehicleProfile {
   return {
     kind,
     energy_sources: values.sources,
+    connector: hasElectric ? values.connector : null,
     battery_kwh_usable: toOptionalNumber(values.numbers.battery_kwh_usable),
     reference_consumption_wh_per_km: toOptionalNumber(
       values.numbers.reference_consumption_wh_per_km,
@@ -145,6 +152,7 @@ function toProfile(values: FormValues): VehicleProfile {
     drag_area: toOptionalNumber(values.numbers.drag_area),
     battery_soc_percent: toOptionalNumber(values.numbers.battery_soc_percent),
     tank_percent: toOptionalNumber(values.numbers.tank_percent),
+    max_charge_power_kw: toOptionalNumber(values.numbers.max_charge_power_kw),
   };
 }
 
@@ -192,6 +200,7 @@ function modelToNumbers(model: VehicleModel): NumericValues {
     drag_area: toInput(model.drag_area),
     battery_soc_percent: '',
     tank_percent: '',
+    max_charge_power_kw: '',
   };
 }
 
@@ -335,7 +344,7 @@ export function VehicleForm({ online, onSaved }: VehicleFormProps) {
 
   const applyModel = (model: VehicleModel) => {
     const sources: EnergySource[] = model.kind === 'electric' ? ['electric'] : model.kind === 'hybrid' ? ['electric', 'gasoline'] : ['gasoline'];
-    setForm({ kind: model.kind, sources, numbers: modelToNumbers(model) });
+    setForm({ kind: model.kind, sources, connector: 'ccs2', numbers: modelToNumbers(model) });
     setSelectedModel(modelLabel(model));
     setTouched({});
   };
@@ -475,6 +484,24 @@ export function VehicleForm({ online, onSaved }: VehicleFormProps) {
             ))}
           </div>
         </fieldset>
+
+        {hasElectric && (
+          <label className="block text-xs text-slate-600 dark:text-slate-300">
+            {t('vehicle.field.connector')}
+            <select
+              value={form.connector}
+              onChange={(event) => setForm((current) => ({ ...current, connector: event.target.value as FormValues['connector'] }))}
+              disabled={disabled}
+              className={FIELD_CLASS}
+            >
+              <option value="ccs2">CCS2</option>
+              <option value="type2">Type 2</option>
+              <option value="chademo">CHAdeMO</option>
+              <option value="nacs">NACS</option>
+              <option value="schuko">Schuko</option>
+            </select>
+          </label>
+        )}
 
         <div className="grid grid-cols-2 gap-2.5">
           {visibleFields.map((field) => {

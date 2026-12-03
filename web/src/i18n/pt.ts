@@ -136,6 +136,8 @@ const pt = {
   "energy.ethanol": "Etanol",
   "energy.diesel": "Diesel",
   "energy.cng": "GNV",
+  "vehicle.field.connector": "Conector",
+  "vehicle.field.maxChargePower": "Potência máxima de recarga",
   "vehicle.field.batteryCurrent": "Carga atual da bateria",
   "vehicle.field.tankPercent": "Nível atual do tanque",
   "vehicle.energyRequired": "Selecione pelo menos uma fonte de energia.",

@@ -142,6 +142,8 @@ const nl = {
   "energy.ethanol": "Ethanol",
   "energy.diesel": "Diesel",
   "energy.cng": "CNG",
+  "vehicle.field.connector": "Connector",
+  "vehicle.field.maxChargePower": "Maximaal laadvermogen",
   "vehicle.field.batteryCurrent": "Huidige batterijlading",
   "vehicle.field.tankPercent": "Huidig tankniveau",
   "vehicle.energyRequired": "Kies minstens één energiebron.",

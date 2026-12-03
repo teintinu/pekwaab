@@ -129,6 +129,8 @@ export interface VehicleProfile {
   battery_soc_percent: number | null;
   energy_sources?: EnergySource[];
   tank_percent?: number | null;
+  connector?: 'type2' | 'ccs2' | 'chademo' | 'nacs' | 'schuko' | null;
+  max_charge_power_kw?: number | null;
 }
 
 export interface VehicleModel {

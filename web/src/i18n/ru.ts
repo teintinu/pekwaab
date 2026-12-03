@@ -143,6 +143,8 @@ const ru = {
   "energy.ethanol": "Этанол",
   "energy.diesel": "Дизель",
   "energy.cng": "Газ",
+  "vehicle.field.connector": "Разъём",
+  "vehicle.field.maxChargePower": "Максимальная мощность зарядки",
   "vehicle.field.batteryCurrent": "Текущий заряд батареи",
   "vehicle.field.tankPercent": "Текущий уровень топлива",
   "vehicle.energyRequired": "Выберите хотя бы один источник энергии.",
