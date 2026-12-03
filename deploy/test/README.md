@@ -71,6 +71,7 @@ ignored by Git.
 
 ## Current gate
 
-Only **S1** runs today. S1 is the simple one-car/one-country/no-stop electric scenario from Praia das
-Fontes to Morro Branco. See `SCENARIOS.md` for the planned S/M/L ladder. Do not enable another scenario
-until S1 produces its video, `.txt` log and a clean GPS report.
+Only **S1** runs today with `car-mg4`; the `car-kwid` stack is behind the `kwid` compose profile and is
+not started. S1 is the simple one-car/one-country/no-stop electric scenario from Praia das Fontes to
+Morro Branco. Results live in `artifacts/S1/car-mg4.{webm,log,txt}` with `artifacts/S1/report.json`;
+the previous run is moved to `artifacts/last-run/`. See `SCENARIOS.md` for the S/M/L ladder.

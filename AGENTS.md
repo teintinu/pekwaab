@@ -20,11 +20,13 @@ prices keep the cost unknown; never show a converted zero. Automatic rate refres
 
 ## Acceptance tests before deploy
 
-Only **S1** is enabled now: one electric car, full battery, no stops, same country, Praia das Fontes →
-Morro Branco. No deploy or push without running S1 first and producing `s1-car1.webm`, `s1-car1.txt`
-and a clean GPS comparison in `report.json`. S/M/L scenarios are enabled one at a time; S2..S4, M1..M4
-and L1..L2 are planned but must not run yet. A failing scenario blocks push/deploy until fixed or
-explicitly waived by the user.
+Only **S1** is enabled now: one electric `car-mg4`, full battery, no stops, same country, Praia das Fontes →
+Morro Branco. No deploy or push without running S1 first and producing
+`artifacts/S1/car-mg4.webm`, `.log`, `.txt` and a clean GPS comparison in `report.json`. S/M/L scenarios
+are enabled one at a time; S2..S4, M1..M4 and L1..L2 are planned but must not run yet. Before a new run,
+move the previous results to `artifacts/last-run/` (keep only one). Cars are `car-mg4` and `car-kwid`;
+start a car container only when the active scenario needs it. A failing scenario blocks push/deploy
+until fixed or explicitly waived by the user.
 
 ## No migrations before 1.0.0
 

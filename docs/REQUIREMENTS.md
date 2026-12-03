@@ -96,17 +96,16 @@ The vehicle form keeps the chosen model visible instead of asking again, has an 
 offers free SVG glyphs for car/truck/bus/motorcycle, and records energy level per source (battery,
 gasoline, ethanol, diesel, CNG). Labels distinguish consumption from current level.
 
-## Acceptance scenario ladder (R44)
+## Acceptance scenarios (R44–R47)
 
-| ID | Scenario | Status |
-| --- | --- | --- |
-| S1 | Praia das Fontes → Morro Branco, Beberibe-CE; one electric car, full, no stops, same country | active |
-| S2–S4 | Additional simple checks (charging stop, combustion, flex) | planned |
-| M1–M4 | Medium: stop, toll, border/currency, connector constraint | planned |
-| L1–L2 | Large: two cars, multiple stops, hazards, mixed currencies | planned |
+| ID | Requirement |
+| --- | --- |
+| R44 | Only **S1** runs now: Praia das Fontes → Morro Branco, Beberibe-CE; one electric `car-mg4`, full, no stops, same country. |
+| R45 | Naming: `S<n>` simple (one car, same country, no stops), `M<n>` medium (one added complexity), `L<n>` large (multiple cars/stops/countries). S2–S4, M1–M4, L1–L2 are planned in `deploy/test/SCENARIOS.md`. |
+| R46 | Every run writes `artifacts/<SCENARIO>/<car>.webm`, `.log`, `.txt` and a GPS comparison `report.json` (average/max deviation, off-route samples) comparing emulated GPS with the planned route. |
+| R47 | Before a new run, previous results move to `artifacts/last-run/`; only one previous run is kept. Cars are `car-mg4` and `car-kwid`; the compose `kwid` profile starts a car only when the scenario needs it. |
 
-Only S1 runs now. Each scenario must generate one video and one matching `.txt` log per car plus a GPS
-comparison report before the next scenario is enabled.
+No deploy or push without running S1 first.
 
 ## Peer-to-peer swarm (R19)
 

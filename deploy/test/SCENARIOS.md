@@ -14,7 +14,8 @@ only when its turn is approved.
 
 Praia das Fontes → Morro Branco, Beberibe-CE. One electric car, full battery, no stops. Same country.
 
-Artifacts: `s1-car1.webm`, `s1-car1.txt`; GPS comparison in `report.json`.
+Artifacts: `S1/car-mg4.webm`, `S1/car-mg4.log`, `S1/car-mg4.txt`; GPS comparison in `S1/report.json`.
+The `car-kwid` stack uses profile `kwid` and is not started for S1.
 
 ## Planned, not running
 
