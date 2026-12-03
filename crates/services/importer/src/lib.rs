@@ -329,6 +329,7 @@ async fn import(
          connectors text,
          geom geometry(Point,4326) NOT NULL
        );
+       ALTER TABLE amenities ADD COLUMN IF NOT EXISTS price_per_unit real;
        CREATE INDEX IF NOT EXISTS amenities_geom_idx ON amenities USING gist (geom);
        CREATE TABLE IF NOT EXISTS toll_plazas (
          node_id bigint NOT NULL,

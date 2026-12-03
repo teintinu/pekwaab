@@ -410,7 +410,7 @@ impl ChargingStationProvider for PostgisChargingStations {
             .map_err(|_| DomainError::Upstream("postgis connection lock poisoned".into()))?;
         let rows = client
             .query(
-                "SELECT osm_id, name, power_kw, connectors, ST_Y(geom), ST_X(geom)
+                "SELECT osm_id, name, power_kw, connectors, ST_Y(geom), ST_X(geom), price_per_unit
                  FROM amenities
                  WHERE category = 'charging' AND geom && ST_MakeEnvelope($1,$2,$3,$4,4326)
                  LIMIT 500",
@@ -446,7 +446,7 @@ impl ChargingStationProvider for PostgisChargingStations {
                     } else {
                         connectors
                     },
-                    price_per_kwh: None,
+                    price_per_kwh: row.get::<_, Option<f32>>(6).map(|value| value as f64),
                     available: None,
                     total: None,
                 }
@@ -483,7 +483,7 @@ impl FuelStationProvider for PostgisFuelStations {
             .map_err(|_| DomainError::Upstream("postgis connection lock poisoned".into()))?;
         let rows = client
             .query(
-                "SELECT osm_id, name, ST_Y(geom), ST_X(geom) FROM amenities
+                "SELECT osm_id, name, ST_Y(geom), ST_X(geom), price_per_unit FROM amenities
              WHERE category = 'fuel' AND geom && ST_MakeEnvelope($1,$2,$3,$4,4326) LIMIT 1000",
                 &[&min_lon, &min_lat, &max_lon, &max_lat],
             )
@@ -499,7 +499,7 @@ impl FuelStationProvider for PostgisFuelStations {
                         .unwrap_or_else(|| "Fuel station".into()),
                     lat: row.get(2),
                     lon: row.get(3),
-                    price_per_liter: None,
+                    price_per_liter: row.get::<_, Option<f32>>(4).map(|value| value as f64),
                 }
             })
             .collect())

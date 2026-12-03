@@ -47,7 +47,7 @@ Route options are UI-only on web; the routing adapter still needs to honour the 
   `price_unit`; keep the value nullable.
 - Add `region_energy_prices(region_code, source, price, unit, currency, updated_ms)` and a resolver:
   station price first, then region average; unknown when both are missing.
-- Import/update station prices where OSM/OCM provides them; seed regional averages for the alpha.
+- Station price column now exists; import/update real prices from OSM/OCM and make the forecast prefer the nearest station price before the regional average.
 - Show the forecast (km, time, kWh/liters, cost) in the PWA, Android and iPhone before starting.
 - No migrations before 1.0.0: update `CREATE TABLE IF NOT EXISTS`, recreate alpha DBs and importer data.
 
