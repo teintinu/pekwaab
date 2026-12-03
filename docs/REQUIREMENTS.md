@@ -44,9 +44,9 @@ Status legend: **done** · **partial** · **planned** · **blocked**.
 
 | ID | Requirement | Status | Evidence |
 | --- | --- | --- | --- |
-| R32 | Trip forecast must show distance, estimated duration, energy quantity (kWh for electric, liters/kg per fuel type) and approximate cost | planned | `docs/API_FORECAST.md` |
+| R32 | Trip forecast must show distance, estimated duration, energy quantity (kWh for electric, liters/kg per fuel type) and approximate cost | done on web/backend | `docs/API_FORECAST.md` |
 | R33 | Each vehicle stores average consumption per energy source (kWh/100 km, L/100 km, kg/100 km) | planned | `VehicleProfile`, `VehicleForm` |
-| R34 | Each charging/fuel station stores its price per kWh/liter/kg; when absent, use a regional average for that energy source and currency | planned | PostGIS `amenities`, region price table |
+| R34 | Each charging/fuel station stores its price per kWh/liter/kg; when absent, use a regional average for that energy source and currency | regional prices done; station prices pending | `region_energy_prices`, PostGIS `amenities` |
 | R35 | No schema migrations before 1.0.0; recreate alpha PostGIS/SQLite data when the schema changes | policy | `AGENTS.md` |
 
 The estimate must keep distance/time independent from price: missing prices produce an unknown-cost

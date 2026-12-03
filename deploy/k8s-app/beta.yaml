@@ -79,6 +79,12 @@ spec:
           value: trips
         - name: TRIPS_PORT
           value: '8081'
+        - name: POSTGIS_URL
+          valueFrom:
+            secretKeyRef:
+              name: postgis
+              key: url
+              optional: true
         - name: SQLITE_DIR
           value: "/data"
         ports:
