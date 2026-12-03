@@ -127,7 +127,7 @@ mod tests {
         RoutePackRequest {
             route_distance_m: distance_m,
             corridor_width_km: width_km,
-            max_bytes: 100 * 1024 * 1024,
+            max_bytes: 10 * 1024 * 1024 * 1024,
             latitude_deg: -23.5,
         }
     }
