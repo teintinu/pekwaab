@@ -13,9 +13,9 @@ use axum::{Json, Router};
 use postgres::{Client, NoTls};
 use serde::Deserialize;
 
-#[derive(Clone)]
 type PoiRow = (i64, Option<String>, String, Option<f32>, String, f64, f64);
 
+#[derive(Clone)]
 struct Status {
     imported: Arc<AtomicU64>,
     last_success_ms: Arc<AtomicU64>,
