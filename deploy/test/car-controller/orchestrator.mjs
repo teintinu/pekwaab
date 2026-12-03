@@ -10,6 +10,14 @@ async function call(base, path, init) {
   if (!response.ok) throw new Error(`${path}: ${response.status} ${text.slice(0, 300)}`);
   return text ? JSON.parse(text) : null;
 }
+async function retry(fn, attempts = 60, delay = 2000) {
+  let last;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try { return await fn(); } catch (error) { last = error; }
+    await new Promise((resolve) => setTimeout(resolve, delay));
+  }
+  throw last;
+}
 async function waitFor(base) {
   for (let attempt = 0; attempt < 60; attempt += 1) {
     try { if ((await call(base, '/health')).status === 'ok') return; } catch {}
@@ -22,11 +30,11 @@ try {
   await Promise.all([waitFor(CAR1), waitFor(CAR2)]);
   report.steps.push('both controllers healthy');
   await Promise.all([
-    call(CAR1, '/register', { method: 'POST', body: '{}' }),
-    call(CAR2, '/register', { method: 'POST', body: '{}' }),
+    retry(() => call(CAR1, '/register', { method: 'POST', body: '{}' })),
+    retry(() => call(CAR2, '/register', { method: 'POST', body: '{}' })),
   ]);
   report.steps.push('vehicles registered');
-  const planned = await call(CAR1, '/route', { method: 'POST', body: JSON.stringify({ origin: Umuarama, stops: [Parati, Resende], destination: Niteroi }) });
+  const planned = await retry(() => call(CAR1, '/route', { method: 'POST', body: JSON.stringify({ origin: Umuarama, stops: [Parati, Resende], destination: Niteroi }) }), 120, 2000);
   report.steps.push(`route ${Math.round(planned.route.distance_m / 1000)} km`);
   report.charging = planned.charging;
   await call(CAR1, '/speed', { method: 'POST', body: JSON.stringify({ kmh: 100 }) });

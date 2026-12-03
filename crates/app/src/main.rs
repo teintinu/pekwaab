@@ -480,14 +480,11 @@ fn routing_state() -> pekwaab_routing::State {
             let provider = pekwaab_osrm::OsrmRouting::new(url)
                 .unwrap_or_else(|error| panic!("invalid OSRM_URL: {error}"));
             pekwaab_routing::State::new(Arc::new(provider), amenities_provider())
-                .with_tolls(tolls_provider())
         }
         _ => pekwaab_routing::State::new(
             Arc::new(pekwaab_osrm::StraightLineRouting::default()),
             amenities_provider(),
-        )
-        .with_tolls(tolls_provider())
-        .with_signals(signals_provider()),
+        ),
     }
 }
 
