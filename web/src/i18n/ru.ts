@@ -288,6 +288,7 @@ const ru = {
   "route.avoidFerries": "Избегать паромов",
   "route.avoidUnpaved": "Избегать грунтовых дорог",
   "route.inDevelopment": "В разработке",
+  'route.currentLocation': 'Текущее местоположение',
   'route.origin': 'Откуда',
   'route.destination': 'Куда',
   'route.latitude': 'Широта',

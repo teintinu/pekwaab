@@ -28,7 +28,6 @@ import { Toast, type ToastTone } from './components/Toast';
 import { VehicleForm } from './components/VehicleForm';
 import { DrivingHUD } from './components/DrivingHUD';
 import { TollsPanel } from './components/TollsPanel';
-import { RoutePackPanel } from './components/RoutePackPanel';
 import { activeVehicle, loadGarage, upsertVehicle, type Garage } from './garage';
 import { CURRENCIES, loadMoney, saveMoney, type MoneySettings } from './money';
 import { loadUnits, saveUnits, type UnitSettings } from './units';
@@ -146,6 +145,7 @@ export default function App() {
   const [languageChosen, setLanguageChosen] = useState(() => localStorage.getItem('pekwaab.lang') !== null);
   const [money, setMoney] = useState<MoneySettings>(loadMoney);
   const [units, setUnits] = useState<UnitSettings>(loadUnits);
+  const [offlineWidthKm, setOfflineWidthKm] = useState(() => Number(localStorage.getItem('pekwaab.offlineWidthKm') ?? 0));
   const [showInternal, setShowInternal] = useState(
     () => localStorage.getItem('pekwaab.internal.v1') === 'true',
   );
@@ -432,7 +432,6 @@ export default function App() {
             muted={hazardAlerts.muted}
             onMutedChange={hazardAlerts.setMuted}
           />
-          <RoutePackPanel routeDistanceM={plannedRoute?.distance_m ?? 0} online={online} />
           <RoutePlannerPanel
             online={online}
             tracking={tracker.tracking}
@@ -673,6 +672,26 @@ export default function App() {
                 </label>
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">Indicador: 1 BRL = {money.brlRate} {money.currency}. Conversão manual; atualização automática está no TODO.</p>
+            </div>
+            <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 text-xs dark:border-slate-700 dark:bg-slate-900">
+              <p className="font-semibold text-slate-700 dark:text-slate-200">Mapa offline da rota</p>
+              <label>
+                Largura do corredor
+                <select
+                  value={offlineWidthKm}
+                  onChange={(event) => {
+                    const value = Number(event.target.value);
+                    setOfflineWidthKm(value);
+                    localStorage.setItem('pekwaab.offlineWidthKm', String(value));
+                  }}
+                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 dark:border-slate-700 dark:bg-slate-950"
+                >
+                  <option value={0}>0 km — somente online</option>
+                  <option value={10}>10 km</option>
+                  <option value={30}>30 km</option>
+                  <option value={50}>50 km</option>
+                </select>
+              </label>
             </div>
             {isAlpha && (
               <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">

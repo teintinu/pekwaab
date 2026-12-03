@@ -279,6 +279,7 @@ const simpleMessages = {
   "route.avoidFerries": "Avoid ferries",
   "route.avoidUnpaved": "Avoid unpaved roads",
   "route.inDevelopment": "In development",
+  'route.currentLocation': 'Current location',
   'route.origin': 'Origin',
   'route.destination': 'Destination',
   'route.latitude': 'Latitude',

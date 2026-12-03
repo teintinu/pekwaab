@@ -257,6 +257,7 @@ const zh = {
   "route.avoidFerries": "避开轮渡",
   "route.avoidUnpaved": "避开未铺装道路",
   "route.inDevelopment": "开发中",
+  'route.currentLocation': '当前位置',
   'route.origin': '起点',
   'route.destination': '终点',
   'route.latitude': '纬度',

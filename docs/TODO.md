@@ -72,3 +72,9 @@ every distance/speed label in PWA, Android and iPhone.
 The standalone "Search places" panel was removed from the driving screen. Reintroduce place search as an
 in-trip action (voice or a single tap), with results ordered by detour/time and without covering the
 maneuver map. Android Auto/CarPlay must use their voice/search surfaces instead of the touch panel.
+
+
+## Offline route option
+
+The corridor width selector is now in Settings and "Mapa offline da rota" is a route option. Wire the
+option to the PMTiles/route-pack download so it actually caches the corridor before driving.

@@ -77,6 +77,13 @@ must expose the same choices.
 - Initial language follows the system/browser language, falling back to English.
 - Choosing the language is the first action for a new driver, before vehicle onboarding.
 
+## Compact route planner (R41)
+
+- Waypoints are a compact list like Google Maps: the first field is "Local atual" (GPS), followed by
+  destination and stops; no large uppercase labels.
+- Route options come after all waypoints.
+- Offline map is a route option; the corridor width lives only in Settings.
+
 ## Peer-to-peer swarm (R19)
 
 - Domain: geohash cells (`encode`, `bounds`, precision 4–7) and `AdaptiveSwarmRegion`: target 8 peers

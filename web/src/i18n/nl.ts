@@ -285,6 +285,7 @@ const nl = {
   "route.avoidFerries": "Veerboten vermijden",
   "route.avoidUnpaved": "Onverharde wegen vermijden",
   "route.inDevelopment": "In ontwikkeling",
+  'route.currentLocation': 'Huidige locatie',
   'route.origin': 'Vertrek',
   'route.destination': 'Bestemming',
   'route.latitude': 'Breedtegraad',

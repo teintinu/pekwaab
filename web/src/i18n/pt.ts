@@ -271,6 +271,7 @@ const pt = {
   "route.avoidFerries": "Evitar balsas",
   "route.avoidUnpaved": "Evitar estradas não pavimentadas",
   "route.inDevelopment": "Em desenvolvimento",
+  'route.currentLocation': 'Local atual',
   'route.origin': 'Origem',
   'route.destination': 'Destino',
   'route.latitude': 'Latitude',

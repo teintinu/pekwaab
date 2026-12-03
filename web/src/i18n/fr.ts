@@ -283,6 +283,7 @@ const fr = {
   "route.avoidFerries": "Éviter les ferries",
   "route.avoidUnpaved": "Éviter les routes non goudronnées",
   "route.inDevelopment": "En développement",
+  'route.currentLocation': 'Position actuelle',
   'route.origin': 'Départ',
   'route.destination': 'Destination',
   'route.latitude': 'Latitude',

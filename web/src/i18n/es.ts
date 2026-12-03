@@ -275,6 +275,7 @@ const es = {
   "route.avoidFerries": "Evitar ferris",
   "route.avoidUnpaved": "Evitar caminos sin pavimentar",
   "route.inDevelopment": "En desarrollo",
+  'route.currentLocation': 'Ubicación actual',
   'route.origin': 'Origen',
   'route.destination': 'Destino',
   'route.latitude': 'Latitud',
