@@ -81,6 +81,7 @@ pub fn router(state: State) -> Router {
         .route("/v1/obd2/telemetry", any(trips_proxy))
         .route("/v1/trips/{*rest}", any(trips_proxy))
         .route("/v1/charging/{*rest}", any(charging_proxy))
+        .route("/v1/fuel/{*rest}", any(charging_proxy))
         .route("/v1/hazards", any(hazards_proxy))
         .route("/v1/hazards/{*rest}", any(hazards_proxy))
         .route("/v1/alerts", any(hazards_proxy))

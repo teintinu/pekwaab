@@ -11,7 +11,7 @@ const vehicle = process.env.VEHICLE === 'kwid'
 
 const state = {
   car, model, vehicle, speedKmh: 0, targetSpeedKmh: 0, progressM: 0,
-  route: null, charging: null, signals: null, hazards: [], events: [],
+  route: null, charging: null, fuel: null, signals: null, hazards: [], events: [],
 };
 
 async function json(path, init = {}) {
@@ -60,6 +60,7 @@ async function route(body) {
   state.speedKmh = 0;
   state.targetSpeedKmh = 0;
   try { state.charging = await json('/v1/charging/plan', { method: 'POST', body: JSON.stringify({ points: planned.geometry, start_soc_percent: vehicle.battery_soc_percent ?? 80 }) }); } catch (error) { state.charging = { error: String(error) }; }
+  try { state.fuel = await json('/v1/fuel/plan', { method: 'POST', body: JSON.stringify({ points: planned.geometry, reserve_percent: 10 }) }); } catch (error) { state.fuel = { error: String(error) }; }
   try { state.signals = await json('/v1/route/signals', { method: 'POST', body: JSON.stringify({ waypoints }) }); } catch { state.signals = null; }
   return { route: { distance_m: planned.distance_m, duration_s: planned.duration_s }, charging: state.charging };
 }

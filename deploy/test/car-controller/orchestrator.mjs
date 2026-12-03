@@ -34,6 +34,8 @@ try {
     retry(() => call(CAR2, '/register', { method: 'POST', body: '{}' })),
   ]);
   report.steps.push('vehicles registered');
+  const planned2 = await retry(() => call(CAR2, '/route', { method: 'POST', body: JSON.stringify({ origin: Umuarama, stops: [Parati, Resende], destination: Niteroi }) }));
+  report.fuelStops = planned2.fuel?.stops?.length ?? 0;
   const planned = await retry(() => call(CAR1, '/route', { method: 'POST', body: JSON.stringify({ origin: Umuarama, stops: [Parati, Resende], destination: Niteroi }) }), 120, 2000);
   report.steps.push(`route ${Math.round(planned.route.distance_m / 1000)} km`);
   report.charging = planned.charging;
@@ -52,7 +54,7 @@ try {
   report.compatible = (planned.charging?.stops ?? []).every(
     (stop) => stop.station.connectors.includes('ccs2') && stop.station.power_kw <= 120,
   );
-  report.ok = report.chargingStops > 0 && report.compatible && report.hazard.received;
+  report.ok = report.chargingStops > 0 && report.compatible && report.fuelStops > 0 && report.hazard.received;
   report.finishedAt = new Date().toISOString();
   console.log(JSON.stringify(report, null, 2));
   process.exit(report.ok ? 0 : 2);

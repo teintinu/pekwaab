@@ -14,8 +14,8 @@ use axum::{
     Json, Router,
 };
 use pekwaab_domain::entities::{GeoPoint, VehicleProfile};
-use pekwaab_domain::ports::ChargingStationProvider;
-use pekwaab_domain::use_cases::PlanCharging;
+use pekwaab_domain::ports::{ChargingStationProvider, FuelStationProvider, NoFuelStations};
+use pekwaab_domain::use_cases::{PlanCharging, PlanFuel};
 use pekwaab_domain::DomainError;
 use pekwaab_http::{error_response, health, parse_bbox, to_response, upstream_client, BboxQuery};
 use serde::Deserialize;
@@ -24,6 +24,7 @@ use serde::Deserialize;
 #[derive(Clone)]
 pub struct State {
     pub stations: Arc<dyn ChargingStationProvider>,
+    pub fuel_stations: Arc<dyn FuelStationProvider>,
     trips_url: String,
     client: reqwest::Client,
 }
@@ -36,9 +37,15 @@ impl State {
     ) -> Result<Self, reqwest::Error> {
         Ok(Self {
             stations,
+            fuel_stations: Arc::new(NoFuelStations),
             trips_url: trips_url.into().trim_end_matches('/').to_string(),
             client: upstream_client()?,
         })
+    }
+
+    pub fn with_fuel(mut self, fuel_stations: Arc<dyn FuelStationProvider>) -> Self {
+        self.fuel_stations = fuel_stations;
+        self
     }
 }
 
@@ -48,6 +55,7 @@ pub fn router(state: State) -> Router {
         .route("/health", get(health))
         .route("/v1/charging/stations", get(charging_stations))
         .route("/v1/charging/plan", post(plan_charging))
+        .route("/v1/fuel/plan", post(plan_fuel))
         .with_state(state)
 }
 
@@ -139,4 +147,29 @@ async fn fetch_vehicle(state: &State) -> Result<Option<VehicleProfile>, String> 
         .await
         .map(Some)
         .map_err(|error| format!("trips service returned an invalid profile: {error}"))
+}
+
+async fn plan_fuel(
+    AxumState(state): AxumState<State>,
+    Json(request): Json<PlanRequest>,
+) -> Response {
+    let vehicle = match fetch_vehicle(&state).await {
+        Ok(Some(vehicle)) => vehicle,
+        Ok(None) => return error_response(StatusCode::NOT_FOUND, "vehicle not configured"),
+        Err(detail) => return to_response(DomainError::Upstream(detail)),
+    };
+    let provider = state.fuel_stations.clone();
+    let points = request.points;
+    match tokio::task::spawn_blocking(move || {
+        PlanFuel {
+            stations: provider.as_ref(),
+        }
+        .execute(&vehicle, &points, request.reserve_percent)
+    })
+    .await
+    {
+        Ok(Ok(plan)) => Json(plan).into_response(),
+        Ok(Err(error)) => to_response(error),
+        Err(_) => to_response(DomainError::Upstream("fuel plan failed".into())),
+    }
 }

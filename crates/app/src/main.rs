@@ -254,7 +254,8 @@ async fn run_all() -> Result<(), Box<dyn std::error::Error>> {
     let flags_url = env_url("FLAGS_URL", &format!("http://127.0.0.1:{flags_port}"));
     let kv_url = env_url("KV_URL", &format!("http://127.0.0.1:{kv_port}"));
 
-    let charging = pekwaab_charging::State::new(charging_provider(), trips_url.clone())?;
+    let charging = pekwaab_charging::State::new(charging_provider(), trips_url.clone())?
+        .with_fuel(fuel_provider());
     let gateway = pekwaab_gateway::State::new(
         trips_url,
         charging_url,
@@ -458,6 +459,18 @@ fn signals_provider() -> Arc<dyn pekwaab_domain::ports::TrafficSignalProvider> {
         }
     }
     Arc::new(pekwaab_domain::ports::NoTrafficSignals)
+}
+
+fn fuel_provider() -> Arc<dyn pekwaab_domain::ports::FuelStationProvider> {
+    if let Ok(url) = std::env::var("POSTGIS_URL") {
+        if !url.trim().is_empty() {
+            match tokio::task::block_in_place(|| pekwaab_postgis::PostgisFuelStations::new(&url)) {
+                Ok(provider) => return Arc::new(provider),
+                Err(error) => eprintln!("POSTGIS_URL is set but fuel unavailable ({error})"),
+            }
+        }
+    }
+    Arc::new(pekwaab_domain::ports::NoFuelStations)
 }
 
 fn charging_provider() -> Arc<dyn pekwaab_domain::ports::ChargingStationProvider> {
