@@ -845,7 +845,7 @@ export function RoutePlannerPanel({
         }
         try {
           charging = await planCharging(routePoints, {
-            startSocPercent: profile?.battery_soc_percent ?? null,
+            startSocPercent: profile?.energy_state_per_source?.find((item) => item.source === 'electric')?.percent ?? profile?.battery_soc_percent ?? null,
             signal: controller.signal,
           });
         } catch (error) {
