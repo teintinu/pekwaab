@@ -24,12 +24,9 @@ honour it. The same disabled state and tooltip must appear on Android and iPhone
 
 ## Route planner UX
 
-- Origin must behave like the destination: search by place name, saved place or coordinates.
-- "Usar localização atual" must never be disabled; it requests permission and explains failures.
-- With the simulator on, the driver must explicitly pick an origin.
-- Stops must be addable, reorderable and removable in all three clients.
-- Route options: avoid highways, tolls, ferries, unpaved (disabled for now).
-- Portuguese copy uses "Planejar percurso".
+Web is done. Android/iOS still need the same controls: origin search, permission-aware current location,
+explicit origin while simulating, stops add/reorder/remove, route options and "Planejar percurso".
+Route options are UI-only on web; the routing adapter still needs to honour the avoid flags.
 
 ## Data and infrastructure
 
