@@ -150,7 +150,16 @@ pub async fn run(
             .await
     });
     loop {
-        let _ = import(&postgis_url, &overpass_url, &bbox, &status).await;
+        match import(&postgis_url, &overpass_url, &bbox, &status).await {
+            Ok(count) => eprintln!("importer: imported {count} stations"),
+            Err(error) => {
+                *status
+                    .last_error
+                    .lock()
+                    .unwrap_or_else(|poison| poison.into_inner()) = Some(error.to_string());
+                eprintln!("importer: failed: {error:?}");
+            }
+        }
         tokio::select! {
           _ = tokio::signal::ctrl_c() => break,
           _ = tokio::time::sleep(Duration::from_secs(interval_hours.max(1) * 3600)) => {}
