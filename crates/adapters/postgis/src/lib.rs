@@ -5,8 +5,8 @@
 
 use std::sync::Mutex;
 
-use pekwaab_domain::entities::{PlaceCandidate, PlaceCategory, TollPlaza};
-use pekwaab_domain::ports::{AmenityProvider, TollProvider};
+use pekwaab_domain::entities::{PlaceCandidate, PlaceCategory, TollPlaza, TrafficSignal};
+use pekwaab_domain::ports::{AmenityProvider, TollProvider, TrafficSignalProvider};
 use pekwaab_domain::DomainError;
 use postgres::{Client, NoTls};
 
@@ -166,5 +166,55 @@ mod tests {
         assert_eq!(category_of("food"), Some(PlaceCategory::Food));
         assert_eq!(category_of("restroom"), Some(PlaceCategory::Restroom));
         assert_eq!(category_of("bank"), None);
+    }
+}
+
+pub struct PostgisTrafficSignals {
+    client: Mutex<Client>,
+}
+
+impl PostgisTrafficSignals {
+    pub fn new(database_url: &str) -> Result<Self, DomainError> {
+        let client = Client::connect(database_url, NoTls)
+            .map_err(|error| DomainError::Upstream(error.to_string()))?;
+        Ok(Self {
+            client: Mutex::new(client),
+        })
+    }
+}
+
+impl TrafficSignalProvider for PostgisTrafficSignals {
+    fn signals(
+        &self,
+        min_lat: f64,
+        min_lon: f64,
+        max_lat: f64,
+        max_lon: f64,
+    ) -> Result<Vec<TrafficSignal>, DomainError> {
+        let mut client = self
+            .client
+            .lock()
+            .map_err(|_| DomainError::Upstream("postgis connection lock poisoned".into()))?;
+        let rows = client
+            .query(
+                "SELECT osm_id, name, ST_Y(geom), ST_X(geom) FROM traffic_signals
+                 WHERE geom && ST_MakeEnvelope($1, $2, $3, $4, 4326) LIMIT 2000",
+                &[&min_lon, &min_lat, &max_lon, &max_lat],
+            )
+            .map_err(|error| {
+                DomainError::Upstream(format!("traffic signals query failed: {error}"))
+            })?;
+        Ok(rows
+            .into_iter()
+            .map(|row| {
+                let osm_id: i64 = row.get(0);
+                TrafficSignal {
+                    id: format!("osm/{osm_id}"),
+                    name: row.get(1),
+                    lat: row.get(2),
+                    lon: row.get(3),
+                }
+            })
+            .collect())
     }
 }

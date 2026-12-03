@@ -430,6 +430,19 @@ fn tolls_provider() -> Arc<dyn pekwaab_domain::ports::TollProvider> {
     Arc::new(pekwaab_domain::ports::NoTolls)
 }
 
+fn signals_provider() -> Arc<dyn pekwaab_domain::ports::TrafficSignalProvider> {
+    if let Ok(url) = std::env::var("POSTGIS_URL") {
+        if !url.trim().is_empty() {
+            match tokio::task::block_in_place(|| pekwaab_postgis::PostgisTrafficSignals::new(&url))
+            {
+                Ok(provider) => return Arc::new(provider),
+                Err(error) => eprintln!("POSTGIS_URL is set but signals unavailable ({error})"),
+            }
+        }
+    }
+    Arc::new(pekwaab_domain::ports::NoTrafficSignals)
+}
+
 fn routing_state() -> pekwaab_routing::State {
     match std::env::var("OSRM_URL") {
         Ok(url) if !url.trim().is_empty() => {
@@ -442,7 +455,8 @@ fn routing_state() -> pekwaab_routing::State {
             Arc::new(pekwaab_osrm::StraightLineRouting::default()),
             amenities_provider(),
         )
-        .with_tolls(tolls_provider()),
+        .with_tolls(tolls_provider())
+        .with_signals(signals_provider()),
     }
 }
 

@@ -12,10 +12,13 @@ use axum::{
     Json, Router,
 };
 use pekwaab_domain::entities::{GeoPoint, PlaceCandidate, TollClass, TollProfile, VehicleKind};
-use pekwaab_domain::ports::{AmenityProvider, NoTolls, RoutingProvider, TollProvider};
+use pekwaab_domain::ports::{
+    AmenityProvider, NoTolls, NoTrafficSignals, RoutingProvider, TollProvider,
+    TrafficSignalProvider,
+};
 use pekwaab_domain::use_cases::{
-    EstimateTolls, FindUpcomingPlaces, InsertNextStop, PlanRoute, PlanRoutePack, RoutePackRequest,
-    UpcomingRequest, DEFAULT_CORRIDOR_M, DEFAULT_TOLL_CORRIDOR_M,
+    EstimateTolls, FindUpcomingPlaces, InsertNextStop, NextTrafficSignals, PlanRoute,
+    PlanRoutePack, RoutePackRequest, UpcomingRequest, DEFAULT_CORRIDOR_M, DEFAULT_TOLL_CORRIDOR_M,
 };
 use pekwaab_http::{health, to_response};
 use serde::Deserialize;
@@ -25,6 +28,7 @@ pub struct State {
     pub routing: Arc<dyn RoutingProvider>,
     pub amenities: Arc<dyn AmenityProvider>,
     pub tolls: Arc<dyn TollProvider>,
+    pub signals: Arc<dyn TrafficSignalProvider>,
 }
 
 impl State {
@@ -33,11 +37,17 @@ impl State {
             routing,
             amenities,
             tolls: Arc::new(NoTolls),
+            signals: Arc::new(NoTrafficSignals),
         }
     }
 
     pub fn with_tolls(mut self, tolls: Arc<dyn TollProvider>) -> Self {
         self.tolls = tolls;
+        self
+    }
+
+    pub fn with_signals(mut self, signals: Arc<dyn TrafficSignalProvider>) -> Self {
+        self.signals = signals;
         self
     }
 }
@@ -51,6 +61,7 @@ pub fn router(state: State) -> Router {
         .route("/v1/route/tolls", post(tolls))
         .route("/v1/route/alternatives", post(alternatives))
         .route("/v1/offline/route-pack", post(route_pack))
+        .route("/v1/route/signals", post(signals))
         .with_state(state)
 }
 
@@ -275,6 +286,46 @@ async fn alternatives(
 async fn route_pack(Json(request): Json<RoutePackRequest>) -> Response {
     match PlanRoutePack.execute(request) {
         Ok(plan) => Json(plan).into_response(),
+        Err(error) => to_response(error),
+    }
+}
+
+async fn signals(AxumState(state): AxumState<State>, Json(body): Json<RouteRequest>) -> Response {
+    if body.waypoints.len() < 2 {
+        return to_response(pekwaab_domain::DomainError::Validation(
+            "waypoints must contain at least two points".into(),
+        ));
+    }
+    let provider = state.routing.clone();
+    let route = match tokio::task::spawn_blocking(move || {
+        PlanRoute {
+            routing: provider.as_ref(),
+        }
+        .execute(&body.waypoints)
+    })
+    .await
+    {
+        Ok(Ok(route)) => route,
+        Ok(Err(error)) => return to_response(error),
+        Err(_) => {
+            return to_response(pekwaab_domain::DomainError::Upstream(
+                "routing task failed".into(),
+            ))
+        }
+    };
+    let (min_lat, min_lon, max_lat, max_lon) = bounds(&route.geometry, 100.0);
+    let provider = state.signals.clone();
+    let signals = tokio::task::spawn_blocking(move || {
+        provider
+            .signals(min_lat, min_lon, max_lat, max_lon)
+            .unwrap_or_default()
+    })
+    .await
+    .unwrap_or_default();
+    match NextTrafficSignals.execute(&route, &signals, &[], 10) {
+        Ok(upcoming) => {
+            Json(serde_json::json!({ "route": route, "signals": upcoming })).into_response()
+        }
         Err(error) => to_response(error),
     }
 }

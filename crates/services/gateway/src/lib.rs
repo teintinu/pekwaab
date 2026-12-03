@@ -91,6 +91,7 @@ pub fn router(state: State) -> Router {
         .route("/v1/route/tolls", any(routing_proxy))
         .route("/v1/route/alternatives", any(routing_proxy))
         .route("/v1/offline/route-pack", any(routing_proxy))
+        .route("/v1/route/signals", any(routing_proxy))
         .route("/v1/search", any(search_proxy))
         .route("/v1/flags", any(flags_proxy))
         .route("/v1/kv", any(kv_proxy))

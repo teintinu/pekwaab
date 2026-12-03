@@ -13,6 +13,7 @@ mod place_search;
 mod routing;
 mod toll;
 mod traffic;
+mod traffic_signal;
 mod vehicle;
 
 pub use amenity::*;
@@ -26,4 +27,5 @@ pub use place_search::*;
 pub use routing::*;
 pub use toll::*;
 pub use traffic::*;
+pub use traffic_signal::*;
 pub use vehicle::*;
