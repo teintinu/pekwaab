@@ -25,6 +25,7 @@ The `importer` service downloads/updates fuel and charging POIs from Overpass in
   "simulated_hours": 12,
   "hazard_sent_and_received": true,
   "compatible_connector_and_power": true,
+  "fuel_stops_kwid": 2,
   "ok": true
 }
 ```
@@ -33,4 +34,4 @@ The orchestrator exercises: two independent car stacks, registration, Umuarama �
 Niterói, 12 simulated hours at 100 km/h, automatic charging stops from the imported PostGIS data, and a
 hazard sent by car 1 and read by car 2.
 
-The MG4 profile declares CCS2 and 120 kW; every selected stop is checked for CCS2 and power ≤ 120 kW. Known gap: the Kwid side is registered and routed but fuel-stop planning is not implemented yet.
+The MG4 profile declares CCS2 and 120 kW; every selected stop is checked for CCS2 and power ≤ 120 kW. The Kwid plans fuel stops from the imported PostGIS fuel stations (2 stops in this run).
