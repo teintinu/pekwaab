@@ -5,7 +5,9 @@
 
 use std::sync::Mutex;
 
-use pekwaab_domain::entities::{PlaceCandidate, PlaceCategory, TollPlaza, TrafficSignal};
+use pekwaab_domain::entities::{
+    PlaceCandidate, PlaceCategory, SignalState, TollPlaza, TrafficSignal, TrafficSignalStatus,
+};
 use pekwaab_domain::ports::{AmenityProvider, TollProvider, TrafficSignalProvider};
 use pekwaab_domain::DomainError;
 use postgres::{Client, NoTls};

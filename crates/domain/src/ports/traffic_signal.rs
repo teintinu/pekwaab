@@ -1,4 +1,4 @@
-use crate::entities::TrafficSignal;
+use crate::entities::{TrafficSignal, TrafficSignalStatus};
 use crate::DomainError;
 
 pub trait TrafficSignalProvider: Send + Sync {
@@ -9,6 +9,16 @@ pub trait TrafficSignalProvider: Send + Sync {
         max_lat: f64,
         max_lon: f64,
     ) -> Result<Vec<TrafficSignal>, DomainError>;
+
+    fn statuses(&self, _ids: &[String]) -> Result<Vec<TrafficSignalStatus>, DomainError> {
+        Ok(Vec::new())
+    }
+
+    fn update_status(&self, _status: &TrafficSignalStatus) -> Result<(), DomainError> {
+        Err(DomainError::Validation(
+            "traffic signal status is read-only".into(),
+        ))
+    }
 }
 
 pub struct NoTrafficSignals;

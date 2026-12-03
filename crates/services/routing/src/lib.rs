@@ -6,12 +6,14 @@
 use std::sync::Arc;
 
 use axum::{
-    extract::State as AxumState,
+    extract::{Path, State as AxumState},
     response::{IntoResponse, Response},
     routing::{get, post},
     Json, Router,
 };
-use pekwaab_domain::entities::{GeoPoint, PlaceCandidate, TollClass, TollProfile, VehicleKind};
+use pekwaab_domain::entities::{
+    GeoPoint, PlaceCandidate, SignalState, TollClass, TollProfile, TrafficSignalStatus, VehicleKind,
+};
 use pekwaab_domain::ports::{
     AmenityProvider, NoTolls, NoTrafficSignals, RoutingProvider, TollProvider,
     TrafficSignalProvider,
@@ -62,6 +64,7 @@ pub fn router(state: State) -> Router {
         .route("/v1/route/alternatives", post(alternatives))
         .route("/v1/offline/route-pack", post(route_pack))
         .route("/v1/route/signals", post(signals))
+        .route("/v1/signals/{id}/status", post(update_signal_status))
         .with_state(state)
 }
 
@@ -327,5 +330,50 @@ async fn signals(AxumState(state): AxumState<State>, Json(body): Json<RouteReque
             Json(serde_json::json!({ "route": route, "signals": upcoming })).into_response()
         }
         Err(error) => to_response(error),
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct SignalStatusBody {
+    state: String,
+    #[serde(default = "default_signal_source")]
+    source: String,
+}
+
+fn default_signal_source() -> String {
+    "community".into()
+}
+
+async fn update_signal_status(
+    AxumState(state): AxumState<State>,
+    Path(id): Path<String>,
+    Json(body): Json<SignalStatusBody>,
+) -> Response {
+    let signal_state = match body.state.as_str() {
+        "red" => SignalState::Red,
+        "yellow" => SignalState::Yellow,
+        "green" => SignalState::Green,
+        _ => {
+            return to_response(pekwaab_domain::DomainError::Validation(
+                "state must be red, yellow or green".into(),
+            ))
+        }
+    };
+    let status = TrafficSignalStatus {
+        signal_id: id,
+        state: signal_state,
+        updated_at_ms: std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|duration| duration.as_millis() as u64)
+            .unwrap_or(0),
+        source: body.source,
+    };
+    let provider = state.signals.clone();
+    match tokio::task::spawn_blocking(move || provider.update_status(&status)).await {
+        Ok(Ok(())) => Json(serde_json::json!({ "status": "ok" })).into_response(),
+        Ok(Err(error)) => to_response(error),
+        Err(_) => to_response(pekwaab_domain::DomainError::Upstream(
+            "signal status update failed".into(),
+        )),
     }
 }
