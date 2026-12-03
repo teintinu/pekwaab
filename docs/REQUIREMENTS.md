@@ -40,6 +40,18 @@ Status legend: **done** · **partial** · **planned** · **blocked**.
 | R21 | Saved places (favorites) validated by the domain, stored locally and synced through the personal KV | done on web; apps planned | `Bookmark`, `useBookmarks`, `BookmarksPanel` |
 | R20 | Location button must explain failures and help grant permission instead of being disabled | done | `MapCanvas.tsx` location dialog |
 
+## Trip forecast and energy prices (R32–R35)
+
+| ID | Requirement | Status | Evidence |
+| --- | --- | --- | --- |
+| R32 | Trip forecast must show distance, estimated duration, energy quantity (kWh for electric, liters per fuel type) and approximate cost | planned | `EstimateEnergy`, `EstimateTrip`, `RoutePlannerPanel` |
+| R33 | Each vehicle stores average consumption per energy source (kWh/100 km, L/100 km, kg/100 km) | planned | `VehicleProfile`, `VehicleForm` |
+| R34 | Each charging/fuel station stores its price per kWh/liter/kg; when absent, use a regional average for that energy source and currency | planned | PostGIS `amenities`, region price table |
+| R35 | No schema migrations before 1.0.0; recreate alpha PostGIS/SQLite data when the schema changes | policy | `AGENTS.md` |
+
+The estimate must keep distance/time independent from price: missing prices produce an unknown-cost
+state, never a fabricated zero. Currency follows the station/region; mixed currencies are not summed.
+
 ## Peer-to-peer swarm (R19)
 
 - Domain: geohash cells (`encode`, `bounds`, precision 4–7) and `AdaptiveSwarmRegion`: target 8 peers

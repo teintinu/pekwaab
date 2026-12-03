@@ -3,6 +3,15 @@
 Pekwaab is a driving companion: energy-aware trip tracking, charging and fuel planning, community road
 hazards and vehicle telemetry. Version **0.0.1** (becomes 1.0 after the owner validates it).
 
+## Trip forecast and prices
+
+A trip forecast always returns distance, estimated duration, energy per source and approximate cost.
+Energy is kWh for electricity and liters (or kg for CNG) for each fuel; never mix units. If a station
+price is missing, the backend falls back to the regional average for that source/currency; if that is
+also missing, cost is unknown rather than zero. Vehicle consumption is stored per energy source.
+Until 1.0.0, schema changes are applied directly and the alpha databases are recreated; do not add
+migrations.
+
 ## No migrations before 1.0.0
 
 Until the owner validates version 1.0.0, the alpha databases are disposable. Do **not** write schema
