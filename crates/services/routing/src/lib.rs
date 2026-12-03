@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use axum::{
-    extract::{Path, State as AxumState},
+    extract::State as AxumState,
     response::{IntoResponse, Response},
     routing::{get, post},
     Json, Router,
@@ -64,7 +64,7 @@ pub fn router(state: State) -> Router {
         .route("/v1/route/alternatives", post(alternatives))
         .route("/v1/offline/route-pack", post(route_pack))
         .route("/v1/route/signals", post(signals))
-        .route("/v1/signals/{id}/status", post(update_signal_status))
+        .route("/v1/signals/status", post(update_signal_status))
         .with_state(state)
 }
 
@@ -335,6 +335,7 @@ async fn signals(AxumState(state): AxumState<State>, Json(body): Json<RouteReque
 
 #[derive(Debug, Deserialize)]
 struct SignalStatusBody {
+    signal_id: String,
     state: String,
     #[serde(default = "default_signal_source")]
     source: String,
@@ -346,7 +347,6 @@ fn default_signal_source() -> String {
 
 async fn update_signal_status(
     AxumState(state): AxumState<State>,
-    Path(id): Path<String>,
     Json(body): Json<SignalStatusBody>,
 ) -> Response {
     let signal_state = match body.state.as_str() {
@@ -360,7 +360,7 @@ async fn update_signal_status(
         }
     };
     let status = TrafficSignalStatus {
-        signal_id: id,
+        signal_id: body.signal_id,
         state: signal_state,
         updated_at_ms: std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
