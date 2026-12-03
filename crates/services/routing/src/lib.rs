@@ -12,7 +12,8 @@ use axum::{
     Json, Router,
 };
 use pekwaab_domain::entities::{
-    GeoPoint, PlaceCandidate, SignalState, TollClass, TollProfile, TrafficSignalStatus, VehicleKind,
+    GeoPoint, PlaceCandidate, SignalState, TollClass, TollPrice, TollProfile, TrafficSignalStatus,
+    VehicleKind,
 };
 use pekwaab_domain::ports::{
     AmenityProvider, NoTolls, NoTrafficSignals, RoutingProvider, TollProvider,
@@ -61,6 +62,7 @@ pub fn router(state: State) -> Router {
         .route("/v1/route/upcoming", post(upcoming))
         .route("/v1/route/insert-stop", post(insert_stop))
         .route("/v1/route/tolls", post(tolls))
+        .route("/v1/route/tolls/price", post(set_toll_price))
         .route("/v1/route/alternatives", post(alternatives))
         .route("/v1/offline/route-pack", post(route_pack))
         .route("/v1/route/signals", post(signals))
@@ -374,6 +376,42 @@ async fn update_signal_status(
         Ok(Err(error)) => to_response(error),
         Err(_) => to_response(pekwaab_domain::DomainError::Upstream(
             "signal status update failed".into(),
+        )),
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct TollPriceRequest {
+    plaza_id: String,
+    class: TollClass,
+    #[serde(default)]
+    axles: Option<u8>,
+    amount_cents: u64,
+    #[serde(default = "brl")]
+    currency: String,
+}
+
+fn brl() -> String {
+    "BRL".into()
+}
+
+async fn set_toll_price(
+    AxumState(state): AxumState<State>,
+    Json(request): Json<TollPriceRequest>,
+) -> Response {
+    let provider = state.tolls.clone();
+    let plaza_id = request.plaza_id;
+    let price = TollPrice {
+        class: request.class,
+        axles: request.axles,
+        amount_cents: Some(request.amount_cents),
+        currency: request.currency,
+    };
+    match tokio::task::spawn_blocking(move || provider.store_price(&plaza_id, &price)).await {
+        Ok(Ok(())) => Json(serde_json::json!({ "status": "ok" })).into_response(),
+        Ok(Err(error)) => to_response(error),
+        Err(_) => to_response(pekwaab_domain::DomainError::Upstream(
+            "toll price task failed".into(),
         )),
     }
 }

@@ -8,7 +8,7 @@ use std::sync::Mutex;
 
 use pekwaab_domain::entities::{
     ChargingStation, ConnectorType, FuelStation, PlaceCandidate, PlaceCategory, SignalState,
-    TollPlaza, TrafficSignal, TrafficSignalStatus,
+    TollClass, TollPlaza, TollPrice, TrafficSignal, TrafficSignalStatus,
 };
 use pekwaab_domain::ports::{
     AmenityProvider, ChargingStationProvider, FuelStationProvider, TollProvider,
@@ -115,6 +115,29 @@ impl PostgisTolls {
     }
 }
 
+impl PostgisTolls {
+    pub fn ensure_schema(&self) -> Result<(), DomainError> {
+        let mut client = self
+            .client
+            .lock()
+            .map_err(|_| DomainError::Upstream("postgis connection lock poisoned".into()))?;
+        client
+            .batch_execute(
+                "CREATE TABLE IF NOT EXISTS toll_prices (
+               osm_id bigint NOT NULL,
+               class text NOT NULL,
+               axles integer,
+               amount_cents bigint NOT NULL,
+               currency text NOT NULL,
+               updated_ms bigint NOT NULL,
+               PRIMARY KEY (osm_id, class, axles)
+             );",
+            )
+            .map_err(|error| DomainError::Upstream(format!("toll schema failed: {error}")))?;
+        Ok(())
+    }
+}
+
 impl TollProvider for PostgisTolls {
     fn plazas(
         &self,
@@ -129,34 +152,96 @@ impl TollProvider for PostgisTolls {
             .map_err(|_| DomainError::Upstream("postgis connection lock poisoned".into()))?;
         let rows = client
             .query(
-                "SELECT osm_id, name, operator, country_code, currency, ST_Y(geom), ST_X(geom)
-                 FROM toll_plazas
-                 WHERE geom && ST_MakeEnvelope($1, $2, $3, $4, 4326)
-                 LIMIT 500",
+                "SELECT t.osm_id, t.name, t.operator, t.country_code, t.currency, ST_Y(t.geom), ST_X(t.geom),
+                        p.class, p.axles, p.amount_cents, p.currency
+                 FROM toll_plazas t
+                 LEFT JOIN toll_prices p ON p.osm_id = t.osm_id
+                 WHERE t.geom && ST_MakeEnvelope($1, $2, $3, $4, 4326)
+                 LIMIT 2000",
                 &[&min_lon, &min_lat, &max_lon, &max_lat],
             )
             .map_err(|error| DomainError::Upstream(format!("tolls query failed: {error}")))?;
-        let mut plazas = Vec::with_capacity(rows.len());
+        let mut plazas: std::collections::HashMap<String, TollPlaza> =
+            std::collections::HashMap::new();
         for row in rows {
             let osm_id: i64 = row.get(0);
-            let name: Option<String> = row.get(1);
-            let operator: Option<String> = row.get(2);
-            let country_code: Option<String> = row.get(3);
-            let currency: Option<String> = row.get(4);
-            let lat: f64 = row.get(5);
-            let lon: f64 = row.get(6);
-            plazas.push(TollPlaza {
-                id: format!("osm/{osm_id}"),
-                name: name.unwrap_or_else(|| "Toll plaza".into()),
-                operator,
-                lat,
-                lon,
-                country_code: country_code.unwrap_or_else(|| "BR".into()),
-                currency: currency.unwrap_or_else(|| "BRL".into()),
+            let id = format!("osm/{osm_id}");
+            let plaza = plazas.entry(id.clone()).or_insert_with(|| TollPlaza {
+                id,
+                name: row
+                    .get::<_, Option<String>>(1)
+                    .unwrap_or_else(|| "Toll plaza".into()),
+                operator: row.get(2),
+                lat: row.get(5),
+                lon: row.get(6),
+                country_code: row
+                    .get::<_, Option<String>>(3)
+                    .unwrap_or_else(|| "BR".into()),
+                currency: row
+                    .get::<_, Option<String>>(4)
+                    .unwrap_or_else(|| "BRL".into()),
                 prices: Vec::new(),
             });
+            if let (Some(class), Some(amount), Some(currency)) = (
+                row.get::<_, Option<String>>(7),
+                row.get::<_, Option<i64>>(9),
+                row.get::<_, Option<String>>(10),
+            ) {
+                let class = match class.as_str() {
+                    "motorcycle" => TollClass::Motorcycle,
+                    "truck" => TollClass::Truck,
+                    "bus" => TollClass::Bus,
+                    _ => TollClass::Car,
+                };
+                plaza.prices.push(TollPrice {
+                    class,
+                    axles: row.get::<_, Option<i32>>(8).map(|value| value as u8),
+                    amount_cents: Some(amount as u64),
+                    currency,
+                });
+            }
         }
-        Ok(plazas)
+        Ok(plazas.into_values().collect())
+    }
+
+    fn store_price(&self, plaza_id: &str, price: &TollPrice) -> Result<(), DomainError> {
+        let osm_id: i64 = plaza_id
+            .strip_prefix("osm/")
+            .ok_or_else(|| DomainError::Validation("plaza id must be osm/<id>".into()))?
+            .parse()
+            .map_err(|_| DomainError::Validation("invalid plaza id".into()))?;
+        let amount = price
+            .amount_cents
+            .ok_or_else(|| DomainError::Validation("amount_cents is required".into()))?
+            as i64;
+        let class = match price.class {
+            TollClass::Motorcycle => "motorcycle",
+            TollClass::Car => "car",
+            TollClass::Truck => "truck",
+            TollClass::Bus => "bus",
+        };
+        let axles = price.axles.map(i32::from);
+        let mut client = self
+            .client
+            .lock()
+            .map_err(|_| DomainError::Upstream("postgis connection lock poisoned".into()))?;
+        client
+            .execute(
+                "INSERT INTO toll_prices (osm_id, class, axles, amount_cents, currency, updated_ms)
+             VALUES ($1,$2,$3,$4,$5,$6)
+             ON CONFLICT (osm_id, class, axles) DO UPDATE SET amount_cents = EXCLUDED.amount_cents,
+               currency = EXCLUDED.currency, updated_ms = EXCLUDED.updated_ms",
+                &[
+                    &osm_id,
+                    &class,
+                    &axles,
+                    &amount,
+                    &price.currency,
+                    &(now_ms() as i64),
+                ],
+            )
+            .map_err(|error| DomainError::Upstream(format!("toll price write failed: {error}")))?;
+        Ok(())
     }
 }
 
@@ -429,4 +514,11 @@ mod tests {
         assert_eq!(category_of("restroom"), Some(PlaceCategory::Restroom));
         assert_eq!(category_of("bank"), None);
     }
+}
+
+fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.as_millis() as u64)
+        .unwrap_or(0)
 }

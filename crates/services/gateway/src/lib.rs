@@ -90,6 +90,7 @@ pub fn router(state: State) -> Router {
         .route("/v1/route/upcoming", any(routing_proxy))
         .route("/v1/route/insert-stop", any(routing_proxy))
         .route("/v1/route/tolls", any(routing_proxy))
+        .route("/v1/route/tolls/price", any(routing_proxy))
         .route("/v1/route/alternatives", any(routing_proxy))
         .route("/v1/offline/route-pack", any(routing_proxy))
         .route("/v1/route/signals", any(routing_proxy))
