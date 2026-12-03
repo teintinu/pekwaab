@@ -118,7 +118,8 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
             let state = pekwaab_charging::State::new(
                 charging_provider(),
                 env_url("TRIPS_URL", "http://127.0.0.1:8081"),
-            )?;
+            )?
+            .with_fuel(fuel_provider());
             let server = bind_server(
                 "charging",
                 selected_port("CHARGING_PORT", 8082),
