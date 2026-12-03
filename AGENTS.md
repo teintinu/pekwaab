@@ -3,6 +3,13 @@
 Pekwaab is a driving companion: energy-aware trip tracking, charging and fuel planning, community road
 hazards and vehicle telemetry. Version **0.0.1** (becomes 1.0 after the owner validates it).
 
+## No migrations before 1.0.0
+
+Until the owner validates version 1.0.0, the alpha databases are disposable. Do **not** write schema
+migrations, backfills or compatibility shims for SQLite/PostGIS changes: update the schema directly and
+recreate/reset the alpha data when needed. Keep the code paths simple (`CREATE TABLE IF NOT EXISTS` is
+enough). Migrations become a requirement only for the 1.0.0 release.
+
 ## The one rule: entities + use cases are the specification
 
 Business rules live **only** in `crates/domain`:
