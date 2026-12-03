@@ -13,6 +13,17 @@ pub enum VehicleKind {
     Hybrid,
 }
 
+/// Energy source fitted to the vehicle; several may coexist.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EnergySource {
+    Electric,
+    Gasoline,
+    Ethanol,
+    Diesel,
+    Cng,
+}
+
 /// What the planner needs to know about the car.
 ///
 /// Defaults follow a mid-size car; every field is validated by [`VehicleProfile::validate`].
@@ -40,6 +51,10 @@ pub struct VehicleProfile {
     /// Current state of charge, 0..=100 (electric and hybrid).
     #[serde(default)]
     pub soc_percent: Option<f64>,
+    #[serde(default)]
+    pub energy_sources: Vec<EnergySource>,
+    #[serde(default)]
+    pub tank_percent: Option<f64>,
 }
 
 fn default_mass() -> f64 {
@@ -61,6 +76,8 @@ impl Default for VehicleProfile {
             mass_kg: default_mass(),
             drag_area: default_drag_area(),
             soc_percent: Some(80.0),
+            energy_sources: vec![EnergySource::Electric],
+            tank_percent: None,
         }
     }
 }
@@ -77,6 +94,13 @@ impl VehicleProfile {
             return Err(DomainError::Validation(
                 "drag_area must be in (0, 10]".into(),
             ));
+        }
+        if let Some(tank) = self.tank_percent {
+            if !(0.0..=100.0).contains(&tank) {
+                return Err(DomainError::Validation(
+                    "tank_percent must be in [0, 100]".into(),
+                ));
+            }
         }
         if let Some(soc) = self.soc_percent {
             if !(0.0..=100.0).contains(&soc) {
