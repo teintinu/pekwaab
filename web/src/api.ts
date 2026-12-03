@@ -173,6 +173,18 @@ export function putVehicle(
   );
 }
 
+export async function planAlternatives(
+  waypoints: readonly TripPoint[],
+  signal?: AbortSignal,
+): Promise<Route[]> {
+  const result = await requestJson<{ routes: Route[] }>(
+    '/v1/route/alternatives',
+    { method: 'POST', body: JSON.stringify({ waypoints }) },
+    signal,
+  );
+  return result.routes;
+}
+
 export interface TollPlaza {
   id: string;
   name: string;

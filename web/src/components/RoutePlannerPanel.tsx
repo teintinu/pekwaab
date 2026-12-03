@@ -17,6 +17,7 @@ import {
   errorMessage,
   estimateTrip,
   getVehicle,
+  planAlternatives,
   planCharging,
   planRoute,
   type Bookmark,
@@ -270,6 +271,7 @@ export function RoutePlannerPanel({
   const [geoBusy, setGeoBusy] = useState(false);
   const [stops, setStops] = useState<Array<{ id: string; label: string; lat: number; lon: number }>>([]);
   const [selectedPlace, setSelectedPlace] = useState<{ label: string; lat: number; lon: number } | null>(null);
+  const [alternatives, setAlternatives] = useState<Route[]>([]);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [status, setStatus] = useState<'idle' | 'loading'>('idle');
   const [routeError, setRouteError] = useState<string | null>(null);
@@ -461,13 +463,16 @@ export function RoutePlannerPanel({
         lon: stop.lon,
         timestamp_ms: Date.now() + 1_000 * (index + 1),
       }));
-      const route = await planRoute(
-        [waypoints.from, ...stopPoints, waypoints.to],
-        controller.signal,
-      );
+      const allWaypoints = [waypoints.from, ...stopPoints, waypoints.to];
+      const route = await planRoute(allWaypoints, controller.signal);
       if (controller.signal.aborted) {
         return;
       }
+      void planAlternatives(allWaypoints, controller.signal)
+        .then((candidates) => {
+          if (!controller.signal.aborted) setAlternatives(candidates.slice(0, 3));
+        })
+        .catch(() => undefined);
 
       const routePoints = thinRouteGeometry(
         route.geometry,
@@ -794,6 +799,27 @@ export function RoutePlannerPanel({
           </p>
         )}
 
+        {alternatives.length > 1 && (
+          <div className="space-y-1">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Rotas alternativas
+            </p>
+            {alternatives.map((candidate, index) => (
+              <button
+                key={`${candidate.distance_m}-${index}`}
+                type="button"
+                onClick={() => onRouteChange(candidate)}
+                className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-left text-xs hover:border-emerald-600 dark:border-slate-700 dark:bg-slate-900"
+              >
+                <span>Rota {index + 1}</span>
+                <span className="text-slate-500 dark:text-slate-400">
+                  {format.distance(candidate.distance_m)} · {format.minutes(Math.round(candidate.duration_s / 60))}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+
         <Button
           type="submit"
           variant="primary"
@@ -818,6 +844,14 @@ export function RoutePlannerPanel({
             {t('route.planningDetail')}
           </p>
         )}
+        <Button
+          type="submit"
+          variant="ghost"
+          className="w-full"
+          disabled={planDisabled || result === null}
+        >
+          Recalcular
+        </Button>
       </form>
 
       {routeError !== null && (
