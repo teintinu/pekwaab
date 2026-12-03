@@ -78,3 +78,10 @@ maneuver map. Android Auto/CarPlay must use their voice/search surfaces instead 
 
 The corridor width selector is now in Settings and "Mapa offline da rota" is a route option. Wire the
 option to the PMTiles/route-pack download so it actually caches the corridor before driving.
+
+
+## Per-source fuel state
+
+Charging already uses the electric `energy_state_per_source`. Fuel planning still uses the legacy
+single `tank_percent`. For flex vehicles, split the shared tank between gasoline and ethanol using the
+per-source percentages, and show both levels in the HUD.
