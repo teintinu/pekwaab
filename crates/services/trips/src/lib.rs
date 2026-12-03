@@ -122,6 +122,10 @@ struct ForecastRequest {
     duration_s: f64,
     #[serde(default = "br_region")]
     region: String,
+    #[serde(default)]
+    lat: Option<f64>,
+    #[serde(default)]
+    lon: Option<f64>,
 }
 
 fn br_region() -> String {
@@ -137,7 +141,8 @@ async fn forecast(
     };
     let provider = state.prices.clone();
     let region = request.region;
-    let prices = tokio::task::spawn_blocking(move || provider.prices(&region))
+    let point = request.lat.zip(request.lon);
+    let prices = tokio::task::spawn_blocking(move || provider.prices(&region, point))
         .await
         .ok()
         .and_then(Result::ok)

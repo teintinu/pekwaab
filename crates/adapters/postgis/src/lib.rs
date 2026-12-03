@@ -557,6 +557,7 @@ impl pekwaab_domain::ports::EnergyPriceProvider for PostgisEnergyPrices {
     fn prices(
         &self,
         region: &str,
+        _point: Option<(f64, f64)>,
     ) -> Result<Vec<pekwaab_domain::use_cases::EnergyPrice>, DomainError> {
         use pekwaab_domain::entities::EnergySource;
         let mut client = self
