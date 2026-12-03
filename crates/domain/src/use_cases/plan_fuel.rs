@@ -103,7 +103,7 @@ impl PlanFuel<'_> {
         let mut position = 0.0;
         let mut stops = Vec::new();
         for _ in 0..20 {
-            let range_m = ((percent - reserve_percent).max(0.0)) * km_per_percent * 10.0;
+            let range_m = ((percent - reserve_percent).max(0.0)) * km_per_percent * 1000.0;
             if position + range_m >= total {
                 break;
             }
@@ -122,7 +122,7 @@ impl PlanFuel<'_> {
                     feasible: false,
                 });
             };
-            let arrival = percent - (at - position) / (km_per_percent * 10.0);
+            let arrival = percent - (at - position) / (km_per_percent * 1000.0);
             let liters = tank * (100.0 - arrival.max(0.0)) / 100.0;
             stops.push(FuelStop {
                 station: station.clone(),
