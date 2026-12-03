@@ -28,6 +28,8 @@
     <main>
       <div class="toolbar">
         <button id="backup" class="button" type="button">Baixar backup (dados próprios)</button>
+      <button id="import" class="button" type="button">Atualizar dados externos</button>
+      <p id="import-status" class="muted"></p>
         <span class="note">O backup contém apenas dados gerados (DB) pelo Pekwaab (vehicle, hazards, flags, kv). O extrato PostGIS/OSM e dados de terceiros ficam de fora.</span>
       </div>
       <div id="grid" class="grid"></div>
@@ -56,6 +58,12 @@
           </article>`).join('');
         document.getElementById('updated').textContent = `Atualizado ${new Date(data.generated_at_ms).toLocaleString()} · dados próprios: ${fmtBytes(data.data_bytes)} · PostGIS/OSM excluído`;
       }
+      document.getElementById('import').addEventListener('click', async () => {
+        const status = document.getElementById('import-status');
+        status.textContent = 'Importando…';
+        const response = await fetch('/api/import', { method: 'POST' });
+        status.textContent = await response.text();
+      });
       document.getElementById('backup').addEventListener('click', async () => {
         const response = await fetch('/api/backup');
         if ((response.headers.get('content-type') ?? '').includes('json')) {
