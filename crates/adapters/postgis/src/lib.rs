@@ -93,22 +93,6 @@ fn default_name(category: PlaceCategory) -> &'static str {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::category_of;
-    use pekwaab_domain::entities::PlaceCategory;
-
-    #[test]
-    fn maps_imported_categories() {
-        assert_eq!(category_of("fuel"), Some(PlaceCategory::Fuel));
-        assert_eq!(category_of("charging"), Some(PlaceCategory::Charging));
-        assert_eq!(category_of("lodging"), Some(PlaceCategory::Lodging));
-        assert_eq!(category_of("food"), Some(PlaceCategory::Food));
-        assert_eq!(category_of("restroom"), Some(PlaceCategory::Restroom));
-        assert_eq!(category_of("bank"), None);
-    }
-}
-
 /// Reads `toll_plazas` (osm_id, name, operator, country_code, currency, geom in EPSG:4326).
 pub struct PostgisTolls {
     client: Mutex<Client>,
@@ -166,5 +150,21 @@ impl TollProvider for PostgisTolls {
             });
         }
         Ok(plazas)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::category_of;
+    use pekwaab_domain::entities::PlaceCategory;
+
+    #[test]
+    fn maps_imported_categories() {
+        assert_eq!(category_of("fuel"), Some(PlaceCategory::Fuel));
+        assert_eq!(category_of("charging"), Some(PlaceCategory::Charging));
+        assert_eq!(category_of("lodging"), Some(PlaceCategory::Lodging));
+        assert_eq!(category_of("food"), Some(PlaceCategory::Food));
+        assert_eq!(category_of("restroom"), Some(PlaceCategory::Restroom));
+        assert_eq!(category_of("bank"), None);
     }
 }
