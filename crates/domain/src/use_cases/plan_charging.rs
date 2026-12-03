@@ -7,7 +7,7 @@ use crate::ports::ChargingStationProvider;
 use crate::DomainError;
 
 /// Stations farther than this from the route are ignored.
-pub const CORRIDOR_M: f64 = 30_000.0;
+pub const CORRIDOR_M: f64 = 100_000.0;
 /// Never charge above this on a trip unless it is the only way to arrive.
 pub const DEFAULT_MAX_CHARGE_PERCENT: f64 = 80.0;
 

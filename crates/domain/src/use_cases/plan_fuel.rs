@@ -4,7 +4,7 @@ use crate::ports::FuelStationProvider;
 use crate::DomainError;
 use serde::Serialize;
 
-pub const FUEL_CORRIDOR_M: f64 = 30_000.0;
+pub const FUEL_CORRIDOR_M: f64 = 100_000.0;
 const REFUEL_MINUTES: f64 = 6.0;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
