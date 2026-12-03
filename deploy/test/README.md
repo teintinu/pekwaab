@@ -5,7 +5,9 @@ PostGIS, routing and hazards. This mirrors "both drivers on alpha, separate scre
 
 ```sh
 docker build -t pekwaab-test:local .
-docker compose -f deploy/test/compose.yaml up --build
+docker compose -f deploy/test/compose.yaml up -d --build
+docker compose -f deploy/test/compose.yaml wait orchestrator
+docker compose -f deploy/test/compose.yaml down --remove-orphans
 ```
 
 - Car 1 PWA/controller: http://localhost:18081 · http://localhost:17001
