@@ -506,6 +506,13 @@ impl FuelStationProvider for PostgisFuelStations {
     }
 }
 
+fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.as_millis() as u64)
+        .unwrap_or(0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::category_of;
@@ -520,11 +527,4 @@ mod tests {
         assert_eq!(category_of("restroom"), Some(PlaceCategory::Restroom));
         assert_eq!(category_of("bank"), None);
     }
-}
-
-fn now_ms() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|duration| duration.as_millis() as u64)
-        .unwrap_or(0)
 }
