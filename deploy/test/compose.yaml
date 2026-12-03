@@ -214,6 +214,20 @@ services:
     ports: ["18082:80"]
     depends_on: [car2-gateway]
 
+  admin:
+    <<: *app
+    environment:
+      PEKWAAB_ROLE: admin
+      ADMIN_PORT: 8092
+      S3_ENDPOINT: http://minio:9000
+      S3_REGION: us-east-1
+      S3_ACCESS_KEY: pekwaab
+      S3_SECRET_KEY: pekwaab-secret
+      S3_BUCKET_BACKUPS: pekwaab-backups
+    ports: ["18092:8092"]
+    depends_on:
+      minio-init: { condition: service_completed_successfully }
+
   orchestrator:
     build: { context: ./orchestrator }
     environment:

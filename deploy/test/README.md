@@ -8,9 +8,12 @@ docker compose -f deploy/test/compose.yaml up --build
 ```
 
 - Car 1 PWA/controller: http://localhost:18081 · http://localhost:17001
+- Admin/S3 backup: http://localhost:18092/api/backup
 - Car 2 PWA/controller: http://localhost:18082 · http://localhost:17002
 - Gateway: 19081/19082
 - Orchestrator runs the Umuarama → Parati + Resende → Niterói scenario and exits with the JSON report.
+
+With MinIO running, `GET /api/backup` on the admin service returns a JSON object with bucket/key/presigned URL; the same code uses MEGA S4 env vars.
 
 The `importer` service downloads/updates fuel and charging POIs from Overpass into the persistent `postgis-data` volume. It refreshes every 24 h and exposes `/import` on port 8091.
 
