@@ -95,10 +95,17 @@ try {
   await mkdir(OUT, { recursive: true });
   await Promise.all([waitFor(CAR1), waitFor(CAR2)]);
   for (const scenario of SCENARIOS) {
-    if (VIDEO) await call(VIDEO, `/start?name=${scenario.id}`, { method: 'POST' });
+    let videoStarted = false;
+    if (VIDEO) {
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+      for (let attempt = 0; attempt < 20 && !videoStarted; attempt += 1) {
+        try { await call(VIDEO, `/start?name=${scenario.id}`, { method: 'POST' }); videoStarted = true; } catch { await new Promise((resolve) => setTimeout(resolve, 1000)); }
+      }
+      if (!videoStarted) report.videoError = 'video recorder did not start';
+    }
     const cars = [];
     for (const car of scenario.cars) cars.push(await runCar(scenario, car));
-    if (VIDEO) {
+    if (VIDEO && videoStarted) {
       const finished = await call(VIDEO, '/finish', { method: 'POST' });
       for (const entry of cars) entry.video = finished.files?.find((file) => file.includes(`-${entry.car}.webm`)) ?? null;
     }
