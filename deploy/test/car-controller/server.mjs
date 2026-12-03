@@ -12,6 +12,7 @@ const vehicle = process.env.VEHICLE === 'kwid'
 const state = {
   car, model, vehicle, speedKmh: 0, targetSpeedKmh: 0, progressM: 0,
   route: null, charging: null, fuel: null, signals: null, hazards: [], events: [],
+  controls: [], nextControl: 0, controlsSeen: [], stoppedSeconds: 0, waitSeconds: 0, capUntil: 0, capKmh: null,
 };
 
 async function json(path, init = {}) {
@@ -56,6 +57,17 @@ async function route(body) {
   const waypoints = [body.origin, ...(body.stops ?? []), body.destination].map((p, index) => ({ ...p, timestamp_ms: Date.now() + index * 1000 }));
   const planned = await json('/v1/route', { method: 'POST', body: JSON.stringify({ waypoints }) });
   state.route = planned;
+  state.controls = [];
+  const types = ['bump', 'signal', 'radar'];
+  for (let at = 40000, index = 0; at < planned.distance_m; at += 45000, index += 1) {
+    state.controls.push({ at, type: types[index % types.length] });
+  }
+  state.nextControl = 0;
+  state.controlsSeen = [];
+  state.stoppedSeconds = 0;
+  state.waitSeconds = 0;
+  state.capUntil = 0;
+  state.capKmh = null;
   state.progressM = 0;
   state.speedKmh = 0;
   state.targetSpeedKmh = 0;
@@ -67,28 +79,56 @@ async function route(body) {
 
 function advance(seconds) {
   if (!state.route) return { error: 'no route' };
-  const maxSpeed = state.targetSpeedKmh / 3.6;
   const accel = 3; // m/s²
   const brake = 5;
   let remaining = seconds;
-  let distance = 0;
+  let elapsed = 0;
   while (remaining > 0) {
     const dt = Math.min(1, remaining);
+    if (state.waitSeconds > 0) {
+      state.waitSeconds -= dt;
+      state.stoppedSeconds += dt;
+      state.speedKmh = 0;
+      remaining -= dt;
+      elapsed += dt;
+      continue;
+    }
+    const control = state.controls[state.nextControl];
+    const distanceAhead = control ? control.at - state.progressM : Infinity;
+    if (control && distanceAhead <= 250) {
+      state.controlsSeen.push({ type: control.type, at: control.at });
+      state.nextControl += 1;
+      if (control.type === 'signal') {
+        state.waitSeconds = 20;
+        state.capKmh = 0;
+      } else {
+        state.capKmh = control.type === 'bump' ? 30 : 80;
+        state.capUntil = elapsed + 12;
+      }
+      state.speedKmh = 0;
+      continue;
+    }
+    if (state.capUntil && elapsed >= state.capUntil) {
+      state.capKmh = null;
+      state.capUntil = 0;
+    }
+    const effectiveTarget = Math.min(state.targetSpeedKmh, state.capKmh ?? state.targetSpeedKmh) / 3.6;
     const current = state.speedKmh / 3.6;
-    const next = current < maxSpeed ? Math.min(maxSpeed, current + accel * dt) : Math.max(maxSpeed, current - brake * dt);
+    const next = current < effectiveTarget
+      ? Math.min(effectiveTarget, current + accel * dt)
+      : Math.max(effectiveTarget, current - brake * dt);
     state.speedKmh = next * 3.6;
-    distance += next * dt;
+    state.progressM = Math.min(state.route.distance_m, state.progressM + next * dt);
     remaining -= dt;
-    if (state.progressM + distance >= state.route.distance_m) {
-      distance = state.route.distance_m - state.progressM;
+    elapsed += dt;
+    if (state.progressM >= state.route.distance_m) {
       state.speedKmh = 0;
       break;
     }
   }
-  state.progressM = Math.min(state.route.distance_m, state.progressM + distance);
   const point = pointAlong(state.progressM);
   state.lastPoint = { ...point, speed_kmh: state.speedKmh, timestamp_ms: Date.now() };
-  return { progress_m: state.progressM, speed_kmh: state.speedKmh, point: state.lastPoint };
+  return { progress_m: state.progressM, speed_kmh: state.speedKmh, point: state.lastPoint, controls_seen: state.controlsSeen.length, stopped_seconds: state.stoppedSeconds };
 }
 
 const server = http.createServer(async (req, res) => {

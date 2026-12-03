@@ -57,6 +57,8 @@ try {
   for (let hour = 0; hour < 12; hour += 1) await call(CAR1, '/advance', { method: 'POST', body: JSON.stringify({ seconds: 3600 }) });
   const state1 = await call(CAR1, '/state');
   report.simulated = { progress_km: Math.round(state1.progressM / 1000), speed_kmh: Math.round(state1.speedKmh) };
+  report.controlsSeen = state1.controlsSeen.length;
+  report.stoppedSeconds = state1.stoppedSeconds;
   report.steps.push('simulator advanced 12 h');
   const hazard = await call(CAR1, '/hazard', { method: 'POST', body: JSON.stringify({ kind: 'pothole', lat: Parati.lat + 0.001, lon: Parati.lon + 0.001 }) });
   const bbox = `${Parati.lon - 0.05},${Parati.lat - 0.05},${Parati.lon + 0.05},${Parati.lat + 0.05}`;
@@ -69,7 +71,7 @@ try {
     (stop) => stop.station.connectors.includes('ccs2') && stop.station.power_kw <= 120,
   );
   report.feasible = planned.charging?.feasible === true;
-  report.ok = report.chargingStops > 0 && report.compatible && report.feasible && report.fuelStops > 0 && report.stops === 2 && report.acceleration && report.hazard.received;
+  report.ok = report.chargingStops > 0 && report.compatible && report.feasible && report.fuelStops > 0 && report.stops === 2 && report.acceleration && report.controlsSeen > 0 && report.stoppedSeconds > 0 && report.hazard.received;
   report.finishedAt = new Date().toISOString();
   console.log(JSON.stringify(report, null, 2));
   process.exit(report.ok ? 0 : 2);
