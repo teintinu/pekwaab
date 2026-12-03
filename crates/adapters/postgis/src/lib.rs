@@ -17,7 +17,7 @@ use pekwaab_domain::DomainError;
 use postgres::{Client, NoTls};
 
 pub struct PostgisAmenities {
-    client: Mutex<Client>,
+    client: Mutex<ManuallyDrop<Client>>,
 }
 
 impl PostgisAmenities {
@@ -25,7 +25,7 @@ impl PostgisAmenities {
         let client = Client::connect(database_url, NoTls)
             .map_err(|error| DomainError::Upstream(error.to_string()))?;
         Ok(Self {
-            client: Mutex::new(client),
+            client: Mutex::new(ManuallyDrop::new(client)),
         })
     }
 }
@@ -101,7 +101,7 @@ fn default_name(category: PlaceCategory) -> &'static str {
 
 /// Reads `toll_plazas` (osm_id, name, operator, country_code, currency, geom in EPSG:4326).
 pub struct PostgisTolls {
-    client: Mutex<Client>,
+    client: Mutex<ManuallyDrop<Client>>,
 }
 
 impl PostgisTolls {
@@ -109,7 +109,7 @@ impl PostgisTolls {
         let client = Client::connect(database_url, NoTls)
             .map_err(|error| DomainError::Upstream(error.to_string()))?;
         Ok(Self {
-            client: Mutex::new(client),
+            client: Mutex::new(ManuallyDrop::new(client)),
         })
     }
 }
@@ -291,7 +291,7 @@ impl TrafficSignalProvider for PostgisTrafficSignals {
 }
 
 pub struct PostgisChargingStations {
-    client: Mutex<Client>,
+    client: Mutex<ManuallyDrop<Client>>,
 }
 
 impl PostgisChargingStations {
@@ -299,7 +299,7 @@ impl PostgisChargingStations {
         let client = Client::connect(database_url, NoTls)
             .map_err(|error| DomainError::Upstream(error.to_string()))?;
         Ok(Self {
-            client: Mutex::new(client),
+            client: Mutex::new(ManuallyDrop::new(client)),
         })
     }
 }
