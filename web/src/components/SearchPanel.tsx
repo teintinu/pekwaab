@@ -40,6 +40,7 @@ export function SearchPanel({ bbox, bookmarks = [], origin = null, onSelect }: S
   const { t } = useI18n();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Place[]>([]);
+  const [geoResults, setGeoResults] = useState<Place[]>([]);
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
   const [error, setError] = useState<string | null>(null);
 
@@ -85,6 +86,46 @@ export function SearchPanel({ bbox, bookmarks = [], origin = null, onSelect }: S
     .filter((bookmark) => bookmark.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
     .map((bookmark) => ({ bookmark, km: distanceKm(bookmark.lat, bookmark.lon) }))
     .sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity));
+
+
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (trimmed.length < 2) {
+      setGeoResults([]);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      fetch(
+        `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=${encodeURIComponent(navigator.language)}&q=${encodeURIComponent(trimmed)}`,
+        { signal: controller.signal, headers: { Accept: 'application/json' } },
+      )
+        .then((response) => (response.ok ? response.json() : []))
+        .then((items: Array<{ place_id: number; display_name: string; lat: string; lon: string }>) => {
+          if (controller.signal.aborted) return;
+          setGeoResults(
+            items.map((item) => ({
+              id: `osm-${item.place_id}`,
+              name: item.display_name.split(',')[0]?.trim() || item.display_name,
+              kind: 'other' as PlaceKind,
+              lat: Number(item.lat),
+              lon: Number(item.lon),
+              address: item.display_name,
+            })),
+          );
+        })
+        .catch(() => undefined);
+    }, 450);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query]);
+
+  const allResults = [
+    ...geoResults,
+    ...results.filter((place) => !geoResults.some((geo) => geo.id === place.id)),
+  ];
 
   return (
     <Panel title={t('search.panel')} icon={Search}>
@@ -137,9 +178,9 @@ export function SearchPanel({ bbox, bookmarks = [], origin = null, onSelect }: S
           ))}
         </ul>
       ) : null}
-      {results.length > 0 ? (
+      {allResults.length > 0 ? (
         <ul className="mt-2 space-y-1">
-          {results.map((place) => {
+          {allResults.map((place) => {
             const Icon = KIND_ICON[place.kind];
             return (
               <li key={place.id}>
@@ -170,8 +211,8 @@ export function SearchPanel({ bbox, bookmarks = [], origin = null, onSelect }: S
         </p>
       ) : null}
 
-      {results.length > 0 ? (
-        <Button variant="ghost" onClick={() => setResults([])}>
+      {allResults.length > 0 ? (
+        <Button variant="ghost" onClick={() => { setResults([]); setGeoResults([]); }}>
           {t('search.clear')}
         </Button>
       ) : null}
