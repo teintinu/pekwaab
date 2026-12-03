@@ -434,6 +434,7 @@ fn amenities_provider() -> Arc<dyn AmenityProvider> {
     }
 }
 
+#[allow(dead_code)]
 fn tolls_provider() -> Arc<dyn pekwaab_domain::ports::TollProvider> {
     if let Ok(url) = std::env::var("POSTGIS_URL") {
         if !url.trim().is_empty() {
@@ -446,6 +447,7 @@ fn tolls_provider() -> Arc<dyn pekwaab_domain::ports::TollProvider> {
     Arc::new(pekwaab_domain::ports::NoTolls)
 }
 
+#[allow(dead_code)]
 fn signals_provider() -> Arc<dyn pekwaab_domain::ports::TrafficSignalProvider> {
     if let Ok(url) = std::env::var("POSTGIS_URL") {
         if !url.trim().is_empty() {
