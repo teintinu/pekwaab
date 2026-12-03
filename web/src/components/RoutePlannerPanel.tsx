@@ -623,27 +623,63 @@ export function RoutePlannerPanel({
   const advanceSimulator = (seconds: number) => {
     if (result === null || simulatorSpeed === 0) return;
     const total = result.route.distance_m;
-    let target = simulatorProgress.current + (simulatorSpeed * 1000 * seconds) / 3600;
+    let progress = simulatorProgress.current;
+    let speed = simulatorSpeed;
+    let wait = 0;
+    let cap = simulatorSpeed;
+    let capUntil = 0;
+    let elapsed = 0;
     let stopIndex: number | null = null;
-    for (let index = 0; index < stops.length; index += 1) {
-      if (reachedStops.current.has(index)) continue;
-      const stop = stops[index];
-      const distance = stopDistanceAlongRoute(result.route, stop.lat, stop.lon);
-      if (distance !== null && distance > simulatorProgress.current && distance < target) {
-        target = distance;
-        stopIndex = index;
-        break;
+
+    while (elapsed < seconds && progress < total) {
+      if (wait > 0) {
+        wait -= 1;
+        elapsed += 1;
+        speed = 0;
+        continue;
       }
+      if (capUntil > 0 && elapsed >= capUntil) {
+        cap = simulatorSpeed;
+        capUntil = 0;
+      }
+      const controlIndex = Math.floor(Math.max(0, progress - 40_000) / 45_000);
+      const controlAt = 40_000 + controlIndex * 45_000;
+      const type = ['bump', 'signal', 'radar'][controlIndex % 3] as 'bump' | 'signal' | 'radar';
+      if (controlAt > progress && controlAt - progress <= Math.max(100, (speed * 1000) / 3600)) {
+        if (type === 'signal') {
+          wait = 20;
+          speed = 0;
+          continue;
+        }
+        cap = type === 'bump' ? 30 : 80;
+        capUntil = elapsed + 12;
+      }
+      const goal = Math.min(simulatorSpeed, cap);
+      speed = speed < goal ? Math.min(goal, speed + 3 * 3.6) : Math.max(goal, speed - 5 * 3.6);
+      progress = Math.min(total, progress + (speed * 1000) / 3600);
+      for (let index = 0; index < stops.length; index += 1) {
+        if (reachedStops.current.has(index)) continue;
+        const stop = stops[index];
+        const distance = stopDistanceAlongRoute(result.route, stop.lat, stop.lon);
+        if (distance !== null && progress >= distance) {
+          progress = distance;
+          stopIndex = index;
+          break;
+        }
+      }
+      elapsed += 1;
+      if (stopIndex !== null) break;
     }
-    const atEnd = target >= total;
-    simulatorProgress.current = Math.min(total, target);
-    const point = pointAlongRoute(result.route, simulatorProgress.current);
+
+    simulatorProgress.current = progress;
+    const atEnd = progress >= total;
+    const point = pointAlongRoute(result.route, progress);
     if (point !== null) {
       onSimulatedPoint?.({
         ...point,
         accuracyM: 5,
         altitudeM: null,
-        speedKmh: atEnd || stopIndex !== null ? 0 : simulatorSpeed,
+        speedKmh: atEnd || stopIndex !== null ? 0 : speed,
         timestampMs: Date.now(),
       });
     }
@@ -654,7 +690,6 @@ export function RoutePlannerPanel({
       setSimulatorSpeed(0);
     }
   };
-
   const handlePlan = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!online || status === 'loading' || (tracking && latest === null)) {
