@@ -246,6 +246,9 @@ services:
       CAR1: http://car1-controller:7001
       CAR2: http://car2-controller:7002
       VIDEO_URL: http://video:7800
+      ARTIFACT_DIR: /out
+    volumes:
+      - ./artifacts:/out
     depends_on: [car1-controller, car2-controller, video]
     restart: "no"
 

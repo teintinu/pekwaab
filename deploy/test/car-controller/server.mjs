@@ -25,8 +25,10 @@ async function json(path, init = {}) {
   return text ? JSON.parse(text) : null;
 }
 
-async function register() {
-  await json('/v1/vehicle', { method: 'PUT', body: JSON.stringify(vehicle) });
+async function register(body = {}) {
+  const profile = body.full ? { ...vehicle, battery_soc_percent: vehicle.battery_soc_percent == null ? null : 100, tank_percent: vehicle.tank_percent == null ? null : 100 } : vehicle;
+  state.vehicle = profile;
+  await json('/v1/vehicle', { method: 'PUT', body: JSON.stringify(profile) });
 }
 
 function pointAlong(distance) {
@@ -75,6 +77,17 @@ async function route(body) {
   try { state.fuel = await json('/v1/fuel/plan', { method: 'POST', body: JSON.stringify({ points: planned.geometry, reserve_percent: 10 }) }); } catch (error) { state.fuel = { error: String(error) }; }
   try { state.signals = await json('/v1/route/signals', { method: 'POST', body: JSON.stringify({ waypoints }) }); } catch { state.signals = null; }
   return { route: { distance_m: planned.distance_m, duration_s: planned.duration_s, stops: (body.stops ?? []).length }, charging: state.charging, fuel: state.fuel };
+}
+
+function sample() {
+  const planned = pointAlong(state.progressM);
+  if (!planned) return { planned: null, gps: null };
+  const wobble = 0.00004;
+  const gps = {
+    lat: planned.lat + Math.sin(state.progressM / 700) * wobble,
+    lon: planned.lon + Math.cos(state.progressM / 900) * wobble,
+  };
+  return { planned, gps };
 }
 
 function advance(seconds) {
@@ -128,7 +141,8 @@ function advance(seconds) {
   }
   const point = pointAlong(state.progressM);
   state.lastPoint = { ...point, speed_kmh: state.speedKmh, timestamp_ms: Date.now() };
-  return { progress_m: state.progressM, speed_kmh: state.speedKmh, point: state.lastPoint, controls_seen: state.controlsSeen.length, stopped_seconds: state.stoppedSeconds };
+  const samplePoint = sample();
+  return { progress_m: state.progressM, speed_kmh: state.speedKmh, point: state.lastPoint, planned: samplePoint.planned, gps: samplePoint.gps, route_distance_m: state.route?.distance_m ?? 0, route_duration_s: state.route?.duration_s ?? 0, controls_seen: state.controlsSeen.length, stopped_seconds: state.stoppedSeconds };
 }
 
 const server = http.createServer(async (req, res) => {
@@ -136,8 +150,8 @@ const server = http.createServer(async (req, res) => {
   const send = (status, body) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
   try {
     if (req.method === 'GET' && url.pathname === '/health') return send(200, { status: 'ok', car });
-    if (req.method === 'GET' && url.pathname === '/state') return send(200, { ...state, point: state.lastPoint ?? null });
-    if (req.method === 'POST' && url.pathname === '/register') { await register(); return send(200, { ...state.vehicle }); }
+    if (req.method === 'GET' && url.pathname === '/state') { const samplePoint = sample(); return send(200, { ...state, point: state.lastPoint ?? null, ...samplePoint, route_distance_m: state.route?.distance_m ?? 0, route_duration_s: state.route?.duration_s ?? 0 }); }
+    if (req.method === 'POST' && url.pathname === '/register') { const chunks = []; for await (const chunk of req) chunks.push(chunk); const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : {}; await register(body); return send(200, { ...state.vehicle }); }
     if (req.method === 'POST' && url.pathname === '/route') {
       const chunks = []; for await (const chunk of req) chunks.push(chunk);
       return send(200, await route(JSON.parse(Buffer.concat(chunks).toString())));

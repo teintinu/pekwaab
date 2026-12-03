@@ -54,3 +54,15 @@ The `video` service records one browser video per vehicle while the orchestrator
 The folder is ignored by Git, so the videos stay local for easy viewing. The orchestrator calls the
 recorder at the start and closes it at the end; the filenames are also reported in the acceptance JSON
 under `videos`.
+
+
+## Named scenarios
+
+- **S1** — Praia das Fontes → Morro Branco (Beberibe-CE), electric, full, no stops.
+- **C1** — Sayuri Hotel → Shopping Terra Nova (Foz do Iguaçu / Ciudad del Este), electric, full, no stops.
+- **L1** — Umuarama-PR → Parati-RJ → Niterói-RJ, MG4 electric + Kwid flex, both full.
+
+For every scenario/car the runner writes `artifacts/<scenario>-<car>.txt` and
+`artifacts/<scenario>-<car>.webm`; `artifacts/report.json` compares the simulated GPS position with the
+planned route point and reports average/max deviation and off-route samples. The artifacts directory is
+ignored by Git.

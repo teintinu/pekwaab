@@ -11,6 +11,7 @@ const CARS = [
 
 let browser = null;
 let recordings = [];
+let prefix = '';
 
 async function start() {
   if (browser !== null) return;
@@ -45,7 +46,7 @@ async function finish() {
     const video = item.video;
     await item.context.close();
     const source = await video.path();
-    const target = `${OUT}/${item.car.name}.webm`;
+    const target = `${OUT}/${prefix ? prefix + '-' : ''}${item.car.name}.webm`;
     await rename(source, target).catch(() => {});
     files.push(target);
   }
@@ -57,7 +58,8 @@ async function finish() {
 
 createServer(async (request, response) => {
   try {
-    if (request.method === 'POST' && request.url === '/start') {
+    if (request.method === 'POST' && request.url.startsWith('/start')) {
+      prefix = new URL(request.url, 'http://localhost').searchParams.get('name') ?? '';
       await start();
       response.writeHead(200, { 'content-type': 'application/json' });
       response.end(JSON.stringify({ started: true }));

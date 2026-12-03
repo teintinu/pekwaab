@@ -18,6 +18,13 @@ The driver chooses a reference currency and a manual rate in Settings. Every app
 displayed in that currency, even when station/region prices are stored in BRL. Missing conversion or
 prices keep the cost unknown; never show a converted zero. Automatic rate refresh is a tracked TODO.
 
+## Acceptance tests before deploy
+
+No deploy or push is allowed without running the acceptance scenarios first. The compose suite must run
+**S1**, **C1** and **L1**, produce one video and one matching `.txt` log per car/scenario under
+`deploy/test/artifacts/`, and write a GPS comparison report (`report.json`). A failing scenario blocks
+the push/deploy until fixed or explicitly waived by the user.
+
 ## No migrations before 1.0.0
 
 Until the owner validates version 1.0.0, the alpha databases are disposable. Do **not** write schema
