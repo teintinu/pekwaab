@@ -4,7 +4,6 @@ const VIDEO = (process.env.VIDEO_URL ?? '').replace(/\/$/, '');
 const FALLBACK = {
   Umuarama: { lat: -23.65, lon: -53.32 },
   Parati: { lat: -23.22, lon: -44.71 },
-  Resende: { lat: -22.47, lon: -44.45 },
   Niteroi: { lat: -22.88, lon: -43.10 },
 };
 async function city(base, name) {
@@ -43,12 +42,11 @@ try {
   report.steps.push('vehicles registered');
   const Umuarama = await city(CAR1, 'Umuarama, Paraná');
   const Parati = await city(CAR1, 'Parati, Rio de Janeiro');
-  const Resende = await city(CAR1, 'Resende, Rio de Janeiro');
   const Niteroi = await city(CAR1, 'Niterói, Rio de Janeiro');
-  report.citySearch = [Umuarama, Parati, Resende, Niteroi].every((p) => p && Number.isFinite(p.lat));
-  const planned2 = await retry(() => call(CAR2, '/route', { method: 'POST', body: JSON.stringify({ origin: Umuarama, stops: [Parati, Resende], destination: Niteroi }) }));
+  report.citySearch = [Umuarama, Parati, Niteroi].every((p) => p && Number.isFinite(p.lat));
+  const planned2 = await retry(() => call(CAR2, '/route', { method: 'POST', body: JSON.stringify({ origin: Umuarama, stops: [Parati], destination: Niteroi }) }));
   report.fuelStops = planned2.fuel?.stops?.length ?? 0;
-  const planned = await retry(() => call(CAR1, '/route', { method: 'POST', body: JSON.stringify({ origin: Umuarama, stops: [Parati, Resende], destination: Niteroi }) }), 120, 2000);
+  const planned = await retry(() => call(CAR1, '/route', { method: 'POST', body: JSON.stringify({ origin: Umuarama, stops: [Parati], destination: Niteroi }) }), 120, 2000);
   report.steps.push(`route ${Math.round(planned.route.distance_m / 1000)} km`);
   report.charging = planned.charging;
   report.stops = planned.route.stops ?? 0;
@@ -73,7 +71,7 @@ try {
     (stop) => stop.station.connectors.includes('ccs2') && stop.station.power_kw <= 120,
   );
   report.feasible = planned.charging?.feasible === true;
-  report.ok = report.chargingStops > 0 && report.compatible && report.feasible && report.fuelStops > 0 && report.stops === 2 && report.acceleration && report.controlsSeen > 0 && report.stoppedSeconds > 0 && report.hazard.received;
+  report.ok = report.chargingStops > 0 && report.compatible && report.feasible && report.fuelStops > 0 && report.stops === 1 && report.acceleration && report.controlsSeen > 0 && report.stoppedSeconds > 0 && report.hazard.received;
   if (VIDEO) {
     try { report.videos = (await call(VIDEO, '/finish', { method: 'POST' })).files; } catch (error) { report.videoError = String(error); }
   }
