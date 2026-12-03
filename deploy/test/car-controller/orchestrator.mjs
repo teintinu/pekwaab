@@ -1,0 +1,52 @@
+const CAR1 = (process.env.CAR1 ?? 'http://localhost:7001').replace(/\/$/, '');
+const CAR2 = (process.env.CAR2 ?? 'http://localhost:7002').replace(/\/$/, '');
+const Umuarama = { lat: -23.65, lon: -53.32 };
+const Parati = { lat: -23.22, lon: -44.71 };
+const Resende = { lat: -22.47, lon: -44.45 };
+const Niteroi = { lat: -22.88, lon: -43.10 };
+async function call(base, path, init) {
+  const response = await fetch(`${base}${path}`, { ...init, headers: { 'content-type': 'application/json', ...(init?.headers ?? {}) } });
+  const text = await response.text();
+  if (!response.ok) throw new Error(`${path}: ${response.status} ${text.slice(0, 300)}`);
+  return text ? JSON.parse(text) : null;
+}
+async function waitFor(base) {
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    try { if ((await call(base, '/health')).status === 'ok') return; } catch {}
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+  }
+  throw new Error(`${base} did not become healthy`);
+}
+const report = { startedAt: new Date().toISOString(), steps: [] };
+try {
+  await Promise.all([waitFor(CAR1), waitFor(CAR2)]);
+  report.steps.push('both controllers healthy');
+  await Promise.all([
+    call(CAR1, '/register', { method: 'POST', body: '{}' }),
+    call(CAR2, '/register', { method: 'POST', body: '{}' }),
+  ]);
+  report.steps.push('vehicles registered');
+  const planned = await call(CAR1, '/route', { method: 'POST', body: JSON.stringify({ origin: Umuarama, stops: [Parati, Resende], destination: Niteroi }) });
+  report.steps.push(`route ${Math.round(planned.route.distance_m / 1000)} km`);
+  report.charging = planned.charging;
+  await call(CAR1, '/speed', { method: 'POST', body: JSON.stringify({ kmh: 100 }) });
+  for (let hour = 0; hour < 12; hour += 1) await call(CAR1, '/advance', { method: 'POST', body: JSON.stringify({ seconds: 3600 }) });
+  const state1 = await call(CAR1, '/state');
+  report.simulated = { progress_km: Math.round(state1.progressM / 1000), speed_kmh: Math.round(state1.speedKmh) };
+  report.steps.push('simulator advanced 12 h');
+  const hazard = await call(CAR1, '/hazard', { method: 'POST', body: JSON.stringify({ kind: 'pothole', lat: Parati.lat + 0.001, lon: Parati.lon + 0.001 }) });
+  const bbox = `${Parati.lon - 0.05},${Parati.lat - 0.05},${Parati.lon + 0.05},${Parati.lat + 0.05}`;
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  const received = await call(CAR2, `/hazards?bbox=${encodeURIComponent(bbox)}`);
+  report.hazard = { sent: hazard?.id ?? null, received: received.some((item) => item.id === hazard?.id) };
+  report.steps.push('hazard sent and read from the other car');
+  report.chargingStops = planned.charging?.stops?.length ?? 0;
+  report.ok = report.chargingStops > 0 && report.hazard.received;
+  report.finishedAt = new Date().toISOString();
+  console.log(JSON.stringify(report, null, 2));
+  process.exit(report.ok ? 0 : 2);
+} catch (error) {
+  report.error = String(error);
+  console.log(JSON.stringify(report, null, 2));
+  process.exit(1);
+}

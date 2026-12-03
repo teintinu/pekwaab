@@ -290,22 +290,6 @@ impl TrafficSignalProvider for PostgisTrafficSignals {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::category_of;
-    use pekwaab_domain::entities::PlaceCategory;
-
-    #[test]
-    fn maps_imported_categories() {
-        assert_eq!(category_of("fuel"), Some(PlaceCategory::Fuel));
-        assert_eq!(category_of("charging"), Some(PlaceCategory::Charging));
-        assert_eq!(category_of("lodging"), Some(PlaceCategory::Lodging));
-        assert_eq!(category_of("food"), Some(PlaceCategory::Food));
-        assert_eq!(category_of("restroom"), Some(PlaceCategory::Restroom));
-        assert_eq!(category_of("bank"), None);
-    }
-}
-
 pub struct PostgisChargingStations {
     client: Mutex<Client>,
 }
@@ -376,5 +360,21 @@ impl ChargingStationProvider for PostgisChargingStations {
                 }
             })
             .collect())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::category_of;
+    use pekwaab_domain::entities::PlaceCategory;
+
+    #[test]
+    fn maps_imported_categories() {
+        assert_eq!(category_of("fuel"), Some(PlaceCategory::Fuel));
+        assert_eq!(category_of("charging"), Some(PlaceCategory::Charging));
+        assert_eq!(category_of("lodging"), Some(PlaceCategory::Lodging));
+        assert_eq!(category_of("food"), Some(PlaceCategory::Food));
+        assert_eq!(category_of("restroom"), Some(PlaceCategory::Restroom));
+        assert_eq!(category_of("bank"), None);
     }
 }
