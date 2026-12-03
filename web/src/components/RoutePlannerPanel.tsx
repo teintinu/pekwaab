@@ -619,6 +619,42 @@ export function RoutePlannerPanel({
     return () => window.clearInterval(timer);
   }, [simulator, simulatorSpeed, result, onSimulatedPoint]);
 
+
+  const advanceSimulator = (seconds: number) => {
+    if (result === null || simulatorSpeed === 0) return;
+    const total = result.route.distance_m;
+    let target = simulatorProgress.current + (simulatorSpeed * 1000 * seconds) / 3600;
+    let stopIndex: number | null = null;
+    for (let index = 0; index < stops.length; index += 1) {
+      if (reachedStops.current.has(index)) continue;
+      const stop = stops[index];
+      const distance = stopDistanceAlongRoute(result.route, stop.lat, stop.lon);
+      if (distance !== null && distance > simulatorProgress.current && distance < target) {
+        target = distance;
+        stopIndex = index;
+        break;
+      }
+    }
+    const atEnd = target >= total;
+    simulatorProgress.current = Math.min(total, target);
+    const point = pointAlongRoute(result.route, simulatorProgress.current);
+    if (point !== null) {
+      onSimulatedPoint?.({
+        ...point,
+        accuracyM: 5,
+        altitudeM: null,
+        speedKmh: atEnd || stopIndex !== null ? 0 : simulatorSpeed,
+        timestampMs: Date.now(),
+      });
+    }
+    if (stopIndex !== null) {
+      reachedStops.current.add(stopIndex);
+      setSimulatorSpeed(0);
+    } else if (atEnd) {
+      setSimulatorSpeed(0);
+    }
+  };
+
   const handlePlan = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!online || status === 'loading' || (tracking && latest === null)) {
@@ -983,7 +1019,15 @@ export function RoutePlannerPanel({
               <label className="block text-[11px] text-slate-600 dark:text-slate-300">
                 Velocidade: {simulatorSpeed} km/h
                 <input type="range" min={0} max={maxSimulatorSpeed} step={1} value={simulatorSpeed} onChange={(event) => setSimulatorSpeed(Number(event.target.value))} className="mt-1 w-full accent-emerald-700" />
-                <span className="block text-[10px] text-slate-400">0 = veículo parado</span>
+                <span className="block text-[10px] text-slate-400">0 = veículo parado</span>                <button
+                  type="button"
+                  onClick={() => advanceSimulator(3600)}
+                  disabled={simulatorSpeed === 0 || result === null}
+                  className="mt-1 rounded-full border border-emerald-700 px-3 py-1 text-[11px] font-semibold text-emerald-800 disabled:opacity-40 dark:border-emerald-400 dark:text-emerald-300"
+                >
+                  Avançar 1 h
+                </button>
+
               </label>
             )}
           </div>
