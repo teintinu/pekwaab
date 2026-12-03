@@ -438,11 +438,12 @@ fn amenities_provider() -> Arc<dyn AmenityProvider> {
 fn tolls_provider() -> Arc<dyn pekwaab_domain::ports::TollProvider> {
     if let Ok(url) = std::env::var("POSTGIS_URL") {
         if !url.trim().is_empty() {
-            match tokio::task::block_in_place(|| pekwaab_postgis::PostgisTolls::new(&url)) {
-                Ok(provider) => {
-                    let _ = provider.ensure_schema();
-                    return Arc::new(provider);
-                }
+            match tokio::task::block_in_place(|| {
+                let provider = pekwaab_postgis::PostgisTolls::new(&url)?;
+                provider.ensure_schema()?;
+                Ok::<_, pekwaab_domain::DomainError>(provider)
+            }) {
+                Ok(provider) => return Arc::new(provider),
                 Err(error) => eprintln!("POSTGIS_URL is set but tolls unavailable ({error})"),
             }
         }

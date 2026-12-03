@@ -195,7 +195,13 @@ impl TollProvider for PostgisTolls {
                 };
                 plaza.prices.push(TollPrice {
                     class,
-                    axles: row.get::<_, Option<i32>>(8).map(|value| value as u8),
+                    axles: row.get::<_, Option<i32>>(8).and_then(|value| {
+                        if value == 0 {
+                            None
+                        } else {
+                            Some(value as u8)
+                        }
+                    }),
                     amount_cents: Some(amount as u64),
                     currency,
                 });
@@ -220,7 +226,7 @@ impl TollProvider for PostgisTolls {
             TollClass::Truck => "truck",
             TollClass::Bus => "bus",
         };
-        let axles = price.axles.map(i32::from);
+        let axles = Some(i32::from(price.axles.unwrap_or(0)));
         let mut client = self
             .client
             .lock()
