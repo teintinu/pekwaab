@@ -139,8 +139,10 @@ async fn trigger_import(AxumState(state): AxumState<AppState>) -> Response {
     }
 }
 
-async fn health() -> Json<serde_json::Value> {
-    Json(serde_json::json!({ "status": "ok", "service": "admin" }))
+async fn health(AxumState(state): AxumState<AppState>) -> Json<serde_json::Value> {
+    Json(serde_json::json!({
+        "s3": state.s3.is_some(),
+        "importer": state.importer_url.is_some(), "status": "ok", "service": "admin" }))
 }
 
 async fn robots() -> &'static str {
