@@ -1,4 +1,6 @@
 import {
+  ArrowDown,
+  ArrowUp,
   BatteryCharging,
   CloudOff,
   Crosshair,
@@ -266,6 +268,8 @@ export function RoutePlannerPanel({
   const [placeQuery, setPlaceQuery] = useState('');
   const [geoResults, setGeoResults] = useState<Array<{ display_name: string; lat: string; lon: string }>>([]);
   const [geoBusy, setGeoBusy] = useState(false);
+  const [stops, setStops] = useState<Array<{ id: string; label: string; lat: number; lon: number }>>([]);
+  const [selectedPlace, setSelectedPlace] = useState<{ label: string; lat: number; lon: number } | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [status, setStatus] = useState<'idle' | 'loading'>('idle');
   const [routeError, setRouteError] = useState<string | null>(null);
@@ -430,6 +434,7 @@ export function RoutePlannerPanel({
     setDestination({ lat: String(lat), lon: String(lon) });
     setPlaceQuery(label);
     setGeoResults([]);
+    setSelectedPlace({ label, lat, lon });
     clearFieldError('destinationLat');
     clearFieldError('destinationLon');
   };
@@ -451,7 +456,15 @@ export function RoutePlannerPanel({
     setRouteError(null);
 
     try {
-      const route = await planRoute([waypoints.from, waypoints.to], controller.signal);
+      const stopPoints = stops.map((stop, index) => ({
+        lat: stop.lat,
+        lon: stop.lon,
+        timestamp_ms: Date.now() + 1_000 * (index + 1),
+      }));
+      const route = await planRoute(
+        [waypoints.from, ...stopPoints, waypoints.to],
+        controller.signal,
+      );
       if (controller.signal.aborted) {
         return;
       }
@@ -738,6 +751,39 @@ export function RoutePlannerPanel({
           </div>
           </details>
         </div>
+
+        {stops.length > 0 && (
+          <div className="space-y-1">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Paradas ({stops.length})
+            </p>
+            <ol className="space-y-1">
+              {stops.map((stop, index) => (
+                <li key={stop.id} className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900">
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-[10px] font-semibold text-white">{index + 1}</span>
+                  <span className="min-w-0 flex-1 truncate text-slate-700 dark:text-slate-200">{stop.label}</span>
+                  <button type="button" aria-label="Mover para cima" disabled={index === 0} onClick={() => setStops((current) => { const next = [...current]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; return next; })} className="rounded p-1 text-slate-500 disabled:opacity-30"><ArrowUp className="size-3.5" /></button>
+                  <button type="button" aria-label="Mover para baixo" disabled={index === stops.length - 1} onClick={() => setStops((current) => { const next = [...current]; [next[index + 1], next[index]] = [next[index], next[index + 1]]; return next; })} className="rounded p-1 text-slate-500 disabled:opacity-30"><ArrowDown className="size-3.5" /></button>
+                  <button type="button" aria-label="Remover parada" onClick={() => setStops((current) => current.filter((item) => item.id !== stop.id))} className="rounded p-1 text-rose-600"><X className="size-3.5" /></button>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+
+        {selectedPlace !== null && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              setStops((current) => [...current, { ...selectedPlace, id: crypto.randomUUID() }]);
+              setSelectedPlace(null);
+              setDestination({ lat: '', lon: '' });
+            }}
+          >
+            + Adicionar parada
+          </Button>
+        )}
 
         {!online && (
           <p
