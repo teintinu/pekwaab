@@ -49,7 +49,11 @@ try {
   const planned = await retry(() => call(CAR1, '/route', { method: 'POST', body: JSON.stringify({ origin: Umuarama, stops: [Parati, Resende], destination: Niteroi }) }), 120, 2000);
   report.steps.push(`route ${Math.round(planned.route.distance_m / 1000)} km`);
   report.charging = planned.charging;
+  report.stops = planned.route.stops ?? 0;
   await call(CAR1, '/speed', { method: 'POST', body: JSON.stringify({ kmh: 100 }) });
+  await call(CAR1, '/advance', { method: 'POST', body: JSON.stringify({ seconds: 5 }) });
+  const accelerating = await call(CAR1, '/state');
+  report.acceleration = accelerating.speedKmh > 0 && accelerating.speedKmh < 100;
   for (let hour = 0; hour < 12; hour += 1) await call(CAR1, '/advance', { method: 'POST', body: JSON.stringify({ seconds: 3600 }) });
   const state1 = await call(CAR1, '/state');
   report.simulated = { progress_km: Math.round(state1.progressM / 1000), speed_kmh: Math.round(state1.speedKmh) };
@@ -65,7 +69,7 @@ try {
     (stop) => stop.station.connectors.includes('ccs2') && stop.station.power_kw <= 120,
   );
   report.feasible = planned.charging?.feasible === true;
-  report.ok = report.chargingStops > 0 && report.compatible && report.feasible && report.fuelStops > 0 && report.hazard.received;
+  report.ok = report.chargingStops > 0 && report.compatible && report.feasible && report.fuelStops > 0 && report.stops === 2 && report.acceleration && report.hazard.received;
   report.finishedAt = new Date().toISOString();
   console.log(JSON.stringify(report, null, 2));
   process.exit(report.ok ? 0 : 2);

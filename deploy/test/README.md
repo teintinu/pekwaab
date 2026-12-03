@@ -22,6 +22,8 @@ The `importer` service downloads/updates fuel and charging POIs from Overpass in
   "route_km": 1122,
   "chargingStops": 4,
   "city_search": true,
+  "stops": 2,
+  "acceleration": true,
   "simulated_hours": 12,
   "hazard_sent_and_received": true,
   "compatible_connector_and_power": true,
@@ -32,7 +34,7 @@ The `importer` service downloads/updates fuel and charging POIs from Overpass in
 ```
 
 The orchestrator exercises: two independent car stacks, registration, Umuarama → Parati + Resende →
-Niterói, 12 simulated hours at 100 km/h, automatic charging stops from the imported PostGIS data, and a
-hazard sent by car 1 and read by car 2.
+Niterói, two planned stops, acceleration from 0 to 100 km/h over some seconds, 12 simulated hours, automatic
+charging and fuel stops from the imported PostGIS data, and a hazard sent by car 1 and read by car 2.
 
 The MG4 profile declares CCS2 and 120 kW; every selected stop is checked for CCS2 and power ≤ 120 kW. The Kwid plans fuel stops from the imported PostGIS fuel stations (2 stops in this run).
