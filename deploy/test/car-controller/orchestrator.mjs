@@ -64,7 +64,8 @@ try {
   report.compatible = (planned.charging?.stops ?? []).every(
     (stop) => stop.station.connectors.includes('ccs2') && stop.station.power_kw <= 120,
   );
-  report.ok = report.chargingStops > 0 && report.compatible && report.fuelStops > 0 && report.hazard.received;
+  report.feasible = planned.charging?.feasible === true;
+  report.ok = report.chargingStops > 0 && report.compatible && report.feasible && report.fuelStops > 0 && report.hazard.received;
   report.finishedAt = new Date().toISOString();
   console.log(JSON.stringify(report, null, 2));
   process.exit(report.ok ? 0 : 2);
