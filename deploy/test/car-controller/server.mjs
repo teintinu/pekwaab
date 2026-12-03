@@ -117,6 +117,13 @@ const server = http.createServer(async (req, res) => {
       const created = await json('/v1/hazards', { method: 'POST', body: JSON.stringify(body) });
       return send(200, created);
     }
+    if (req.method === 'GET' && url.pathname === '/geocode') {
+      const query = url.searchParams.get('q') ?? '';
+      const response = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(query)}`, { headers: { 'User-Agent': 'pekwaab-acceptance/0.0.1' } });
+      const items = response.ok ? await response.json() : [];
+      if (!items.length) return send(404, { error: 'not found' });
+      return send(200, { name: items[0].display_name, lat: Number(items[0].lat), lon: Number(items[0].lon) });
+    }
     if (req.method === 'GET' && url.pathname === '/hazards') {
       return send(200, await json(`/v1/hazards?bbox=${url.searchParams.get('bbox')}`));
     }

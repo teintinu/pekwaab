@@ -1,9 +1,14 @@
 const CAR1 = (process.env.CAR1 ?? 'http://localhost:7001').replace(/\/$/, '');
 const CAR2 = (process.env.CAR2 ?? 'http://localhost:7002').replace(/\/$/, '');
-const Umuarama = { lat: -23.65, lon: -53.32 };
-const Parati = { lat: -23.22, lon: -44.71 };
-const Resende = { lat: -22.47, lon: -44.45 };
-const Niteroi = { lat: -22.88, lon: -43.10 };
+const FALLBACK = {
+  Umuarama: { lat: -23.65, lon: -53.32 },
+  Parati: { lat: -23.22, lon: -44.71 },
+  Resende: { lat: -22.47, lon: -44.45 },
+  Niteroi: { lat: -22.88, lon: -43.10 },
+};
+async function city(base, name) {
+  try { const place = await call(base, `/geocode?q=${encodeURIComponent(name)}`); return place.lat && place.lon ? { lat: place.lat, lon: place.lon } : FALLBACK[name]; } catch { return FALLBACK[name]; }
+}
 async function call(base, path, init) {
   const response = await fetch(`${base}${path}`, { ...init, headers: { 'content-type': 'application/json', ...(init?.headers ?? {}) } });
   const text = await response.text();
@@ -34,6 +39,11 @@ try {
     retry(() => call(CAR2, '/register', { method: 'POST', body: '{}' })),
   ]);
   report.steps.push('vehicles registered');
+  const Umuarama = await city(CAR1, 'Umuarama, Paraná');
+  const Parati = await city(CAR1, 'Parati, Rio de Janeiro');
+  const Resende = await city(CAR1, 'Resende, Rio de Janeiro');
+  const Niteroi = await city(CAR1, 'Niterói, Rio de Janeiro');
+  report.citySearch = [Umuarama, Parati, Resende, Niteroi].every((p) => p && Number.isFinite(p.lat));
   const planned2 = await retry(() => call(CAR2, '/route', { method: 'POST', body: JSON.stringify({ origin: Umuarama, stops: [Parati, Resende], destination: Niteroi }) }));
   report.fuelStops = planned2.fuel?.stops?.length ?? 0;
   const planned = await retry(() => call(CAR1, '/route', { method: 'POST', body: JSON.stringify({ origin: Umuarama, stops: [Parati, Resende], destination: Niteroi }) }), 120, 2000);
