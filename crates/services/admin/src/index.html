@@ -28,7 +28,7 @@
     <main>
       <div class="toolbar">
         <a class="button" href="/api/backup">Baixar backup (dados próprios)</a>
-        <span class="note">O backup contém apenas dados gerados pelo Pekwaab (vehicle, hazards, flags, kv). O extrato PostGIS/OSM e dados de terceiros ficam de fora.</span>
+        <span class="note">O backup contém apenas dados gerados (DB) pelo Pekwaab (vehicle, hazards, flags, kv). O extrato PostGIS/OSM e dados de terceiros ficam de fora.</span>
       </div>
       <div id="grid" class="grid"></div>
       <p id="updated" class="muted"></p>
@@ -52,7 +52,7 @@
             <div class="metric"><span>CPU</span><strong>${service.cpu_millicores} m</strong></div>
             <div class="metric"><span>memória</span><strong>${fmtBytes(service.memory_bytes)}</strong></div>
             <div class="metric"><span>disco (capacidade)</span><strong>${fmtBytes(service.storage_capacity_bytes)}</strong></div>
-            <div class="metric"><span>dados gerados</span><strong>${fmtBytes(service.generated_data_bytes)}</strong></div>
+            <div class="metric"><span>dados gerados (DB)</span><strong>${fmtBytes(service.generated_data_bytes)}</strong></div>
           </article>`).join('');
         document.getElementById('updated').textContent = `Atualizado ${new Date(data.generated_at_ms).toLocaleString()} · dados próprios: ${fmtBytes(data.data_bytes)} · PostGIS/OSM excluído`;
       }
