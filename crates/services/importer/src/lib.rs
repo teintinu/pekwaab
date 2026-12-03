@@ -7,7 +7,6 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use aws_sdk_s3::primitives::ByteStream;
-use aws_sdk_s3::types::ServerSideEncryption;
 use axum::extract::State as AxumState;
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -183,29 +182,38 @@ async fn import(
     let query = format!(
     "[out:json][timeout:180];(node[\"amenity\"~\"^(fuel|charging_station)$\"]({bbox});way[\"amenity\"~\"^(fuel|charging_station)$\"]({bbox}););out center tags;"
   );
-    let url = overpass_url.to_string();
-    let body = tokio::task::spawn_blocking(move || {
-        reqwest::blocking::Client::builder()
-            .timeout(Duration::from_secs(240))
-            .build()?
-            .post(&url)
-            .form(&[("data", query)])
-            .send()?
-            .text()
-    })
-    .await??;
+    let body = if let Ok(path) = std::env::var("IMPORT_FILE") {
+        tokio::task::spawn_blocking(move || std::fs::read_to_string(path)).await??
+    } else {
+        let url = overpass_url.to_string();
+        tokio::task::spawn_blocking(move || {
+            reqwest::blocking::Client::builder()
+                .timeout(Duration::from_secs(240))
+                .build()?
+                .post(&url)
+                .form(&[("data", query)])
+                .send()?
+                .text()
+        })
+        .await??
+    };
+    eprintln!("importer: body ready ({} bytes)", body.len());
     if let Some(s3) = S3Store::from_env() {
+        eprintln!("importer: uploading snapshot to s3");
         let key = format!("overpass/{}.json", now_ms());
-        let _ = s3
+        let upload = s3
             .client
             .put_object()
             .bucket(&s3.bucket)
             .key(&key)
             .content_type("application/json")
-            .server_side_encryption(ServerSideEncryption::Aes256)
             .body(ByteStream::from(body.clone().into_bytes()))
-            .send()
-            .await;
+            .send();
+        match tokio::time::timeout(Duration::from_secs(30), upload).await {
+            Ok(Ok(_)) => eprintln!("importer: snapshot uploaded"),
+            Ok(Err(error)) => eprintln!("importer: s3 upload failed: {error}"),
+            Err(_) => eprintln!("importer: s3 upload timed out"),
+        }
     }
     eprintln!("importer: parsing overpass");
     let parsed: OverpassResponse = serde_json::from_str(&body)?;

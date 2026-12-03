@@ -12,7 +12,6 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use aws_sdk_s3::primitives::ByteStream;
-use aws_sdk_s3::types::ServerSideEncryption;
 use axum::extract::State as AxumState;
 use axum::http::{header, StatusCode};
 use axum::response::{Html, IntoResponse, Response};
