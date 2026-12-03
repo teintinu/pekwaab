@@ -522,6 +522,7 @@ export function RoutePlannerPanel({
         ? 180
         : 3 * 60 * 60;
     const timer = window.setInterval(() => {
+      if ((latestRef.current?.speedKmh ?? 0) < 3) return;
       formRef.current?.requestSubmit();
     }, seconds * 1000);
     return () => window.clearInterval(timer);
@@ -534,6 +535,7 @@ export function RoutePlannerPanel({
       const current = latestRef.current;
       const plan = resultRef.current;
       if (current === null || plan === null) return;
+      if ((current.speedKmh ?? 0) < 3) return;
       if (distanceToRouteMeters(current, plan.route) < 150) return;
       const next = stopsRef.current[0];
       const lat = next?.lat ?? Number(destinationRef.current.lat);
