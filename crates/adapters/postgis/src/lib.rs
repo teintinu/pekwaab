@@ -185,6 +185,25 @@ impl PostgisTrafficSignals {
     }
 }
 
+impl PostgisTrafficSignals {
+    pub fn ensure_schema(&self) -> Result<(), DomainError> {
+        let mut client = self
+            .client
+            .lock()
+            .map_err(|_| DomainError::Upstream("postgis connection lock poisoned".into()))?;
+        client
+            .batch_execute(
+                "CREATE TABLE IF NOT EXISTS traffic_signal_status (
+                   signal_id TEXT PRIMARY KEY,
+                   state TEXT NOT NULL,
+                   updated_at_ms BIGINT NOT NULL,
+                   source TEXT NOT NULL
+                 )",
+            )
+            .map_err(|error| DomainError::Upstream(error.to_string()))
+    }
+}
+
 impl TrafficSignalProvider for PostgisTrafficSignals {
     fn signals(
         &self,
@@ -218,5 +237,65 @@ impl TrafficSignalProvider for PostgisTrafficSignals {
                 }
             })
             .collect())
+    }
+
+    fn statuses(&self, ids: &[String]) -> Result<Vec<TrafficSignalStatus>, DomainError> {
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut client = self
+            .client
+            .lock()
+            .map_err(|_| DomainError::Upstream("postgis connection lock poisoned".into()))?;
+        let rows = client
+            .query(
+                "SELECT signal_id, state, updated_at_ms, source FROM traffic_signal_status WHERE signal_id = ANY($1)",
+                &[&ids],
+            )
+            .map_err(|error| DomainError::Upstream(format!("signal status query failed: {error}")))?;
+        Ok(rows
+            .into_iter()
+            .map(|row| TrafficSignalStatus {
+                signal_id: row.get(0),
+                state: match row.get::<_, String>(1).as_str() {
+                    "red" => SignalState::Red,
+                    "yellow" => SignalState::Yellow,
+                    "green" => SignalState::Green,
+                    _ => SignalState::Unknown,
+                },
+                updated_at_ms: row.get::<_, i64>(2) as u64,
+                source: row.get(3),
+            })
+            .collect())
+    }
+
+    fn update_status(&self, status: &TrafficSignalStatus) -> Result<(), DomainError> {
+        let mut client = self
+            .client
+            .lock()
+            .map_err(|_| DomainError::Upstream("postgis connection lock poisoned".into()))?;
+        let state = match status.state {
+            SignalState::Red => "red",
+            SignalState::Yellow => "yellow",
+            SignalState::Green => "green",
+            SignalState::Unknown => "unknown",
+        };
+        client
+            .execute(
+                "INSERT INTO traffic_signal_status (signal_id, state, updated_at_ms, source)
+                 VALUES ($1,$2,$3,$4)
+                 ON CONFLICT (signal_id) DO UPDATE SET state=excluded.state,
+                   updated_at_ms=excluded.updated_at_ms, source=excluded.source",
+                &[
+                    &status.signal_id,
+                    &state,
+                    &(status.updated_at_ms as i64),
+                    &status.source,
+                ],
+            )
+            .map_err(|error| {
+                DomainError::Upstream(format!("signal status update failed: {error}"))
+            })?;
+        Ok(())
     }
 }

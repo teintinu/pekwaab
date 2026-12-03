@@ -435,7 +435,10 @@ fn signals_provider() -> Arc<dyn pekwaab_domain::ports::TrafficSignalProvider> {
         if !url.trim().is_empty() {
             match tokio::task::block_in_place(|| pekwaab_postgis::PostgisTrafficSignals::new(&url))
             {
-                Ok(provider) => return Arc::new(provider),
+                Ok(provider) => {
+                    let _ = provider.ensure_schema();
+                    return Arc::new(provider);
+                }
                 Err(error) => eprintln!("POSTGIS_URL is set but signals unavailable ({error})"),
             }
         }
