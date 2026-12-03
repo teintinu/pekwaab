@@ -161,6 +161,7 @@ const es = {
   'vehicle.field.mass': 'Masa',
   'vehicle.field.dragArea': 'Área de arrastre',
   'vehicle.field.soc': 'Estado de carga',
+  'vehicle.defaultLabel': 'Mi vehículo',
   'vehicle.reload': 'Recargar',
   'vehicle.reloadAria': 'Recargar el perfil del vehículo desde la API',
   'vehicle.save': 'Guardar perfil',

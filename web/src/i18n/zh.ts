@@ -154,6 +154,7 @@ const zh = {
   'vehicle.field.mass': '质量',
   'vehicle.field.dragArea': '迎风面积',
   'vehicle.field.soc': '电量',
+  'vehicle.defaultLabel': '我的车辆',
   'vehicle.reload': '重新加载',
   'vehicle.reloadAria': '从 API 重新加载车辆档案',
   'vehicle.save': '保存档案',

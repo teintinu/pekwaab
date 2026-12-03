@@ -170,6 +170,7 @@ const de = {
   'vehicle.field.mass': 'Masse',
   'vehicle.field.dragArea': 'Stirnfläche',
   'vehicle.field.soc': 'Ladezustand',
+  'vehicle.defaultLabel': 'Mein Fahrzeug',
   'vehicle.reload': 'Neu laden',
   'vehicle.reloadAria': 'Fahrzeugprofil von der API neu laden',
   'vehicle.save': 'Profil speichern',

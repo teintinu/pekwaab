@@ -166,6 +166,7 @@ const nl = {
   'vehicle.field.mass': 'Massa',
   'vehicle.field.dragArea': 'Frontaal oppervlak',
   'vehicle.field.soc': 'Laadniveau',
+  'vehicle.defaultLabel': 'Mijn voertuig',
   'vehicle.reload': 'Opnieuw laden',
   'vehicle.reloadAria': 'Voertuigprofiel opnieuw laden van de API',
   'vehicle.save': 'Profiel opslaan',

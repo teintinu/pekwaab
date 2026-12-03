@@ -379,7 +379,7 @@ export function VehicleForm({ online, onSaved }: VehicleFormProps) {
         tone: 'warning',
         text: t('vehicle.savedOnDevice'),
       });
-      onSaved?.(profile, selectedModel ?? t(`vehicle.kind.${profile.kind}` as SimpleKey), { color, icon: vehicleIcon });
+      onSaved?.(profile, selectedModel ?? t('vehicle.defaultLabel'), { color, icon: vehicleIcon });
       return;
     }
 
@@ -396,7 +396,7 @@ export function VehicleForm({ online, onSaved }: VehicleFormProps) {
       setMessage({ tone: 'success', text: t('vehicle.saved') });
       onSaved?.(
         saved ?? profile,
-        selectedModel ?? t(`vehicle.kind.${(saved ?? profile).kind}` as SimpleKey),
+        selectedModel ?? t('vehicle.defaultLabel'),
       );
     } catch (requestError) {
       if (isRetryableApiError(requestError)) {

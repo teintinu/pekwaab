@@ -64,7 +64,7 @@ export function upsertVehicle(
   profile: VehicleProfile,
   label: string,
   style?: VehicleStyle,
-  id = crypto.randomUUID(),
+  id: string = crypto.randomUUID(),
 ): Garage {
   const palette = ['#0f766e', '#2563eb', '#b45309', '#7c3aed', '#be123c', '#0369a1'];
   const entry: GarageVehicle = {

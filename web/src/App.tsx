@@ -10,6 +10,7 @@ import {
   errorMessage,
   isRetryableApiError,
   planRoute,
+  putVehicle,
   reportHazard,
   voteHazard,
   type HazardKind,
@@ -28,7 +29,7 @@ import { Toast, type ToastTone } from './components/Toast';
 import { VehicleForm } from './components/VehicleForm';
 import { DrivingHUD } from './components/DrivingHUD';
 import { TollsPanel } from './components/TollsPanel';
-import { activeVehicle, loadGarage, upsertVehicle, type Garage } from './garage';
+import { activeVehicle, loadGarage, saveGarage, selectVehicle, upsertVehicle, type Garage } from './garage';
 import { CURRENCIES, loadMoney, saveMoney, type MoneySettings } from './money';
 import { loadUnits, saveUnits, type UnitSettings } from './units';
 import {
@@ -146,6 +147,9 @@ export default function App() {
   const [money, setMoney] = useState<MoneySettings>(loadMoney);
   const [units, setUnits] = useState<UnitSettings>(loadUnits);
   const [offlineWidthKm, setOfflineWidthKm] = useState(() => Number(localStorage.getItem('pekwaab.offlineWidthKm') ?? 0));
+  const [settingsTab, setSettingsTab] = useState<'general' | 'vehicles' | 'offline' | 'advanced'>('general');
+  const [editingVehicleId, setEditingVehicleId] = useState<string | null>(null);
+  const [addingVehicle, setAddingVehicle] = useState(false);
   const [showInternal, setShowInternal] = useState(
     () => localStorage.getItem('pekwaab.internal.v1') === 'true',
   );
@@ -596,145 +600,69 @@ export default function App() {
       </main>
       {settingsOpen && (
         <div className="fixed inset-0 z-[1200] flex items-start justify-center overflow-y-auto bg-slate-950/50 p-4 backdrop-blur-sm">
-          <div className="mt-10 w-full max-w-xl space-y-4 rounded-2xl bg-slate-100 p-4 shadow-2xl dark:bg-slate-950">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold">Settings</h2>
-              <button
-                type="button"
-                onClick={() => setSettingsOpen(false)}
-                className="rounded-full border border-slate-300 px-3 py-1 text-xs dark:border-slate-700"
-              >
-                {t('common.cancel')}
-              </button>
+          <div className="mt-8 w-full max-w-2xl rounded-2xl bg-slate-100 shadow-2xl dark:bg-slate-950">
+            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-800">
+              <h2 className="text-lg font-semibold">Configurações</h2>
+              <button type="button" onClick={() => { setSettingsOpen(false); setAddingVehicle(false); setEditingVehicleId(null); }} className="rounded-full border border-slate-300 px-3 py-1 text-xs dark:border-slate-700">{t('common.cancel')}</button>
             </div>
-            <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 text-xs dark:border-slate-700 dark:bg-slate-900">
-              <p className="font-semibold text-slate-700 dark:text-slate-200">Unidades de medida</p>
-              <div className="grid grid-cols-2 gap-2">
-                <label>
-                  Distância
-                  <select
-                    value={units.distance}
-                    onChange={(event) => { const next = { ...units, distance: event.target.value as UnitSettings['distance'] }; setUnits(next); saveUnits(next); }}
-                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 dark:border-slate-700 dark:bg-slate-950"
-                  >
-                    <option value="auto">Automático</option>
-                    <option value="km">Quilômetros</option>
-                    <option value="mi">Milhas</option>
-                  </select>
-                </label>
-                <label>
-                  Consumo
-                  <select
-                    value={units.consumption}
-                    onChange={(event) => { const next = { ...units, consumption: event.target.value as UnitSettings['consumption'] }; setUnits(next); saveUnits(next); }}
-                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 dark:border-slate-700 dark:bg-slate-950"
-                  >
-                    <option value="l_per_100km">L/100 km</option>
-                    <option value="l_per_km">L/km</option>
-                    <option value="km_per_l">km/L</option>
-                  </select>
-                </label>
-              </div>
+            <div className="flex gap-1 overflow-x-auto border-b border-slate-200 px-3 py-2 text-xs dark:border-slate-800">
+              {([['general', 'Geral'], ['vehicles', 'Veículos'], ['offline', 'Offline'], ['advanced', 'Avançado']] as const).map(([tab, label]) => (
+                <button key={tab} type="button" onClick={() => setSettingsTab(tab)} className={`rounded-full px-3 py-1.5 font-medium ${settingsTab === tab ? 'bg-emerald-700 text-white' : 'text-slate-600 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-800'}`}>{label}</button>
+              ))}
             </div>
-            <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 text-xs dark:border-slate-700 dark:bg-slate-900">
-              <p className="font-semibold text-slate-700 dark:text-slate-200">Moeda de referência</p>
-              <div className="grid grid-cols-2 gap-2">
-                <label>
-                  Moeda
-                  <select
-                    value={money.currency}
-                    onChange={(event) => {
-                      const next = { ...money, currency: event.target.value };
-                      setMoney(next);
-                      saveMoney(next);
-                    }}
-                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 dark:border-slate-700 dark:bg-slate-950"
-                  >
-                    {CURRENCIES.map((currency) => <option key={currency} value={currency}>{currency}</option>)}
-                  </select>
-                </label>
-                <label>
-                  Taxa (1 BRL =)
-                  <input
-                    type="number"
-                    min="0.0001"
-                    step="0.0001"
-                    value={money.brlRate}
-                    onChange={(event) => {
-                      const rate = Number(event.target.value);
-                      if (!Number.isFinite(rate) || rate <= 0) return;
-                      const next = { ...money, brlRate: rate };
-                      setMoney(next);
-                      saveMoney(next);
-                    }}
-                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 dark:border-slate-700 dark:bg-slate-950"
-                  />
-                </label>
-              </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">Indicador: 1 BRL = {money.brlRate} {money.currency}. Conversão manual; atualização automática está no TODO.</p>
+            <div className="max-h-[70vh] space-y-3 overflow-y-auto p-4">
+              {settingsTab === 'general' && (
+                <>
+                  <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-3 text-xs dark:border-slate-700 dark:bg-slate-900"><span className="font-semibold">Idioma</span><LanguageSelector /></div>
+                  <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 text-xs dark:border-slate-700 dark:bg-slate-900">
+                    <p className="font-semibold">Unidades de medida</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <label>Distância<select value={units.distance} onChange={(event) => { const next = { ...units, distance: event.target.value as UnitSettings['distance'] }; setUnits(next); saveUnits(next); }} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 dark:border-slate-700 dark:bg-slate-950"><option value="auto">Automático</option><option value="km">Quilômetros</option><option value="mi">Milhas</option></select></label>
+                      <label>Consumo<select value={units.consumption} onChange={(event) => { const next = { ...units, consumption: event.target.value as UnitSettings['consumption'] }; setUnits(next); saveUnits(next); }} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 dark:border-slate-700 dark:bg-slate-950"><option value="l_per_100km">L/100 km</option><option value="l_per_km">L/km</option><option value="km_per_l">km/L</option></select></label>
+                    </div>
+                  </div>
+                  <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 text-xs dark:border-slate-700 dark:bg-slate-900">
+                    <p className="font-semibold">Moeda de referência</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <label>Moeda<select value={money.currency} onChange={(event) => { const next = { ...money, currency: event.target.value }; setMoney(next); saveMoney(next); }} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 dark:border-slate-700 dark:bg-slate-950">{CURRENCIES.map((currency) => <option key={currency} value={currency}>{currency}</option>)}</select></label>
+                      <label>Taxa (1 BRL =)<input type="number" min="0.0001" step="0.0001" value={money.brlRate} onChange={(event) => { const rate = Number(event.target.value); if (!Number.isFinite(rate) || rate <= 0) return; const next = { ...money, brlRate: rate }; setMoney(next); saveMoney(next); }} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 dark:border-slate-700 dark:bg-slate-950" /></label>
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Indicador: 1 BRL = {money.brlRate} {money.currency}.</p>
+                  </div>
+                  <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 text-xs dark:border-slate-700 dark:bg-slate-900">
+                    <p className="font-semibold">Mapa offline da rota</p>
+                    <label>Largura do corredor<select value={offlineWidthKm} onChange={(event) => { const value = Number(event.target.value); setOfflineWidthKm(value); localStorage.setItem('pekwaab.offlineWidthKm', String(value)); }} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 dark:border-slate-700 dark:bg-slate-950"><option value={0}>0 km — somente online</option><option value={10}>10 km</option><option value={30}>30 km</option><option value={50}>50 km</option></select></label>
+                  </div>
+                </>
+              )}
+              {settingsTab === 'vehicles' && (
+                <>
+                  <div className="space-y-2">
+                    {garage.vehicles.map((vehicle) => (
+                      <div key={vehicle.id} className={`flex items-center gap-2 rounded-xl border bg-white p-2.5 text-xs dark:bg-slate-900 ${vehicle.id === garage.activeId ? 'border-emerald-500' : 'border-slate-200 dark:border-slate-700'}`}>
+                        <span className="size-3 rounded-full" style={{ backgroundColor: vehicle.color ?? '#0f766e' }} />
+                        <span className="min-w-0 flex-1 truncate font-medium text-slate-800 dark:text-slate-100">{vehicle.label}</span>
+                        {vehicle.id !== garage.activeId && <button type="button" className="rounded-full bg-emerald-700 px-2 py-1 text-[11px] text-white" onClick={async () => { if (online) await putVehicle(vehicle.profile).catch(() => null); setGarage(selectVehicle(garage, vehicle.id)); }}>Usar</button>}
+                        <button type="button" className="rounded-full border border-slate-300 px-2 py-1 text-[11px]" onClick={async () => { if (online) await putVehicle(vehicle.profile).catch(() => null); setEditingVehicleId(vehicle.id); setAddingVehicle(false); }}>Editar</button>
+                        <button type="button" className="rounded-full border border-rose-300 px-2 py-1 text-[11px] text-rose-700" onClick={() => { const next = { ...garage, vehicles: garage.vehicles.filter((item) => item.id !== vehicle.id) }; if (next.activeId === vehicle.id) next.activeId = next.vehicles[0]?.id ?? null; setGarage(next); saveGarage(next); }}>Remover</button>
+                      </div>
+                    ))}
+                  </div>
+                  {!addingVehicle && editingVehicleId === null && <button type="button" className="w-full rounded-xl border border-dashed border-emerald-600 px-3 py-2 text-xs font-medium text-emerald-700" onClick={() => { setAddingVehicle(true); setEditingVehicleId(null); }}>+ Adicionar veículo</button>}
+                  {(addingVehicle || editingVehicleId !== null) && <VehicleForm online={online} onSaved={(profile, label, style) => { setGarage((current) => upsertVehicle(current, profile, label, style, editingVehicleId ?? undefined)); setAddingVehicle(false); setEditingVehicleId(null); }} />}
+                </>
+              )}
+              {settingsTab === 'offline' && <OfflinePanel online={online} bbox={bbox} showOfflineMap={featureFlags.flags.offline_map_download !== false} pendingCount={pendingCount} failedCount={failedCount} syncing={syncing} lastSyncedAt={lastSyncedAt} hazardsSource={hazardsSource} hazardsUpdatedAt={hazardsUpdatedAt} onSyncNow={syncNow} onClearCachedData={handleClearCachedData} />}
+              {settingsTab === 'advanced' && (
+                <>
+                  {isAlpha && <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900"><input type="checkbox" checked={showInternal} onChange={(event) => { setShowInternal(event.target.checked); localStorage.setItem('pekwaab.internal.v1', String(event.target.checked)); }} />Mostrar dados internos (alfa)</label>}
+                  {isAlpha && showInternal && <OfflineLibraryPanel onNotify={showToast} onRouteRemoved={() => setCacheEpoch((current) => current + 1)} />}
+                </>
+              )}
             </div>
-            <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 text-xs dark:border-slate-700 dark:bg-slate-900">
-              <p className="font-semibold text-slate-700 dark:text-slate-200">Mapa offline da rota</p>
-              <label>
-                Largura do corredor
-                <select
-                  value={offlineWidthKm}
-                  onChange={(event) => {
-                    const value = Number(event.target.value);
-                    setOfflineWidthKm(value);
-                    localStorage.setItem('pekwaab.offlineWidthKm', String(value));
-                  }}
-                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 dark:border-slate-700 dark:bg-slate-950"
-                >
-                  <option value={0}>0 km — somente online</option>
-                  <option value={10}>10 km</option>
-                  <option value={30}>30 km</option>
-                  <option value={50}>50 km</option>
-                </select>
-              </label>
-            </div>
-            {isAlpha && (
-              <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
-                <input
-                  type="checkbox"
-                  checked={showInternal}
-                  onChange={(event) => {
-                    setShowInternal(event.target.checked);
-                    localStorage.setItem('pekwaab.internal.v1', String(event.target.checked));
-                  }}
-                />
-                Mostrar dados internos (alfa)
-              </label>
-            )}
-            {isAlpha && showInternal && (
-              <OfflineLibraryPanel
-                onNotify={showToast}
-                onRouteRemoved={() => setCacheEpoch((current) => current + 1)}
-              />
-            )}
-          <VehicleForm
-              online={online}
-              onSaved={(profile, label, style) =>
-                setGarage((current) => upsertVehicle(current, profile, label, style))
-              }
-            />
-            <OfflinePanel
-              online={online}
-              bbox={bbox}
-              showOfflineMap={featureFlags.flags.offline_map_download !== false}
-              pendingCount={pendingCount}
-              failedCount={failedCount}
-              syncing={syncing}
-              lastSyncedAt={lastSyncedAt}
-              hazardsSource={hazardsSource}
-              hazardsUpdatedAt={hazardsUpdatedAt}
-              onSyncNow={syncNow}
-              onClearCachedData={handleClearCachedData}
-            />
           </div>
         </div>
       )}
-
     </div>
   );
 }

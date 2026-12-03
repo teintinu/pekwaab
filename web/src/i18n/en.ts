@@ -171,6 +171,7 @@ const simpleMessages = {
   'vehicle.field.mass': 'Mass',
   'vehicle.field.dragArea': 'Drag area',
   'vehicle.field.soc': 'State of charge',
+  'vehicle.defaultLabel': 'My vehicle',
   'vehicle.reload': 'Reload',
   'vehicle.reloadAria': 'Reload vehicle profile from the API',
   'vehicle.save': 'Save profile',

@@ -164,6 +164,7 @@ const fr = {
   'vehicle.field.mass': 'Masse',
   'vehicle.field.dragArea': 'Surface de traînée',
   'vehicle.field.soc': 'Niveau de charge',
+  'vehicle.defaultLabel': 'Mon véhicule',
   'vehicle.reload': 'Recharger',
   'vehicle.reloadAria': 'Recharger le profil du véhicule depuis l’API',
   'vehicle.save': 'Enregistrer le profil',

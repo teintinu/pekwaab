@@ -84,6 +84,12 @@ must expose the same choices.
 - Route options come after all waypoints.
 - Offline map is a route option; the corridor width lives only in Settings.
 
+## Settings and vehicle management (R42)
+
+Settings is tabbed: General (language, units, reference currency, offline corridor), Vehicles (list,
+select, edit, remove, add), Offline (cache/sync) and Advanced (alpha internals). Opening Settings must
+not force a new vehicle form; existing garage vehicles are listed and managed.
+
 ## Peer-to-peer swarm (R19)
 
 - Domain: geohash cells (`encode`, `bounds`, precision 4–7) and `AdaptiveSwarmRegion`: target 8 peers

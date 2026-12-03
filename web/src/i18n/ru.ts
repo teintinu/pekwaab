@@ -167,6 +167,7 @@ const ru = {
   'vehicle.field.mass': 'Масса',
   'vehicle.field.dragArea': 'Площадь сопротивления',
   'vehicle.field.soc': 'Уровень заряда',
+  'vehicle.defaultLabel': 'Мой автомобиль',
   'vehicle.reload': 'Обновить',
   'vehicle.reloadAria': 'Повторно загрузить профиль автомобиля из API',
   'vehicle.save': 'Сохранить профиль',
