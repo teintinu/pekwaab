@@ -246,6 +246,34 @@ function RouteStat({ label, value }: { label: string; value: string }) {
   );
 }
 
+
+function pointAlongRoute(route: Route, distance: number): { lat: number; lon: number } | null {
+  let remaining = distance;
+  for (let index = 0; index + 1 < route.geometry.length; index += 1) {
+    const a = route.geometry[index];
+    const b = route.geometry[index + 1];
+    const segment = haversineMeters(a, b);
+    if (segment <= 0) continue;
+    if (remaining <= segment) {
+      const t = remaining / segment;
+      return { lat: a.lat + (b.lat - a.lat) * t, lon: a.lon + (b.lon - a.lon) * t };
+    }
+    remaining -= segment;
+  }
+  const last = route.geometry[route.geometry.length - 1];
+  return last ? { lat: last.lat, lon: last.lon } : null;
+}
+
+function haversineMeters(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
+  const radius = 6_371_000;
+  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+  const dLon = ((b.lon - a.lon) * Math.PI) / 180;
+  const lat1 = (a.lat * Math.PI) / 180;
+  const lat2 = (b.lat * Math.PI) / 180;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+  return 2 * radius * Math.asin(Math.sqrt(h));
+}
+
 interface RoutePlannerPanelProps {
   online: boolean;
   tracking: boolean;
@@ -254,6 +282,7 @@ interface RoutePlannerPanelProps {
   cacheEpoch: number;
   onRouteChange: (route: Route | null) => void;
   onDetour?: (route: Route) => void;
+  onSimulatedPoint?: (point: TrackPoint | null) => void;
 }
 
 export function RoutePlannerPanel({
@@ -264,6 +293,7 @@ export function RoutePlannerPanel({
   cacheEpoch,
   onRouteChange,
   onDetour,
+  onSimulatedPoint,
 }: RoutePlannerPanelProps) {
   const { t, format } = useI18n();
   const [origin, setOrigin] = useState<PointInput>({ lat: '', lon: '' });
@@ -275,6 +305,10 @@ export function RoutePlannerPanel({
   const [selectedPlace, setSelectedPlace] = useState<{ label: string; lat: number; lon: number } | null>(null);
   const [alternatives, setAlternatives] = useState<Route[]>([]);
   const formRef = useRef<HTMLFormElement>(null);
+  const isAlpha = window.location.hostname.startsWith('alpha.');
+  const [simulator, setSimulator] = useState(false);
+  const [simulatorSpeed, setSimulatorSpeed] = useState(50);
+  const simulatorProgress = useRef(0);
   const latestRef = useRef(latest);
   latestRef.current = latest;
   const stopsRef = useRef(stops);
@@ -506,6 +540,35 @@ export function RoutePlannerPanel({
     }
     return best;
   }
+
+  useEffect(() => {
+    if (!simulator || result === null) {
+      onSimulatedPoint?.(null);
+      return;
+    }
+    const total = result.route.distance_m;
+    simulatorProgress.current = 0;
+    const timer = window.setInterval(() => {
+      simulatorProgress.current = Math.min(
+        total,
+        simulatorProgress.current + (simulatorSpeed * 1000) / 3600,
+      );
+      const atEnd = simulatorProgress.current >= total;
+      const point = pointAlongRoute(result.route, simulatorProgress.current);
+      if (point !== null) {
+        onSimulatedPoint?.({
+          ...point,
+          accuracyM: 5,
+          altitudeM: null,
+          speedKmh: atEnd ? 0 : simulatorSpeed,
+          timestampMs: Date.now(),
+        });
+      }
+      if (atEnd) setSimulatorSpeed(0);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [simulator, simulatorSpeed, result, onSimulatedPoint]);
+
   const handlePlan = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!online || status === 'loading' || (tracking && latest === null)) {
@@ -853,6 +916,22 @@ export function RoutePlannerPanel({
           >
             + Adicionar parada
           </Button>
+        )}
+
+        {isAlpha && (
+          <div className="space-y-2 rounded-xl border border-dashed border-emerald-600/40 bg-emerald-50/40 p-2 dark:bg-emerald-500/5">
+            <label className="flex items-center gap-2 text-xs font-medium text-emerald-800 dark:text-emerald-300">
+              <input type="checkbox" checked={simulator} onChange={(event) => setSimulator(event.target.checked)} />
+              Simulador (alfa)
+            </label>
+            {simulator && (
+              <label className="block text-[11px] text-slate-600 dark:text-slate-300">
+                Velocidade: {simulatorSpeed} km/h
+                <input type="range" min={0} max={120} step={1} value={simulatorSpeed} onChange={(event) => setSimulatorSpeed(Number(event.target.value))} className="mt-1 w-full accent-emerald-700" />
+                <span className="block text-[10px] text-slate-400">0 = veículo parado</span>
+              </label>
+            )}
+          </div>
         )}
 
         {!online && (

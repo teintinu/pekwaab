@@ -40,7 +40,7 @@ import {
   type Bbox,
   type LatLon,
 } from './geo';
-import { useGeolocation } from './hooks/useGeolocation';
+import { useGeolocation, type TrackPoint } from './hooks/useGeolocation';
 import { useI18n } from './i18n/useI18n';
 import { deviceId } from './flags';
 import { useHazardQueue } from './hooks/useHazardQueue';
@@ -124,6 +124,8 @@ export default function App() {
   const [plannedRoute, setPlannedRoute] = useState<Route | null>(null);
   const [mainRoute, setMainRoute] = useState<Route | null>(null);
   const [placeInfo, setPlaceInfo] = useState<{ lat: number; lon: number; name: string; address: string } | null>(null);
+  const [simulatedPoint, setSimulatedPoint] = useState<TrackPoint | null>(null);
+  const displayLatest = simulatedPoint ?? tracker.latest;
   const [cacheEpoch, setCacheEpoch] = useState(0);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [garage, setGarage] = useState<Garage>(() => loadGarage());
@@ -413,7 +415,7 @@ export default function App() {
           <TrackerPanel
             tracking={tracker.tracking}
             points={tracker.points}
-            latest={tracker.latest}
+            latest={displayLatest}
             distanceM={distanceM}
             error={tracker.error}
             online={online}
@@ -440,6 +442,7 @@ export default function App() {
             bookmarks={bookmarks.bookmarks}
             onRouteChange={handleRouteChange}
             onDetour={handleDetour}
+            onSimulatedPoint={setSimulatedPoint}
           />
           <TollsPanel route={plannedRoute} online={online} />
         </div>
@@ -507,9 +510,9 @@ export default function App() {
 
         <DrivingHUD
           tracking={tracker.tracking}
-          speedKmh={tracker.latest?.speedKmh ?? null}
-          altitudeM={tracker.latest?.altitudeM ?? null}
-          accuracyM={tracker.latest?.accuracyM ?? null}
+          speedKmh={displayLatest?.speedKmh ?? null}
+          altitudeM={displayLatest?.altitudeM ?? null}
+          accuracyM={displayLatest?.accuracyM ?? null}
           distanceM={distanceM}
           route={plannedRoute}
           onStart={tracker.start}
