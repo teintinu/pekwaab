@@ -69,7 +69,7 @@ spec:
     spec:
       containers:
         - name: trips
-          image: pekwaab-backend:v2
+          image: pekwaab-backend:v4
           imagePullPolicy: IfNotPresent
           env:
             - { name: PEKWAAB_ROLE, value: trips }
@@ -109,7 +109,7 @@ spec:
     spec:
       containers:
         - name: charging
-          image: pekwaab-backend:v2
+          image: pekwaab-backend:v4
           imagePullPolicy: IfNotPresent
           env:
             - { name: PEKWAAB_ROLE, value: charging }
@@ -146,7 +146,7 @@ spec:
     spec:
       containers:
         - name: hazards
-          image: pekwaab-backend:v2
+          image: pekwaab-backend:v4
           imagePullPolicy: IfNotPresent
           env:
             - { name: PEKWAAB_ROLE, value: hazards }
@@ -186,7 +186,7 @@ spec:
     spec:
       containers:
         - name: traffic
-          image: pekwaab-backend:v2
+          image: pekwaab-backend:v4
           imagePullPolicy: IfNotPresent
           env:
             - { name: PEKWAAB_ROLE, value: traffic }
@@ -220,7 +220,7 @@ spec:
     spec:
       containers:
         - name: routing
-          image: pekwaab-backend:v2
+          image: pekwaab-backend:v4
           imagePullPolicy: IfNotPresent
           env:
             - { name: PEKWAAB_ROLE, value: routing }
@@ -257,7 +257,7 @@ spec:
     spec:
       containers:
         - name: search
-          image: pekwaab-backend:v2
+          image: pekwaab-backend:v4
           imagePullPolicy: IfNotPresent
           env:
             - { name: PEKWAAB_ROLE, value: search }
@@ -291,7 +291,7 @@ spec:
     spec:
       containers:
         - name: gateway
-          image: pekwaab-backend:v2
+          image: pekwaab-backend:v4
           imagePullPolicy: IfNotPresent
           env:
             - { name: PEKWAAB_ROLE, value: gateway }
@@ -337,7 +337,7 @@ spec:
     spec:
       containers:
         - name: flags
-          image: pekwaab-backend:v2
+          image: pekwaab-backend:v4
           imagePullPolicy: IfNotPresent
           env:
             - { name: PEKWAAB_ROLE, value: flags }
@@ -394,7 +394,7 @@ spec:
     spec:
       containers:
         - name: kv
-          image: pekwaab-backend:v2
+          image: pekwaab-backend:v4
           imagePullPolicy: IfNotPresent
           env:
             - { name: PEKWAAB_ROLE, value: kv }
@@ -434,7 +434,7 @@ spec:
     spec:
       containers:
         - name: swarm
-          image: pekwaab-backend:v2
+          image: pekwaab-backend:v4
           imagePullPolicy: IfNotPresent
           env:
             - { name: PEKWAAB_ROLE, value: swarm }
@@ -468,7 +468,7 @@ spec:
     spec:
       containers:
         - name: seed
-          image: pekwaab-backend:v2
+          image: pekwaab-backend:v4
           imagePullPolicy: IfNotPresent
           env:
             - { name: PEKWAAB_ROLE, value: seed }
