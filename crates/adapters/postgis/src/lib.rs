@@ -167,7 +167,7 @@ impl PostgisTrafficSignals {
         let client = Client::connect(database_url, NoTls)
             .map_err(|error| DomainError::Upstream(error.to_string()))?;
         Ok(Self {
-            client: Mutex::new(client),
+            client: Mutex::new(ManuallyDrop::new(client)),
         })
     }
 }
