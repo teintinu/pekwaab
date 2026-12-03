@@ -6,6 +6,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
+use aws_sdk_s3::primitives::ByteStream;
+use aws_sdk_s3::types::ServerSideEncryption;
 use axum::extract::State as AxumState;
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -59,6 +61,34 @@ struct Tags {
     socket_ccs2: Option<String>,
     #[serde(default, rename = "socket:chademo")]
     socket_chademo: Option<String>,
+}
+
+#[derive(Clone)]
+struct S3Store {
+    client: aws_sdk_s3::Client,
+    bucket: String,
+}
+
+impl S3Store {
+    fn from_env() -> Option<Self> {
+        let bucket = std::env::var("S3_BUCKET_IMPORTS").ok()?;
+        let endpoint = std::env::var("S3_ENDPOINT").ok()?;
+        let region = std::env::var("S3_REGION").unwrap_or_else(|_| "us-east-1".into());
+        let access = std::env::var("S3_ACCESS_KEY").ok()?;
+        let secret = std::env::var("S3_SECRET_KEY").ok()?;
+        let credentials = aws_sdk_s3::config::Credentials::new(access, secret, None, None, "env");
+        let config = aws_sdk_s3::config::Builder::new()
+            .behavior_version_latest()
+            .region(aws_sdk_s3::config::Region::new(region))
+            .credentials_provider(credentials)
+            .endpoint_url(endpoint)
+            .force_path_style(true)
+            .build();
+        Some(Self {
+            client: aws_sdk_s3::Client::from_conf(config),
+            bucket,
+        })
+    }
 }
 
 pub async fn run(
@@ -163,6 +193,19 @@ async fn import(
             .text()
     })
     .await??;
+    if let Some(s3) = S3Store::from_env() {
+        let key = format!("overpass/{}.json", now_ms());
+        let _ = s3
+            .client
+            .put_object()
+            .bucket(&s3.bucket)
+            .key(&key)
+            .content_type("application/json")
+            .server_side_encryption(ServerSideEncryption::Aes256)
+            .body(ByteStream::from(body.clone().into_bytes()))
+            .send()
+            .await;
+    }
     let parsed: OverpassResponse = serde_json::from_str(&body)?;
     let db = postgis_url.to_string();
     let count = tokio::task::spawn_blocking(move || -> anyhow::Result<u64> {
@@ -238,4 +281,11 @@ async fn import(
         .lock()
         .unwrap_or_else(|poison| poison.into_inner()) = None;
     Ok(count)
+}
+
+fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.as_millis() as u64)
+        .unwrap_or(0)
 }

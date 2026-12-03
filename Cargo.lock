@@ -3290,6 +3290,8 @@ name = "pekwaab-importer"
 version = "0.0.1"
 dependencies = [
  "anyhow",
+ "aws-config",
+ "aws-sdk-s3",
  "axum",
  "postgres",
  "reqwest",
