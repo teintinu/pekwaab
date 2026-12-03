@@ -49,6 +49,7 @@ pub fn router(state: State) -> Router {
         .route("/v1/route/upcoming", post(upcoming))
         .route("/v1/route/insert-stop", post(insert_stop))
         .route("/v1/route/tolls", post(tolls))
+        .route("/v1/route/alternatives", post(alternatives))
         .with_state(state)
 }
 
@@ -247,5 +248,25 @@ async fn tolls(AxumState(state): AxumState<State>, Json(body): Json<TollRequest>
             Json(serde_json::json!({ "route": route, "tolls": estimate })).into_response()
         }
         Err(error) => to_response(error),
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct AlternativesRequest {
+    waypoints: Vec<GeoPoint>,
+}
+
+async fn alternatives(
+    AxumState(state): AxumState<State>,
+    Json(body): Json<AlternativesRequest>,
+) -> Response {
+    let provider = state.routing.clone();
+    let waypoints = body.waypoints;
+    match tokio::task::spawn_blocking(move || provider.alternatives(&waypoints)).await {
+        Ok(Ok(routes)) => Json(serde_json::json!({ "routes": routes })).into_response(),
+        Ok(Err(error)) => to_response(error),
+        Err(_) => to_response(pekwaab_domain::DomainError::Upstream(
+            "routing task failed".into(),
+        )),
     }
 }

@@ -127,6 +127,28 @@ impl OsrmRouting {
 }
 
 impl RoutingProvider for OsrmRouting {
+    fn alternatives(&self, waypoints: &[GeoPoint]) -> Result<Vec<Route>, DomainError> {
+        if waypoints.len() < 2 {
+            return Err(DomainError::Validation(
+                "at least two waypoints are required".into(),
+            ));
+        }
+        let url = format!("{}&alternatives=3", self.request_url(waypoints));
+        let response = self
+            .client
+            .get(url)
+            .send()
+            .map_err(|error| DomainError::Upstream(error.to_string()))?;
+        let status = response.status();
+        let body = response
+            .text()
+            .map_err(|error| DomainError::Upstream(error.to_string()))?;
+        if !status.is_success() {
+            return Err(DomainError::Upstream(format!("OSRM returned {status}")));
+        }
+        parse_osrm_routes(&body)
+    }
+
     fn route(&self, waypoints: &[GeoPoint]) -> Result<Route, DomainError> {
         if waypoints.len() < 2 {
             return Err(DomainError::Validation(
@@ -196,7 +218,50 @@ struct OsrmGeometry {
 }
 
 /// Parses an OSRM `/route/v1` answer into a [`Route`].
-pub fn parse_osrm_json(body: &str) -> Result<Route, DomainError> {
+pub fn parse_osrm_routes(body: &str) -> Result<Vec<Route>, DomainError> {
+    let parsed: OsrmResponse =
+        serde_json::from_str(body).map_err(|error| DomainError::Upstream(error.to_string()))?;
+    if parsed.code != "Ok" {
+        return Err(DomainError::Upstream(format!(
+            "OSRM error: {}",
+            parsed.code
+        )));
+    }
+    if parsed.routes.is_empty() {
+        return Err(DomainError::Upstream("OSRM returned no routes".into()));
+    }
+    let mut routes = Vec::new();
+    for route in parsed.routes {
+        routes.push(convert_route(route)?);
+    }
+    Ok(routes)
+}
+
+fn convert_route(route: OsrmRoute) -> Result<Route, DomainError> {
+    let coordinates = route.geometry.coordinates;
+    if coordinates.len() < 2 {
+        return Err(DomainError::Upstream(
+            "OSRM route has fewer than two points".into(),
+        ));
+    }
+    let geometry = coordinates
+        .into_iter()
+        .map(|pair| GeoPoint {
+            lat: pair.get(1).copied().unwrap_or(0.0),
+            lon: pair.first().copied().unwrap_or(0.0),
+            altitude_m: None,
+            timestamp_ms: 0,
+        })
+        .collect();
+    Ok(Route {
+        geometry,
+        distance_m: route.distance,
+        duration_s: route.duration,
+        steps: Vec::new(),
+    })
+}
+
+fn parse_osrm_json(body: &str) -> Result<Route, DomainError> {
     let response: OsrmResponse = serde_json::from_str(body)
         .map_err(|error| DomainError::Upstream(format!("invalid OSRM answer: {error}")))?;
     if response.code != "Ok" {
