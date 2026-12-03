@@ -5,20 +5,21 @@ import { mkdir, rename } from 'node:fs/promises';
 const OUT = process.env.VIDEO_DIR ?? '/out';
 const PORT = Number(process.env.PORT ?? 7800);
 const CARS = [
-  { name: 'car1-mg4', url: process.env.CAR1_WEB ?? 'http://car1-web', label: 'MG4 Urban Luxury', color: '#0f766e', kind: 'electric' },
-  { name: 'car2-kwid', url: process.env.CAR2_WEB ?? 'http://car2-web', label: 'Renault Kwid 1.0 Flex 2026', color: '#b45309', kind: 'combustion' },
+  { name: 'car-mg4', url: process.env.CAR1_WEB ?? 'http://car1-web', label: 'MG4 Urban Luxury', color: '#0f766e', kind: 'electric' },
+  { name: 'car-kwid', url: process.env.CAR2_WEB ?? 'http://car2-web', label: 'Renault Kwid 1.0 Flex 2026', color: '#b45309', kind: 'combustion' },
 ];
 
 let browser = null;
 let recordings = [];
 let prefix = '';
+let selected = null;
 
 async function start() {
   if (browser !== null) return;
   await mkdir(OUT, { recursive: true });
   browser = await chromium.launch({ args: ['--no-sandbox'] });
   recordings = [];
-  for (const car of CARS) {
+  for (const car of CARS.filter((item) => selected === null || selected.includes(item.name))) {
     const context = await browser.newContext({
       viewport: { width: 1280, height: 800 },
       recordVideo: { dir: OUT, size: { width: 1280, height: 800 } },
@@ -46,7 +47,9 @@ async function finish() {
     const video = item.video;
     await item.context.close();
     const source = await video.path();
-    const target = `${OUT}/${prefix ? prefix + '-' : ''}${item.car.name}.webm`;
+    const dir = prefix ? `${OUT}/${prefix}` : OUT;
+    await mkdir(dir, { recursive: true });
+    const target = `${dir}/${item.car.name}.webm`;
     await rename(source, target).catch(() => {});
     files.push(target);
   }
@@ -59,7 +62,9 @@ async function finish() {
 createServer(async (request, response) => {
   try {
     if (request.method === 'POST' && request.url.startsWith('/start')) {
-      prefix = new URL(request.url, 'http://localhost').searchParams.get('name') ?? '';
+      const params = new URL(request.url, 'http://localhost').searchParams;
+      prefix = params.get('name') ?? '';
+      selected = params.get('cars') ? params.get('cars').split(',') : null;
       await start();
       response.writeHead(200, { 'content-type': 'application/json' });
       response.end(JSON.stringify({ started: true }));

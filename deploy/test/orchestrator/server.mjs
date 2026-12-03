@@ -7,9 +7,9 @@ const OUT = process.env.ARTIFACT_DIR ?? '/out';
 
 const SCENARIOS = [
   {
-    id: 's1',
+    id: 'S1',
     name: 'Viagem de teste S1 - Praia das Fontes até Morro Branco em Beberibe-CE - um carro elétrico com tanque cheio sem paradas',
-    cars: [{ name: 'car1', base: CAR1 }],
+    cars: [{ name: 'car-mg4', base: CAR1 }],
     origin: { lat: -4.1833, lon: -38.1167 },
     destination: { lat: -4.1667, lon: -38.1 },
     stops: [],
@@ -75,6 +75,7 @@ async function runCar(scenario, car) {
     if (state.progressM >= (state.route_distance_m ?? planned.route.distance_m)) break;
   }
   await writeFile(logPath, `${lines.join('\n')}\n`);
+  await writeFile(`${dir}/${car.name}.txt`, `${lines.join('\n')}\n`);
   return {
     car: car.name,
     log: logPath,
@@ -99,7 +100,7 @@ try {
     if (VIDEO) {
       await new Promise((resolve) => setTimeout(resolve, 5000));
       for (let attempt = 0; attempt < 20 && !videoStarted; attempt += 1) {
-        try { await call(VIDEO, `/start?name=${scenario.id}`, { method: 'POST' }); videoStarted = true; } catch { await new Promise((resolve) => setTimeout(resolve, 1000)); }
+        try { await call(VIDEO, `/start?name=${scenario.id}&cars=${scenario.cars.map((car) => car.name).join(',')}`, { method: 'POST' }); videoStarted = true; } catch { await new Promise((resolve) => setTimeout(resolve, 1000)); }
       }
       if (!videoStarted) report.videoError = 'video recorder did not start';
     }
@@ -107,9 +108,11 @@ try {
     for (const car of scenario.cars) cars.push(await runCar(scenario, car));
     if (VIDEO && videoStarted) {
       const finished = await call(VIDEO, '/finish', { method: 'POST' });
-      for (const entry of cars) entry.video = finished.files?.find((file) => file.includes(`-${entry.car}.webm`)) ?? null;
+      for (const entry of cars) entry.video = finished.files?.find((file) => file.includes(`/${entry.car}.webm`)) ?? null;
     }
-    report.scenarios.push({ id: scenario.id, name: scenario.name, cars, ok: cars.every((car) => car.max_deviation_m < 100 && car.off_route_samples === 0) });
+    const entry = { id: scenario.id, name: scenario.name, cars, ok: cars.every((car) => car.max_deviation_m < 100 && car.off_route_samples === 0) };
+    report.scenarios.push(entry);
+    await writeFile(`${OUT}/${scenario.id}/report.json`, `${JSON.stringify({ scenarios: [entry] }, null, 2)}\n`);
   }
   report.ok = report.scenarios.every((scenario) => scenario.ok);
   report.finishedAt = new Date().toISOString();

@@ -35,7 +35,7 @@ services:
     entrypoint: >
       sh -c "until mc alias set local http://minio:9000 pekwaab pekwaab-secret; do sleep 2; done;
       mc mb -p local/pekwaab-backups local/pekwaab-imports local/pekwaab-releases local/pekwaab-maps;
-      exit 0"
+      sleep infinity"
 
   importer:
     <<: *app
@@ -100,32 +100,32 @@ services:
     <<: *app
     environment: { PEKWAAB_ROLE: search, SEARCH_PORT: 8086 }
 
-  car1-trips:
+  car-mg4-trips:
     <<: *app
     environment:
       PEKWAAB_ROLE: trips
       TRIPS_PORT: 8081
       TRIPS_SQLITE_PATH: /data/trips.sqlite
-    volumes: [car1-trips-data:/data]
+    volumes: [car-mg4-trips-data:/data]
 
-  car1-charging:
+  car-mg4-charging:
     <<: *app
     environment:
       PEKWAAB_ROLE: charging
       CHARGING_PORT: 8082
-      TRIPS_URL: http://car1-trips:8081
+      TRIPS_URL: http://car-mg4-trips:8081
       POSTGIS_URL: postgres://pekwaab:pekwaab@postgis:5432/pekwaab
     depends_on:
-      car1-trips: { condition: service_started }
+      car-mg4-trips: { condition: service_started }
       postgis: { condition: service_healthy }
 
-  car1-gateway:
+  car-mg4-gateway:
     <<: *app
     environment:
       PEKWAAB_ROLE: gateway
       GATEWAY_PORT: 8080
-      TRIPS_URL: http://car1-trips:8081
-      CHARGING_URL: http://car1-charging:8082
+      TRIPS_URL: http://car-mg4-trips:8081
+      CHARGING_URL: http://car-mg4-charging:8082
       HAZARDS_URL: http://hazards:8083
       TRAFFIC_URL: http://traffic:8084
       ROUTING_URL: http://routing:8085
@@ -133,55 +133,57 @@ services:
       FLAGS_URL: http://flags:8087
       KV_URL: http://kv:8088
     ports: ["19081:8080"]
-    depends_on: [car1-trips, car1-charging, hazards, routing]
+    depends_on: [car-mg4-trips, car-mg4-charging, hazards, routing]
 
-  car1-controller:
+  car-mg4-controller:
     build: { context: ./car-controller }
     environment:
       PORT: 7001
-      CAR: car1
+      CAR: car-mg4
       MODEL: MG4 Urban Luxury
       VEHICLE: mg4
-      GATEWAY_URL: http://car1-gateway:8080
+      GATEWAY_URL: http://car-mg4-gateway:8080
     ports: ["17001:7001"]
-    depends_on: [car1-gateway]
+    depends_on: [car-mg4-gateway]
 
-  car1-web:
+  car-mg4-web:
     build:
       context: ../../web
       dockerfile: Dockerfile
       args: { VITE_API_URL: "" }
     volumes:
-      - ./car1-nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./car-mg4-nginx.conf:/etc/nginx/conf.d/default.conf:ro
     ports: ["18081:80"]
-    depends_on: [car1-gateway]
+    depends_on: [car-mg4-gateway]
 
-  car2-trips:
+  car-kwid-trips:
     <<: *app
     environment:
       PEKWAAB_ROLE: trips
       TRIPS_PORT: 8081
       TRIPS_SQLITE_PATH: /data/trips.sqlite
-    volumes: [car2-trips-data:/data]
+    volumes: [car-kwid-trips-data:/data]
 
-  car2-charging:
+    profiles: ["kwid"]
+  car-kwid-charging:
     <<: *app
     environment:
       PEKWAAB_ROLE: charging
       CHARGING_PORT: 8082
-      TRIPS_URL: http://car2-trips:8081
+      TRIPS_URL: http://car-kwid-trips:8081
       POSTGIS_URL: postgres://pekwaab:pekwaab@postgis:5432/pekwaab
     depends_on:
-      car2-trips: { condition: service_started }
+      car-kwid-trips: { condition: service_started }
       postgis: { condition: service_healthy }
 
-  car2-gateway:
+    profiles: ["kwid"]
+  car-kwid-gateway:
     <<: *app
     environment:
       PEKWAAB_ROLE: gateway
       GATEWAY_PORT: 8080
-      TRIPS_URL: http://car2-trips:8081
-      CHARGING_URL: http://car2-charging:8082
+      TRIPS_URL: http://car-kwid-trips:8081
+      CHARGING_URL: http://car-kwid-charging:8082
       HAZARDS_URL: http://hazards:8083
       TRAFFIC_URL: http://traffic:8084
       ROUTING_URL: http://routing:8085
@@ -189,29 +191,32 @@ services:
       FLAGS_URL: http://flags:8087
       KV_URL: http://kv:8088
     ports: ["19082:8080"]
-    depends_on: [car2-trips, car2-charging, hazards, routing]
+    depends_on: [car-kwid-trips, car-kwid-charging, hazards, routing]
 
-  car2-controller:
+    profiles: ["kwid"]
+  car-kwid-controller:
     build: { context: ./car-controller }
     environment:
       PORT: 7002
-      CAR: car2
+      CAR: car-kwid
       MODEL: Renault Kwid 1.0 Flex 2026
       VEHICLE: kwid
-      GATEWAY_URL: http://car2-gateway:8080
+      GATEWAY_URL: http://car-kwid-gateway:8080
     ports: ["17002:7002"]
-    depends_on: [car2-gateway]
+    depends_on: [car-kwid-gateway]
 
-  car2-web:
+    profiles: ["kwid"]
+  car-kwid-web:
     build:
       context: ../../web
       dockerfile: Dockerfile
       args: { VITE_API_URL: "" }
     volumes:
-      - ./car2-nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./car-kwid-nginx.conf:/etc/nginx/conf.d/default.conf:ro
     ports: ["18082:80"]
-    depends_on: [car2-gateway]
+    depends_on: [car-kwid-gateway]
 
+    profiles: ["kwid"]
   admin:
     <<: *app
     environment:
@@ -230,23 +235,23 @@ services:
   video:
     build: { context: ./video }
     environment:
-      CAR1_WEB: http://car1-web
-      CAR2_WEB: http://car2-web
+      CAR1_WEB: http://car-mg4-web
+      CAR2_WEB: http://car-kwid-web
       VIDEO_DIR: /out
     volumes:
       - ./artifacts:/out
-    depends_on: [car1-web, car2-web]
+    depends_on: [car-mg4-web]
 
   orchestrator:
     build: { context: ./orchestrator }
     environment:
-      CAR1: http://car1-controller:7001
-      CAR2: http://car2-controller:7002
+      CAR1: http://car-mg4-controller:7001
+      CAR2: http://car-kwid-controller:7002
       VIDEO_URL: http://video:7800
       ARTIFACT_DIR: /out
     volumes:
       - ./artifacts:/out
-    depends_on: [car1-controller, car2-controller, video]
+    depends_on: [car-mg4-controller, video]
     restart: "no"
 
 volumes:
@@ -255,5 +260,5 @@ volumes:
   hazards-data:
   flags-data:
   kv-data:
-  car1-trips-data:
-  car2-trips-data:
+  car-mg4-trips-data:
+  car-kwid-trips-data:
