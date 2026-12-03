@@ -66,3 +66,10 @@ For every scenario/car the runner writes `artifacts/<scenario>-<car>.txt` and
 `artifacts/<scenario>-<car>.webm`; `artifacts/report.json` compares the simulated GPS position with the
 planned route point and reports average/max deviation and off-route samples. The artifacts directory is
 ignored by Git.
+
+
+## Current gate
+
+Only **S1** runs today. S1 is the simple one-car/one-country/no-stop electric scenario from Praia das
+Fontes to Morro Branco. See `SCENARIOS.md` for the planned S/M/L ladder. Do not enable another scenario
+until S1 produces its video, `.txt` log and a clean GPS report.

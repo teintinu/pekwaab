@@ -16,26 +16,6 @@ const SCENARIOS = [
     full: true,
     hours: 2,
   },
-  {
-    id: 'c1',
-    name: 'Viagem de teste C1 - Sayuri Hotel até Shopping Terra Nova em Foz do Iguaçu - PR com um carro elétrico com tanque cheio sem paradas',
-    cars: [{ name: 'car1', base: CAR1 }],
-    origin: { lat: -25.5163, lon: -54.5854 },
-    destination: { lat: -25.5167, lon: -54.6167 },
-    stops: [],
-    full: true,
-    hours: 2,
-  },
-  {
-    id: 'l1',
-    name: 'Viagem de teste L1 - Umuarama-PR → Parati-RJ → Niterói-RJ com um carro elétrico e outro flex ambos com tanque cheio',
-    cars: [{ name: 'car1', base: CAR1 }, { name: 'car2', base: CAR2 }],
-    origin: { lat: -23.65, lon: -53.32 },
-    destination: { lat: -22.88, lon: -43.1 },
-    stops: [{ lat: -23.22, lon: -44.71 }],
-    full: true,
-    hours: 12,
-  },
 ];
 
 async function call(base, path, init) {

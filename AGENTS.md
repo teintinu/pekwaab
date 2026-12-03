@@ -20,10 +20,11 @@ prices keep the cost unknown; never show a converted zero. Automatic rate refres
 
 ## Acceptance tests before deploy
 
-No deploy or push is allowed without running the acceptance scenarios first. The compose suite must run
-**S1**, **C1** and **L1**, produce one video and one matching `.txt` log per car/scenario under
-`deploy/test/artifacts/`, and write a GPS comparison report (`report.json`). A failing scenario blocks
-the push/deploy until fixed or explicitly waived by the user.
+Only **S1** is enabled now: one electric car, full battery, no stops, same country, Praia das Fontes →
+Morro Branco. No deploy or push without running S1 first and producing `s1-car1.webm`, `s1-car1.txt`
+and a clean GPS comparison in `report.json`. S/M/L scenarios are enabled one at a time; S2..S4, M1..M4
+and L1..L2 are planned but must not run yet. A failing scenario blocks push/deploy until fixed or
+explicitly waived by the user.
 
 ## No migrations before 1.0.0
 

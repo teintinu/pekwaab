@@ -96,6 +96,18 @@ The vehicle form keeps the chosen model visible instead of asking again, has an 
 offers free SVG glyphs for car/truck/bus/motorcycle, and records energy level per source (battery,
 gasoline, ethanol, diesel, CNG). Labels distinguish consumption from current level.
 
+## Acceptance scenario ladder (R44)
+
+| ID | Scenario | Status |
+| --- | --- | --- |
+| S1 | Praia das Fontes → Morro Branco, Beberibe-CE; one electric car, full, no stops, same country | active |
+| S2–S4 | Additional simple checks (charging stop, combustion, flex) | planned |
+| M1–M4 | Medium: stop, toll, border/currency, connector constraint | planned |
+| L1–L2 | Large: two cars, multiple stops, hazards, mixed currencies | planned |
+
+Only S1 runs now. Each scenario must generate one video and one matching `.txt` log per car plus a GPS
+comparison report before the next scenario is enabled.
+
 ## Peer-to-peer swarm (R19)
 
 - Domain: geohash cells (`encode`, `bounds`, precision 4–7) and `AdaptiveSwarmRegion`: target 8 peers
