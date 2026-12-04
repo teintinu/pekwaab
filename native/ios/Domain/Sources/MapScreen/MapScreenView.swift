@@ -16,7 +16,7 @@ public enum MapIntent {
     case recenter
     case toggleNight
     case setMode(DriveMode)
-    case openSound
+    case toggleSound
     case selectSound(String)
 }
 
@@ -67,6 +67,7 @@ public struct ActionView: Equatable, Identifiable, Sendable {
 
 public struct SoundView: Equatable, Sendable {
     public var visible: Bool
+    public var progress: Double
     public var options: [String]
     public var selected: String
 }

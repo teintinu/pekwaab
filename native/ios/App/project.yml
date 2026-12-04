@@ -1,0 +1,35 @@
+name: MapScreenApp
+options:
+  bundleIdPrefix: app.pekwaab
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+packages:
+  MapScreenDomain:
+    path: ../Domain
+targets:
+  MapScreenApp:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+    dependencies:
+      - package: MapScreenDomain
+        product: MapScreen
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.pekwaab.map
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+schemes:
+  MapScreenApp:
+    build:
+      targets:
+        MapScreenApp: all
+    run:
+      config: Debug
+    test:
+      config: Debug
