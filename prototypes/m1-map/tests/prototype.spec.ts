@@ -67,4 +67,5 @@ test("the vehicle stays near the bottom center while following", async ({ page }
   const viewport = page.viewportSize()!;
   expect(Math.abs(screen.x - viewport.width / 2)).toBeLessThan(viewport.width * 0.2);
   expect(screen.y).toBeGreaterThan(viewport.height * 0.5);
+  expect(screen.y).toBeLessThan(viewport.height * 0.92);
 });

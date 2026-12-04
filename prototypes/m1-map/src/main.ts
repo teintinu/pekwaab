@@ -99,7 +99,7 @@ declare global {
 }
 window.__pekwaabProto = state;
 
-const LOOK_AHEAD_M = 240;
+const LOOK_AHEAD_M = 130;
 
 function streetFor(segment: number): string {
   return ROUTE_STREETS[segment % ROUTE_STREETS.length] ?? "Continue";
