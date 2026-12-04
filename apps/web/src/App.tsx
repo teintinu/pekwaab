@@ -12,6 +12,22 @@ import {
 
 const MAP_ENABLED = import.meta.env.VITE_FLAG_MAP === "1";
 
+const SOUND_LABEL: Record<SoundOption, string> = {
+  mute: "Mute",
+  alerts: "Alerts",
+  all: "All",
+};
+
+function SoundIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />
+      <path d="M16 8.5a4 4 0 0 1 0 7" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+      <path d="M18.5 6a7.5 7.5 0 0 1 0 12" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function App() {
   return MAP_ENABLED ? <MapScreen /> : <Disabled />;
 }
@@ -120,6 +136,7 @@ function MapScreen() {
               key={action.id}
               type="button"
               aria-pressed={action.pressed}
+              aria-label={action.label}
               onClick={() => {
                 if (action.id === "pause") dispatch({ type: "toggle-pause" });
                 if (action.id === "follow") dispatch({ type: "toggle-follow" });
@@ -127,16 +144,22 @@ function MapScreen() {
                 if (action.id === "sound") dispatch({ type: "open-sound" });
               }}
             >
-              {action.label}
+              {action.id === "sound" ? <SoundIcon /> : action.label}
             </button>
           ))}
       </div>
 
       {view.sound.visible ? (
-        <div data-testid="sound-menu" className="sound-menu" role="menu">
+        <div data-testid="sound-menu" className="sound-menu" role="menu" aria-label="Sound">
           {view.sound.options.map((option: SoundOption) => (
-            <button key={option} type="button" role="menuitem" onClick={() => dispatch({ type: "select-sound", option })}>
-              {option}
+            <button
+              key={option}
+              type="button"
+              role="menuitemradio"
+              aria-checked={view.sound.selected === option}
+              onClick={() => dispatch({ type: "select-sound", option })}
+            >
+              {SOUND_LABEL[option]}
             </button>
           ))}
         </div>
