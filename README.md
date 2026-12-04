@@ -25,6 +25,7 @@ make fmt    # cargo fmt --all --check
 make lint   # cargo clippy -D warnings + tsc --noEmit
 make test   # cargo test + bun test
 make build  # cargo build + bun build
+make spec   # spec:lint + spec:verify (behaviour contract)
 ```
 
 Rust needs a stable toolchain with `clippy` and `rustfmt`; the PWA needs Bun

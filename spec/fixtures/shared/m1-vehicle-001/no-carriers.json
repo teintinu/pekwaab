@@ -1,0 +1,19 @@
+{
+  "fixture_id": "FX-VEH-002",
+  "rule": "M1-VEHICLE-001",
+  "scope": "shared",
+  "input": {
+    "id": "veh-broken",
+    "name": "Broken",
+    "carriers": [],
+    "mass_kg": 1200,
+    "drag_area_m2": 0.6,
+    "icon": "car",
+    "color": "brand.green",
+    "toll_category": "car"
+  },
+  "expected": {
+    "valid": false,
+    "errors": [{ "code": "carrier_count", "field": "carriers" }]
+  }
+}

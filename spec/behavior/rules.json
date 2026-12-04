@@ -1,4 +1,13 @@
 {
   "$schema": "./fixture.schema.json",
-  "rules": []
+  "rules": [
+    {
+      "id": "M1-VEHICLE-001",
+      "slug": "m1-vehicle-001",
+      "scope": "shared",
+      "authority": "shared-rule",
+      "runtimes": ["ts"],
+      "fixture": "shared/m1-vehicle-001"
+    }
+  ]
 }

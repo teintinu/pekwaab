@@ -1,0 +1,19 @@
+{
+  "fixture_id": "FX-VEH-001",
+  "rule": "M1-VEHICLE-001",
+  "scope": "shared",
+  "input": {
+    "id": "veh-ana-mg4",
+    "name": "MG4",
+    "carriers": [
+      { "source": "electric", "capacity": 61, "level": 48, "consumption_per_100km": 15.5 }
+    ],
+    "connectors": ["ccs2", "type2"],
+    "mass_kg": 1650,
+    "drag_area_m2": 0.68,
+    "icon": "car",
+    "color": "brand.green",
+    "toll_category": "car"
+  },
+  "expected": { "valid": true, "errors": [] }
+}

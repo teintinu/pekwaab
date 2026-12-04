@@ -1,0 +1,29 @@
+{
+  "fixture_id": "FX-VEH-003",
+  "rule": "M1-VEHICLE-001",
+  "scope": "shared",
+  "input": {
+    "id": "veh-carlos-kwid",
+    "name": "Kwid",
+    "carriers": [
+      { "source": "gasoline", "capacity": 38, "level": 20, "consumption_per_100km": 6.2 },
+      { "source": "gasoline", "capacity": 60, "level": 70, "consumption_per_100km": 120 }
+    ],
+    "connectors": ["ccs2"],
+    "mass_kg": 90,
+    "drag_area_m2": 0.55,
+    "icon": "car",
+    "color": "brand.terracotta",
+    "toll_category": "car"
+  },
+  "expected": {
+    "valid": false,
+    "errors": [
+      { "code": "duplicate_source", "field": "carriers[1].source" },
+      { "code": "level_range", "field": "carriers[1].level" },
+      { "code": "consumption_range", "field": "carriers[1].consumption_per_100km" },
+      { "code": "connectors_not_allowed", "field": "connectors" },
+      { "code": "mass_range", "field": "mass_kg" }
+    ]
+  }
+}
