@@ -3,6 +3,7 @@
 //! This crate has no I/O and no framework dependency. Business rules live here
 //! and nowhere else (`plan/SPECs.md` §3.2).
 
+pub mod auth;
 pub mod seed;
 
 use std::error::Error;

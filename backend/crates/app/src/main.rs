@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use axum::routing::get;
 use axum::Router;
-use config::SeedConfig;
+use config::{AuthConfig, Provider, SeedConfig};
 use pekwaab_adapters::s3::S3ObjectStore;
 use pekwaab_domain::seed::{prove_read_only, DatasetProbe, StoreError};
 use pekwaab_services::seed::{router as seed_router, SeedService, SeedState};
@@ -23,7 +23,7 @@ async fn main() {
     };
 
     match args.as_slice() {
-        [] => serve(config).await,
+        [] => serve(config, load_auth()).await,
         [command] if command == "check-s3" => check_seed(config, false).await,
         [command, flag] if command == "check-s3" && flag == "--strict" => {
             check_seed(config, true).await;
@@ -52,7 +52,7 @@ async fn check_seed(config: Option<SeedConfig>, strict: bool) {
     }
 }
 
-async fn serve(config: Option<SeedConfig>) {
+async fn serve(config: Option<SeedConfig>, auth: Option<AuthConfig>) {
     let app = match config {
         Some(config) => {
             if let Err(error) = probe(&config).await {
@@ -76,6 +76,11 @@ async fn serve(config: Option<SeedConfig>) {
         }
     };
 
+    match &auth {
+        Some(auth) => println!("auth: {}", auth_summary(auth)),
+        None => println!("auth disabled; login unavailable"),
+    }
+
     let port: u16 = std::env::var("PORT")
         .ok()
         .and_then(|value| value.parse().ok())
@@ -85,6 +90,46 @@ async fn serve(config: Option<SeedConfig>) {
         .expect("bind the listening socket");
     println!("pekwaab-server listening on :{port}");
     axum::serve(listener, app).await.expect("serve HTTP");
+}
+
+fn load_auth() -> Option<AuthConfig> {
+    match AuthConfig::from_env(|key| std::env::var(key).ok()) {
+        Ok(config) => config,
+        Err(error) => {
+            eprintln!("invalid auth configuration: {error:?}");
+            std::process::exit(1);
+        }
+    }
+}
+
+fn auth_summary(config: &AuthConfig) -> String {
+    let providers = config
+        .providers
+        .iter()
+        .map(|provider| {
+            let name = match provider.provider {
+                Provider::Google => "google",
+                Provider::Apple => "apple",
+                Provider::Microsoft => "microsoft",
+            };
+            let extras = [
+                provider.client_secret.is_some(),
+                provider.tenant.is_some(),
+                provider.team_id.is_some(),
+                provider.key_id.is_some(),
+                provider.private_key.is_some(),
+            ]
+            .iter()
+            .filter(|present| **present)
+            .count();
+            format!(
+                "{name}(client_id={},extras={extras})",
+                !provider.client_id.is_empty()
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(",");
+    format!("{} providers [{}]", config.providers.len(), providers)
 }
 
 fn build_store(config: &SeedConfig) -> Result<S3ObjectStore, StoreError> {
