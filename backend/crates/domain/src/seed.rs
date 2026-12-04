@@ -48,6 +48,8 @@ pub struct ObjectBytes {
     pub content_type: Option<String>,
     /// `ETag` as the provider reported it.
     pub etag: Option<String>,
+    /// Total object size when the provider reports it (used for `Content-Range`).
+    pub total_size: Option<u64>,
 }
 
 /// The object store the seed service depends on.
@@ -358,6 +360,7 @@ mod tests {
             bytes: vec![1, 2, 3],
             content_type: Some("application/octet-stream".to_owned()),
             etag: None,
+            total_size: Some(3),
         }
     }
 
