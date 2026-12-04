@@ -30,4 +30,21 @@ impl Hasher for Sha256Hasher {
             .as_str()
             .to_owned()
     }
+
+    fn hmac_sha256_hex(&self, key: &str, message: &str) -> String {
+        const BLOCK: usize = 64;
+        let mut key = key.as_bytes().to_vec();
+        if key.len() > BLOCK {
+            key = Sha256::digest(&key).to_vec();
+        }
+        key.resize(BLOCK, 0);
+        let mut inner = Sha256::new();
+        inner.update(key.iter().map(|byte| byte ^ 0x36).collect::<Vec<_>>());
+        inner.update(message.as_bytes());
+        let inner = inner.finalize();
+        let mut outer = Sha256::new();
+        outer.update(key.iter().map(|byte| byte ^ 0x5c).collect::<Vec<_>>());
+        outer.update(inner);
+        hex::encode(outer.finalize())
+    }
 }

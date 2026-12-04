@@ -781,6 +781,10 @@ mod tests {
         fn pkce_s256(&self, verifier: &str) -> String {
             format!("{verifier:0<43}")
         }
+
+        fn hmac_sha256_hex(&self, key: &str, message: &str) -> String {
+            format!("{key}:{message}")
+        }
     }
 
     struct ManualClock(AtomicI64);
