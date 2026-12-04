@@ -539,6 +539,8 @@ pub struct P2pState {
     pub signal_url: String,
     /// TURN endpoint path.
     pub turn_url: String,
+    /// Connected signaling sockets.
+    pub hub: Arc<SignalHub>,
     cache: Arc<Mutex<TurnCache>>,
 }
 
@@ -560,6 +562,7 @@ impl P2pState {
             clock,
             signal_url,
             turn_url,
+            hub: Arc::new(SignalHub::default()),
             cache: Arc::new(Mutex::new(TurnCache {
                 servers: Vec::new(),
                 expires_at_ms: 0,
@@ -577,6 +580,7 @@ pub fn router(state: P2pState) -> Router {
         .route("/v1/nodes/{node_id}/heartbeat", post(heartbeat))
         .route("/v1/rendezvous", get(rendezvous))
         .route("/v1/turn", post(turn))
+        .route("/v1/signal", get(signal))
         .with_state(state)
 }
 
@@ -1001,5 +1005,247 @@ mod route_tests {
         clock.0.fetch_add(5 * 60 * 1000 + 1, Ordering::SeqCst);
         let third = app.oneshot(turn_request()).await.unwrap();
         assert_eq!(third.status(), StatusCode::OK);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Signaling (WebSocket)
+// ---------------------------------------------------------------------------
+
+/// Connected signaling sockets, keyed by private `node_id`.
+#[derive(Default)]
+pub struct SignalHub {
+    sockets: Mutex<HashMap<String, tokio::sync::mpsc::UnboundedSender<String>>>,
+}
+
+impl SignalHub {
+    /// Register a node's outgoing channel.
+    pub fn register(&self, node_id: String, sender: tokio::sync::mpsc::UnboundedSender<String>) {
+        self.lock().insert(node_id, sender);
+    }
+
+    /// Remove a node's outgoing channel.
+    pub fn unregister(&self, node_id: &str) {
+        self.lock().remove(node_id);
+    }
+
+    /// Deliver a message to a connected node; returns whether it was connected.
+    pub fn send(&self, node_id: &str, message: String) -> bool {
+        self.lock()
+            .get(node_id)
+            .is_some_and(|sender| sender.send(message).is_ok())
+    }
+
+    fn lock(
+        &self,
+    ) -> std::sync::MutexGuard<'_, HashMap<String, tokio::sync::mpsc::UnboundedSender<String>>>
+    {
+        self.sockets
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+}
+
+impl NodeService {
+    /// Private node id owning a current `peer_ref`.
+    #[must_use]
+    pub fn node_id_for_peer_ref(&self, peer_ref: &str) -> Option<String> {
+        self.lock()
+            .iter()
+            .find(|(_, node)| node.peer_ref == peer_ref)
+            .map(|(node_id, _)| node_id.clone())
+    }
+
+    /// Current `peer_ref` of a node.
+    #[must_use]
+    pub fn peer_ref_of(&self, node_id: &str) -> Option<String> {
+        self.lock().get(node_id).map(|node| node.peer_ref.clone())
+    }
+
+    /// Whether the node belongs to the account.
+    #[must_use]
+    pub fn owns(&self, node_id: &str, account: &AccountId) -> bool {
+        self.lock()
+            .get(node_id)
+            .is_some_and(|node| &node.account == account)
+    }
+}
+
+#[derive(Deserialize)]
+struct SignalQuery {
+    node_id: String,
+}
+
+async fn signal(
+    State(state): State<P2pState>,
+    headers: HeaderMap,
+    Query(query): Query<SignalQuery>,
+    ws: axum::extract::ws::WebSocketUpgrade,
+) -> Response {
+    let Ok(account) = account(&state, &headers) else {
+        return unauthorized();
+    };
+    if !state.nodes.owns(&query.node_id, &account) {
+        return unauthorized();
+    }
+    ws.on_upgrade(move |socket| signal_socket(socket, state, query.node_id))
+}
+
+async fn signal_socket(socket: axum::extract::ws::WebSocket, state: P2pState, node_id: String) {
+    use futures_util::{SinkExt, StreamExt};
+
+    let (mut sink, mut stream) = socket.split();
+    let (sender, mut receiver) = tokio::sync::mpsc::unbounded_channel::<String>();
+    state.hub.register(node_id.clone(), sender);
+
+    loop {
+        tokio::select! {
+            outgoing = receiver.recv() => {
+                let Some(outgoing) = outgoing else { break };
+                if sink
+                    .send(axum::extract::ws::Message::Text(outgoing.into()))
+                    .await
+                    .is_err()
+                {
+                    break;
+                }
+            }
+            incoming = stream.next() => {
+                let Some(Ok(message)) = incoming else { break };
+                let axum::extract::ws::Message::Text(text) = message else { continue };
+                let Ok(value) = serde_json::from_str::<Value>(&text) else { continue };
+                let Some(to) = value.get("to").and_then(Value::as_str) else { continue };
+                let Some(target) = state.nodes.node_id_for_peer_ref(to) else {
+                    let error = json!({ "error": "peer_offline" }).to_string();
+                    let _ = sink.send(axum::extract::ws::Message::Text(error.into())).await;
+                    continue;
+                };
+                let from = state.nodes.peer_ref_of(&node_id).unwrap_or_default();
+                let forwarded = json!({
+                    "from": from,
+                    "kind": value.get("kind"),
+                    "payload": value.get("payload"),
+                })
+                .to_string();
+                state.hub.send(&target, forwarded);
+            }
+        }
+    }
+
+    state.hub.unregister(&node_id);
+}
+
+#[cfg(test)]
+mod signal_tests {
+    use super::{router, NodeService, P2pState, SessionLookup, SignalHub};
+    use axum::body::Body;
+    use axum::http::{Request, StatusCode};
+    use pekwaab_domain::auth::{AccountId, AuthError, Clock, Hasher, TokenSource};
+    use pekwaab_domain::node::{IceServer, TurnBroker};
+    use pekwaab_domain::seed::BoxFuture;
+    use std::sync::atomic::{AtomicI64, AtomicUsize, Ordering};
+    use std::sync::Arc;
+    use tower::ServiceExt;
+
+    struct ManualClock(AtomicI64);
+    impl Clock for ManualClock {
+        fn now_ms(&self) -> i64 {
+            self.0.load(Ordering::SeqCst)
+        }
+    }
+
+    struct CounterTokens(AtomicUsize);
+    impl TokenSource for CounterTokens {
+        fn hex(&self, bytes: usize) -> String {
+            let value = self.0.fetch_add(1, Ordering::SeqCst) + 1;
+            format!("{value:0width$x}", width = bytes * 2)
+        }
+    }
+
+    struct TestHasher;
+    impl Hasher for TestHasher {
+        fn sha256_hex(&self, input: &str) -> String {
+            format!("{input:0<64}")
+        }
+        fn pkce_s256(&self, verifier: &str) -> String {
+            verifier.to_owned()
+        }
+        fn hmac_sha256_hex(&self, key: &str, message: &str) -> String {
+            let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+            for byte in format!("{key}:{message}").bytes() {
+                hash ^= u64::from(byte);
+                hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+            }
+            format!("{hash:016x}{hash:016x}")
+        }
+    }
+
+    struct AllowSessions;
+    impl SessionLookup for AllowSessions {
+        fn account(&self, _token: &str) -> Result<AccountId, AuthError> {
+            AccountId::parse("acc-1")
+        }
+    }
+
+    struct FakeTurn;
+    impl TurnBroker for FakeTurn {
+        fn ice_servers<'a>(
+            &'a self,
+            _ttl_s: u64,
+        ) -> BoxFuture<'a, Result<Vec<IceServer>, AuthError>> {
+            Box::pin(async move { Ok(Vec::new()) })
+        }
+    }
+
+    fn app() -> axum::Router {
+        let clock = Arc::new(ManualClock(AtomicI64::new(1_000_000)));
+        let nodes = Arc::new(NodeService::new(
+            "secret".to_owned(),
+            clock.clone(),
+            Arc::new(CounterTokens(AtomicUsize::new(0))),
+            Arc::new(TestHasher),
+        ));
+        let state = P2pState::new(
+            nodes,
+            Arc::new(AllowSessions),
+            Arc::new(FakeTurn),
+            clock,
+            "wss://api.example.test/v1/signal".to_owned(),
+            "/v1/turn".to_owned(),
+        );
+        router(state)
+    }
+
+    #[tokio::test]
+    async fn two_clients_exchange_messages_through_the_hub() {
+        let hub = SignalHub::default();
+        let (alice_tx, mut alice_rx) = tokio::sync::mpsc::unbounded_channel();
+        let (bob_tx, mut bob_rx) = tokio::sync::mpsc::unbounded_channel();
+        hub.register("nd_alice".to_owned(), alice_tx);
+        hub.register("nd_bob".to_owned(), bob_tx);
+
+        assert!(hub.send("nd_bob", r#"{"from":"pr_a","kind":"offer"}"#.to_owned()));
+        assert!(bob_rx.recv().await.unwrap().contains("offer"));
+
+        assert!(hub.send("nd_alice", r#"{"from":"pr_b","kind":"answer"}"#.to_owned()));
+        assert!(alice_rx.recv().await.unwrap().contains("answer"));
+
+        hub.unregister("nd_bob");
+        assert!(!hub.send("nd_bob", "late".to_owned()));
+    }
+
+    #[tokio::test]
+    async fn signal_route_rejects_a_plain_request() {
+        // A real client upgrades to WebSocket; without the upgrade header the
+        // extractor refuses before the handler runs.
+        let response = app()
+            .oneshot(
+                Request::get("/v1/signal?node_id=nd_1")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
     }
 }
