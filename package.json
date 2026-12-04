@@ -8,7 +8,7 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "bun build apps/web/src/index.ts --target browser --outdir .build/web",
+    "build": "cd apps/web && bun run build",
     "lint": "tsc --noEmit",
     "test": "bun test",
     "spec:lint": "bun run spec/tools/lint.ts",
