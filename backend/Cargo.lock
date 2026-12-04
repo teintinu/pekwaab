@@ -843,7 +843,10 @@ name = "pekwaab-adapters"
 version = "0.0.1"
 dependencies = [
  "pekwaab-domain",
+ "reqwest",
  "rust-s3",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
