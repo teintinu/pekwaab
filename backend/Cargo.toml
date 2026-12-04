@@ -20,7 +20,7 @@ serde = { version = "1", features = ["derive"] }
 sha2 = "0.10"
 serde_json = "1"
 tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal"] }
-tower = "0.5"
+tower = { version = "0.5", features = ["util"] }
 pekwaab-adapters = { path = "crates/adapters" }
 pekwaab-domain = { path = "crates/domain" }
 pekwaab-services = { path = "crates/services" }

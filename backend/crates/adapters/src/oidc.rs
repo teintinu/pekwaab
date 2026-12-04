@@ -1,145 +1,116 @@
-//! OIDC discovery for the login flow (`plan/API.md` §3).
+//! `openidconnect` adapter for the login flow (`plan/API.md` §3).
 //!
-//! The server is a confidential client: it reads the provider metadata,
-//! checks that the document belongs to the expected issuer, and later uses the
-//! endpoints for the authorization code exchange. Signature validation of the
-//! ID token is the remaining step and depends on the approved JWT dependency.
+//! The server is a confidential client: discovery happens once at boot, the
+//! authorization URL carries a state, a nonce and a PKCE challenge, and the
+//! callback validates the ID token against the stored nonce.
 
-use std::error::Error;
-use std::fmt;
+use openidconnect::core::{CoreClient, CoreProviderMetadata, CoreResponseType};
+use openidconnect::{
+    AuthenticationFlow, AuthorizationCode, ClientId, ClientSecret, CsrfToken, EndpointMaybeSet,
+    EndpointNotSet, EndpointSet, IssuerUrl, Nonce, PkceCodeChallenge, PkceCodeVerifier,
+    RedirectUrl, TokenResponse,
+};
+use pekwaab_domain::auth::{AuthError, Authorization, AuthorizeRequest, IdentityProvider, Subject};
+use pekwaab_domain::seed::BoxFuture;
 
-use serde::Deserialize;
+/// Client type produced by discovery: authorization URL known, token URL maybe
+/// set from metadata, everything else unused by this flow.
+type ProviderClient = CoreClient<
+    EndpointSet,
+    EndpointNotSet,
+    EndpointNotSet,
+    EndpointNotSet,
+    EndpointMaybeSet,
+    EndpointMaybeSet,
+>;
 
-/// The provider endpoints the login flow needs.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ProviderMetadata {
-    /// Issuer the document declares (must match the configured issuer).
-    pub issuer: String,
-    /// Authorization endpoint for the browser redirect.
-    pub authorization_endpoint: String,
-    /// Token endpoint for the code exchange.
-    pub token_endpoint: String,
-    /// JWKS endpoint with the signing keys.
-    pub jwks_uri: String,
+/// One configured OIDC provider.
+pub struct OidcProvider {
+    client: ProviderClient,
+    http: openidconnect::reqwest::Client,
 }
 
-/// Why discovery could not be trusted.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OidcError {
-    /// The document is missing a required field or is not JSON.
-    InvalidMetadata,
-    /// The document declares an issuer different from the configured one.
-    IssuerMismatch,
-    /// The provider could not be reached or answered with an error.
-    Unavailable,
-}
-
-impl fmt::Display for OidcError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let text = match self {
-            Self::InvalidMetadata => "invalid OIDC discovery document",
-            Self::IssuerMismatch => "OIDC discovery issuer does not match the configured issuer",
-            Self::Unavailable => "OIDC provider unavailable",
-        };
-        f.write_str(text)
+impl OidcProvider {
+    /// Discover the provider metadata and build the confidential client.
+    ///
+    /// # Errors
+    /// Returns [`AuthError::ProviderUnavailable`] when the provider cannot be
+    /// reached or its metadata/redirect URI is invalid.
+    pub async fn connect(
+        issuer: &str,
+        client_id: &str,
+        client_secret: &str,
+        redirect_uri: &str,
+    ) -> Result<Self, AuthError> {
+        let http = openidconnect::reqwest::ClientBuilder::new()
+            // Following redirects would open the client to SSRF.
+            .redirect(openidconnect::reqwest::redirect::Policy::none())
+            .build()
+            .map_err(|_| AuthError::ProviderUnavailable)?;
+        let issuer =
+            IssuerUrl::new(issuer.to_owned()).map_err(|_| AuthError::ProviderUnavailable)?;
+        let metadata = CoreProviderMetadata::discover_async(issuer, &http)
+            .await
+            .map_err(|_| AuthError::ProviderUnavailable)?;
+        let client = CoreClient::from_provider_metadata(
+            metadata,
+            ClientId::new(client_id.to_owned()),
+            Some(ClientSecret::new(client_secret.to_owned())),
+        )
+        .set_redirect_uri(
+            RedirectUrl::new(redirect_uri.to_owned())
+                .map_err(|_| AuthError::ProviderUnavailable)?,
+        );
+        Ok(Self { client, http })
     }
 }
 
-impl Error for OidcError {}
-
-#[derive(Deserialize)]
-struct RawMetadata {
-    issuer: String,
-    authorization_endpoint: String,
-    token_endpoint: String,
-    jwks_uri: String,
-}
-
-/// Parse a discovery document and enforce the expected issuer.
-///
-/// # Errors
-/// Returns [`OidcError::InvalidMetadata`] for malformed documents and
-/// [`OidcError::IssuerMismatch`] when the document belongs to another issuer.
-pub fn parse_discovery(expected_issuer: &str, body: &str) -> Result<ProviderMetadata, OidcError> {
-    let raw: RawMetadata = serde_json::from_str(body).map_err(|_| OidcError::InvalidMetadata)?;
-    if raw.issuer != expected_issuer {
-        return Err(OidcError::IssuerMismatch);
-    }
-    Ok(ProviderMetadata {
-        issuer: raw.issuer,
-        authorization_endpoint: raw.authorization_endpoint,
-        token_endpoint: raw.token_endpoint,
-        jwks_uri: raw.jwks_uri,
-    })
-}
-
-/// Fetch `/.well-known/openid-configuration` from the issuer and parse it.
-///
-/// # Errors
-/// Returns [`OidcError`] when the provider is unreachable, answers with a
-/// non-success status, or returns a document that fails [`parse_discovery`].
-pub async fn discover(
-    client: &reqwest::Client,
-    issuer: &str,
-) -> Result<ProviderMetadata, OidcError> {
-    let base = issuer.trim_end_matches('/');
-    let response = client
-        .get(format!("{base}/.well-known/openid-configuration"))
-        .send()
-        .await
-        .map_err(|_| OidcError::Unavailable)?;
-    if !response.status().is_success() {
-        return Err(OidcError::Unavailable);
-    }
-    let body = response.text().await.map_err(|_| OidcError::Unavailable)?;
-    parse_discovery(issuer, &body)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{parse_discovery, OidcError};
-
-    const BODY: &str = r#"{
-        "issuer": "https://accounts.example.test",
-        "authorization_endpoint": "https://accounts.example.test/o/oauth2/v2/auth",
-        "token_endpoint": "https://accounts.example.test/token",
-        "jwks_uri": "https://accounts.example.test/oauth2/v3/certs",
-        "scopes_supported": ["openid", "email"],
-        "response_types_supported": ["code"]
-    }"#;
-
-    #[test]
-    fn parses_a_valid_document() {
-        let metadata = parse_discovery("https://accounts.example.test", BODY).unwrap();
-        assert_eq!(metadata.issuer, "https://accounts.example.test");
-        assert_eq!(
-            metadata.token_endpoint,
-            "https://accounts.example.test/token"
-        );
-        assert_eq!(
-            metadata.jwks_uri,
-            "https://accounts.example.test/oauth2/v3/certs"
-        );
+impl IdentityProvider for OidcProvider {
+    fn authorization_url<'a>(
+        &'a self,
+        request: AuthorizeRequest,
+    ) -> BoxFuture<'a, Result<Authorization, AuthError>> {
+        Box::pin(async move {
+            let (challenge, verifier) = PkceCodeChallenge::new_random_sha256();
+            let state = request.state;
+            let nonce = request.nonce;
+            let (url, _, _) = self
+                .client
+                .authorize_url(
+                    AuthenticationFlow::<CoreResponseType>::AuthorizationCode,
+                    move || CsrfToken::new(state),
+                    move || Nonce::new(nonce),
+                )
+                .set_pkce_challenge(challenge)
+                .url();
+            Ok(Authorization {
+                url: url.to_string(),
+                verifier: verifier.secret().to_owned(),
+            })
+        })
     }
 
-    #[test]
-    fn rejects_another_issuer() {
-        assert_eq!(
-            parse_discovery("https://evil.example.test", BODY),
-            Err(OidcError::IssuerMismatch)
-        );
-    }
-
-    #[test]
-    fn rejects_a_document_without_required_fields() {
-        let body = r#"{ "issuer": "https://accounts.example.test" }"#;
-        assert_eq!(
-            parse_discovery("https://accounts.example.test", body),
-            Err(OidcError::InvalidMetadata)
-        );
-        assert_eq!(
-            parse_discovery("https://accounts.example.test", "not json"),
-            Err(OidcError::InvalidMetadata)
-        );
+    fn exchange<'a>(
+        &'a self,
+        code: String,
+        nonce: String,
+        verifier: String,
+    ) -> BoxFuture<'a, Result<Subject, AuthError>> {
+        Box::pin(async move {
+            let token = self
+                .client
+                .exchange_code(AuthorizationCode::new(code))
+                .map_err(|_| AuthError::InvalidToken)?
+                .set_pkce_verifier(PkceCodeVerifier::new(verifier))
+                .request_async(&self.http)
+                .await
+                .map_err(|_| AuthError::InvalidToken)?;
+            let id_token = token.id_token().ok_or(AuthError::InvalidToken)?;
+            let verifier = self.client.id_token_verifier();
+            let claims = id_token
+                .claims(&verifier, &Nonce::new(nonce))
+                .map_err(|_| AuthError::InvalidToken)?;
+            Subject::new(claims.subject().as_str()).map_err(|_| AuthError::InvalidToken)
+        })
     }
 }
