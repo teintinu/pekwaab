@@ -1,10 +1,16 @@
-import { useEffect, useRef, useState } from "react";
-import { MapScreenModel, type Clock, type MapScreenView, type SoundOption } from "@pekwaab/ui-domain";
+import { useEffect, useRef } from "react";
+import { useAtomValue, useSetAtom } from "jotai";
+import { type MapScreenView, type SoundOption } from "@pekwaab/ui-domain";
 import { createMapLibreAdapter, type MapAdapter } from "./map/MapPort";
+import {
+  intentAtom,
+  mapViewAtom,
+  store,
+  tickAtom,
+  vehicleScreenAtom,
+} from "./state/map";
 
 const MAP_ENABLED = import.meta.env.VITE_FLAG_MAP === "1";
-
-const systemClock: Clock = { nowMs: () => Date.now() };
 
 export function App() {
   return MAP_ENABLED ? <MapScreen /> : <Disabled />;
@@ -22,9 +28,10 @@ function Disabled() {
 function MapScreen() {
   const container = useRef<HTMLDivElement>(null);
   const adapter = useRef<MapAdapter | null>(null);
-  const model = useRef<MapScreenModel | null>(null);
-  const [view, setView] = useState<MapScreenView | null>(null);
-  const [overlay, setOverlay] = useState({ x: 0, y: 0, visible: false });
+  const view = useAtomValue(mapViewAtom);
+  const overlay = useAtomValue(vehicleScreenAtom);
+  const dispatch = useSetAtom(intentAtom);
+  const tick = useSetAtom(tickAtom);
 
   useEffect(() => {
     if (!container.current) {
@@ -32,13 +39,11 @@ function MapScreen() {
     }
     const map = createMapLibreAdapter(container.current);
     adapter.current = map;
-    const screen = new MapScreenModel(systemClock);
-    model.current = screen;
 
-    const id = window.setInterval(() => {
-      const next = screen.update();
+    const paint = (next: MapScreenView) => {
       map.render(next, next.flags.follow);
       const point = map.project(next.vehicle.lng, next.vehicle.lat);
+      store.set(vehicleScreenAtom, { x: point.x, y: point.y, visible: map.ready() });
       (window as unknown as { __pekwaab: unknown }).__pekwaab = {
         speed: Number(next.speed.value),
         headingDeg: next.vehicle.headingDeg,
@@ -51,28 +56,18 @@ function MapScreen() {
         soundVisible: next.sound.visible,
         cost: next.stats.find((stat) => stat.id === "cost")?.value,
       };
-      setOverlay({ x: point.x, y: point.y, visible: map.ready() });
-      setView(next);
-    }, 100);
+    };
+
+    paint(store.get(mapViewAtom));
+    const unsubscribe = store.sub(mapViewAtom, () => paint(store.get(mapViewAtom)));
+    const timer = window.setInterval(() => store.set(tickAtom), 100);
 
     return () => {
-      window.clearInterval(id);
+      window.clearInterval(timer);
+      unsubscribe();
       map.destroy();
     };
-  }, []);
-
-  const dispatch = (intent: Parameters<MapScreenModel["dispatch"]>[0]): void => {
-    model.current?.dispatch(intent);
-    const next = model.current?.update();
-    if (next) {
-      setView(next);
-      adapter.current?.render(next, next.flags.follow);
-    }
-  };
-
-  if (!view) {
-    return <div ref={container} data-testid="map" style={{ position: "absolute", inset: 0 }} />;
-  }
+  }, [tick]);
 
   return (
     <div className="map-root">
@@ -140,12 +135,7 @@ function MapScreen() {
       {view.sound.visible ? (
         <div data-testid="sound-menu" className="sound-menu" role="menu">
           {view.sound.options.map((option: SoundOption) => (
-            <button
-              key={option}
-              type="button"
-              role="menuitem"
-              onClick={() => dispatch({ type: "select-sound", option })}
-            >
+            <button key={option} type="button" role="menuitem" onClick={() => dispatch({ type: "select-sound", option })}>
               {option}
             </button>
           ))}
