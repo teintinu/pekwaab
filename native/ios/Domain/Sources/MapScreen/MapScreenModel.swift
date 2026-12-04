@@ -15,7 +15,7 @@ public final class MapScreenModel {
     private var night = false
     private var mode: DriveMode = .drive
     private var sound = "all"
-    private var soundUntilMs: Int64 = 0
+    private let soundMenu = AutoDismiss(durationMs: MapScreenModel.soundMenuMs)
 
     public init(clock: Clock) {
         self.clock = clock
@@ -41,8 +41,8 @@ public final class MapScreenModel {
         case .recenter: follow = true
         case .toggleNight: night.toggle()
         case .setMode(let next): mode = next; vehicle.setMode(next)
-        case .openSound: soundUntilMs = clock.nowMs() + Self.soundMenuMs
-        case .selectSound(let option): sound = option; soundUntilMs = 0
+        case .toggleSound: soundMenu.toggle(nowMs: clock.nowMs())
+        case .selectSound(let option): sound = option; soundMenu.close()
         }
     }
 
@@ -55,7 +55,7 @@ public final class MapScreenModel {
         let parts = Calendar.current.dateComponents([.hour, .minute], from: arrival)
         let arrivalText = String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
         let cost = Route.tripCost(distanceKm: remaining / 1_000)
-        let soundVisible = now < soundUntilMs
+        let soundVisible = soundMenu.isOpen(now)
 
         return MapScreenView(
             map: MapCamera(
@@ -90,7 +90,7 @@ public final class MapScreenModel {
                 ActionView(id: "night", label: "Night", pressed: night, value: nil, options: nil),
                 ActionView(id: "sound", label: "Sound", pressed: soundVisible, value: nil, options: nil),
             ],
-            sound: SoundView(visible: soundVisible, options: ["mute", "alerts", "all"], selected: sound),
+            sound: SoundView(visible: soundVisible, progress: soundMenu.progress(now), options: ["mute", "alerts", "all"], selected: sound),
             flags: MapFlags(paused: paused, follow: follow, night: night, mode: mode)
         )
     }

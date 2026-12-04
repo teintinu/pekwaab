@@ -65,7 +65,7 @@ final class MapScreenModelTests: XCTestCase {
 
     func testSoundMenuClosesAfterOneAndAHalfSeconds() {
         let (clock, model) = fixture()
-        model.dispatch(.openSound)
+        model.dispatch(.toggleSound)
         XCTAssertTrue(model.update().sound.visible)
         clock.advance(MapScreenModel.soundMenuMs - 1)
         XCTAssertTrue(model.update().sound.visible)
@@ -73,9 +73,21 @@ final class MapScreenModelTests: XCTestCase {
         XCTAssertFalse(model.update().sound.visible)
     }
 
+    func testSoundProgressGrowsAndTogglingCloses() {
+        let (clock, model) = fixture()
+        model.dispatch(.toggleSound)
+        XCTAssertEqual(model.update().sound.progress, 0, accuracy: 0.01)
+        clock.advance(MapScreenModel.soundMenuMs / 2)
+        XCTAssertEqual(model.update().sound.progress, 0.5, accuracy: 0.05)
+        model.dispatch(.toggleSound)
+        let view = model.update()
+        XCTAssertFalse(view.sound.visible)
+        XCTAssertEqual(view.sound.progress, 0, accuracy: 0.01)
+    }
+
     func testSelectingSoundClosesTheMenu() {
         let (_, model) = fixture()
-        model.dispatch(.openSound)
+        model.dispatch(.toggleSound)
         model.dispatch(.selectSound("mute"))
         let view = model.update()
         XCTAssertFalse(view.sound.visible)
