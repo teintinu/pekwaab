@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# AGENTS.md A2.1: never push main; only the current task branch may be pushed.
+set -euo pipefail
+branch="$(git symbolic-ref --short -q HEAD || true)"
+fail=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$local_sha" in 0000000000000000000000000000000000000000) continue;; esac
+  case "$remote_ref" in
+    refs/heads/main) echo "PUSH TO main BLOCKED: the PO merges on GitHub." >&2; fail=1; continue;;
+  esac
+  if [ "$remote_ref" != "refs/heads/$branch" ]; then
+    echo "PUSH BLOCKED: only the task branch '$branch' may be pushed." >&2; fail=1
+  fi
+done
+exit "$fail"

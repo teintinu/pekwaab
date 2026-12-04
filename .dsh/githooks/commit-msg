@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# AGENTS.md A2.3: the commit subject is '<task-id>: <summary> (#<issue>)'.
+set -euo pipefail
+msg="$(head -n1 "${1:?commit message file}")"
+branch="$(git symbolic-ref --short -q HEAD || true)"
+printf '%s\n' "$msg" | grep -Eq "^${branch}: .+ \(#[0-9]+\)$" || {
+  echo "COMMIT MESSAGE BLOCKED: expected '${branch}: <summary> (#<issue>)'" >&2
+  exit 1
+}
