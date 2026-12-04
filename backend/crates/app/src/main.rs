@@ -2,13 +2,19 @@
 
 mod config;
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use axum::routing::get;
 use axum::Router;
 use config::{AuthConfig, Provider, SeedConfig};
+use pekwaab_adapters::clock::SystemClock;
+use pekwaab_adapters::crypto::{RandomTokens, Sha256Hasher};
+use pekwaab_adapters::oidc::OidcProvider;
 use pekwaab_adapters::s3::S3ObjectStore;
+use pekwaab_domain::auth::IdentityProvider;
 use pekwaab_domain::seed::{prove_read_only, DatasetProbe, StoreError};
+use pekwaab_services::auth::{router as auth_router, AuthService, AuthSettings};
 use pekwaab_services::seed::{router as seed_router, SeedService, SeedState};
 
 #[tokio::main]
@@ -76,8 +82,13 @@ async fn serve(config: Option<SeedConfig>, auth: Option<AuthConfig>) {
         }
     };
 
+    let mut app = app;
     match &auth {
-        Some(auth) => println!("auth: {}", auth_summary(auth)),
+        Some(auth) => {
+            let (router, enabled) = build_auth(auth).await;
+            println!("auth enabled: {enabled} provider(s)");
+            app = app.merge(router);
+        }
         None => println!("auth disabled; login unavailable"),
     }
 
@@ -102,34 +113,55 @@ fn load_auth() -> Option<AuthConfig> {
     }
 }
 
-fn auth_summary(config: &AuthConfig) -> String {
-    let providers = config
-        .providers
-        .iter()
-        .map(|provider| {
-            let name = match provider.provider {
-                Provider::Google => "google",
-                Provider::Apple => "apple",
-                Provider::Microsoft => "microsoft",
-            };
-            let extras = [
-                provider.client_secret.is_some(),
-                provider.tenant.is_some(),
-                provider.team_id.is_some(),
-                provider.key_id.is_some(),
-                provider.private_key.is_some(),
-            ]
-            .iter()
-            .filter(|present| **present)
-            .count();
-            format!(
-                "{name}(client_id={},extras={extras})",
-                !provider.client_id.is_empty()
-            )
-        })
-        .collect::<Vec<_>>()
-        .join(",");
-    format!("{} providers [{}]", config.providers.len(), providers)
+async fn build_auth(config: &AuthConfig) -> (Router, usize) {
+    let mut providers: BTreeMap<String, Arc<dyn IdentityProvider>> = BTreeMap::new();
+    for provider in &config.providers {
+        let id = match provider.provider {
+            Provider::Google => "google",
+            Provider::Apple => "apple",
+            Provider::Microsoft => "microsoft",
+        };
+        let issuer = match provider.provider {
+            Provider::Google => "https://accounts.google.com".to_owned(),
+            Provider::Apple => "https://appleid.apple.com".to_owned(),
+            Provider::Microsoft => {
+                let tenant = provider.tenant.as_deref().unwrap_or("common");
+                format!("https://login.microsoftonline.com/{tenant}/v2.0")
+            }
+        };
+        let redirect_uri = format!(
+            "{}/v1/auth/callback/{id}",
+            config.public_base_url.trim_end_matches('/')
+        );
+        // Apple signs the client secret from its private key; that flow is not
+        // implemented yet, so Apple stays disabled instead of failing at boot.
+        let Some(client_secret) = provider.client_secret.as_deref() else {
+            eprintln!("auth: provider {id} disabled (client secret generation not implemented)");
+            continue;
+        };
+        match OidcProvider::connect(&issuer, &provider.client_id, client_secret, &redirect_uri)
+            .await
+        {
+            Ok(client) => {
+                providers.insert(id.to_owned(), Arc::new(client));
+            }
+            Err(error) => eprintln!("auth: provider {id} disabled: {error}"),
+        }
+    }
+
+    let enabled = providers.len();
+    let settings = AuthSettings {
+        public_base_url: config.public_base_url.clone(),
+        ..AuthSettings::default()
+    };
+    let service = Arc::new(AuthService::new(
+        providers,
+        Arc::new(RandomTokens),
+        Arc::new(Sha256Hasher),
+        Arc::new(SystemClock),
+        settings,
+    ));
+    (auth_router(service), enabled)
 }
 
 fn build_store(config: &SeedConfig) -> Result<S3ObjectStore, StoreError> {

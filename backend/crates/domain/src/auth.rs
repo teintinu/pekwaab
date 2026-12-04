@@ -47,6 +47,10 @@ pub enum AuthError {
     Expired,
     /// The login code or session was already consumed.
     NotFound,
+    /// The request is malformed (missing or invalid field).
+    InvalidRequest,
+    /// The redirect URI is outside the allowlist for that client kind.
+    InvalidRedirect,
 }
 
 impl fmt::Display for AuthError {
@@ -63,6 +67,8 @@ impl fmt::Display for AuthError {
             Self::InvalidState => "unknown authorization state",
             Self::Expired => "credential expired",
             Self::NotFound => "credential already consumed or unknown",
+            Self::InvalidRequest => "invalid request",
+            Self::InvalidRedirect => "redirect URI is not allowed",
         };
         f.write_str(text)
     }
@@ -183,19 +189,29 @@ pub struct AuthorizeRequest {
     pub nonce: String,
 }
 
+/// The authorization URL plus the provider-side PKCE verifier to keep.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Authorization {
+    /// URL the browser must open.
+    pub url: String,
+    /// PKCE verifier for the provider code exchange.
+    pub verifier: String,
+}
+
 /// The OIDC provider, as the login flow needs it.
 pub trait IdentityProvider: Send + Sync {
     /// Build the provider authorization URL for a stored transaction.
     fn authorization_url<'a>(
         &'a self,
         request: AuthorizeRequest,
-    ) -> crate::seed::BoxFuture<'a, Result<String, AuthError>>;
+    ) -> crate::seed::BoxFuture<'a, Result<Authorization, AuthError>>;
 
     /// Exchange the authorization code and validate the ID token against `nonce`.
     fn exchange<'a>(
         &'a self,
         code: String,
         nonce: String,
+        verifier: String,
     ) -> crate::seed::BoxFuture<'a, Result<Subject, AuthError>>;
 }
 
@@ -205,10 +221,19 @@ pub trait TokenSource: Send + Sync {
     fn hex(&self, bytes: usize) -> String;
 }
 
-/// One-way hashing used to store session tokens and derive opaque account ids.
+/// One-way hashing used to store session tokens and check PKCE challenges.
 pub trait Hasher: Send + Sync {
     /// SHA-256 of `input`, lowercase hex.
     fn sha256_hex(&self, input: &str) -> String;
+
+    /// `BASE64URL(SHA256(verifier))` used by PKCE S256.
+    fn pkce_s256(&self, verifier: &str) -> String;
+}
+
+/// Wall clock used by expirations so tests can control time.
+pub trait Clock: Send + Sync {
+    /// Milliseconds since the Unix epoch.
+    fn now_ms(&self) -> i64;
 }
 
 #[cfg(test)]
