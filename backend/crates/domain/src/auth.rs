@@ -33,6 +33,20 @@ pub enum AuthError {
     InvalidAccount,
     /// The peer reference is not 32 lowercase hexadecimal characters.
     InvalidPeerRef,
+    /// The provider subject is empty or too long.
+    InvalidSubject,
+    /// The provider could not be reached or answered with an error.
+    ProviderUnavailable,
+    /// The ID token is invalid, expired or not signed by the provider.
+    InvalidToken,
+    /// The PKCE verifier does not match the stored challenge.
+    InvalidChallenge,
+    /// The authorization state is unknown or does not match a pending transaction.
+    InvalidState,
+    /// The pending transaction, login code or session expired.
+    Expired,
+    /// The login code or session was already consumed.
+    NotFound,
 }
 
 impl fmt::Display for AuthError {
@@ -42,6 +56,13 @@ impl fmt::Display for AuthError {
             Self::AccountTooLong => "account id must be at most 64 characters",
             Self::InvalidAccount => "account id must be ASCII alphanumeric, '.', '-' or '_'",
             Self::InvalidPeerRef => "peer_ref must be 32 lowercase hexadecimal characters",
+            Self::InvalidSubject => "provider subject must be 1..=255 characters",
+            Self::ProviderUnavailable => "identity provider unavailable",
+            Self::InvalidToken => "invalid ID token",
+            Self::InvalidChallenge => "PKCE verifier does not match the challenge",
+            Self::InvalidState => "unknown authorization state",
+            Self::Expired => "credential expired",
+            Self::NotFound => "credential already consumed or unknown",
         };
         f.write_str(text)
     }
@@ -130,9 +151,69 @@ impl Session {
     }
 }
 
+/// Stable subject claim from the provider; opaque outside the identity boundary.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Subject(String);
+
+impl Subject {
+    /// Validate a provider subject claim.
+    ///
+    /// # Errors
+    /// Returns [`AuthError::InvalidSubject`] when the value is empty or longer than 255 characters.
+    pub fn new(raw: &str) -> Result<Self, AuthError> {
+        if raw.is_empty() || raw.len() > 255 {
+            return Err(AuthError::InvalidSubject);
+        }
+        Ok(Self(raw.to_owned()))
+    }
+
+    /// The subject as the provider returned it.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// Where the browser must be sent to start the provider flow.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AuthorizeRequest {
+    /// CSRF state this server generated and stored.
+    pub state: String,
+    /// Nonce this server generated and stored.
+    pub nonce: String,
+}
+
+/// The OIDC provider, as the login flow needs it.
+pub trait IdentityProvider: Send + Sync {
+    /// Build the provider authorization URL for a stored transaction.
+    fn authorization_url<'a>(
+        &'a self,
+        request: AuthorizeRequest,
+    ) -> crate::seed::BoxFuture<'a, Result<String, AuthError>>;
+
+    /// Exchange the authorization code and validate the ID token against `nonce`.
+    fn exchange<'a>(
+        &'a self,
+        code: String,
+        nonce: String,
+    ) -> crate::seed::BoxFuture<'a, Result<Subject, AuthError>>;
+}
+
+/// Random, unpredictable tokens (session tokens, login codes, state, nonce, peer refs).
+pub trait TokenSource: Send + Sync {
+    /// Return `bytes` random bytes encoded as lowercase hex.
+    fn hex(&self, bytes: usize) -> String;
+}
+
+/// One-way hashing used to store session tokens and derive opaque account ids.
+pub trait Hasher: Send + Sync {
+    /// SHA-256 of `input`, lowercase hex.
+    fn sha256_hex(&self, input: &str) -> String;
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{AccountId, AuthError, PeerRef, Session};
+    use super::{AccountId, AuthError, PeerRef, Session, Subject};
 
     #[test]
     fn accepts_an_opaque_account_id() {
@@ -184,5 +265,14 @@ mod tests {
         assert!(!session.is_expired(999));
         assert!(session.is_expired(1_000));
         assert!(session.is_expired(1_001));
+    }
+    #[test]
+    fn validates_a_subject() {
+        assert_eq!(Subject::new("abc").unwrap().as_str(), "abc");
+        assert_eq!(Subject::new(""), Err(AuthError::InvalidSubject));
+        assert_eq!(
+            Subject::new(&"s".repeat(256)),
+            Err(AuthError::InvalidSubject)
+        );
     }
 }
