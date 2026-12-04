@@ -1,0 +1,13 @@
+[package]
+name = "pekwaab-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "pekwaab-server"
+path = "src/main.rs"
+
+[dependencies]
+pekwaab-domain.workspace = true
