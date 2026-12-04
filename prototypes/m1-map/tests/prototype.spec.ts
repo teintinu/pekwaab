@@ -69,3 +69,10 @@ test("the vehicle stays near the bottom center while following", async ({ page }
   expect(screen.y).toBeGreaterThan(viewport.height * 0.5);
   expect(screen.y).toBeLessThan(viewport.height * 0.92);
 });
+
+test("shows the fuel cost of the remaining trip", async ({ page }) => {
+  await page.goto("/");
+  const cost = page.locator("#cost");
+  await expect(cost).toContainText("€");
+  await expect(cost).not.toHaveText("€ 0.00");
+});

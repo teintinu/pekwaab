@@ -35,3 +35,13 @@ export const ROUTE_GEOJSON = {
   properties: {},
   geometry: { type: "LineString" as const, coordinates: ROUTE },
 };
+
+/** Vehicle profile used for the trip cost. */
+export const FUEL_CONSUMPTION_L_PER_100KM = 7.5;
+export const FUEL_PRICE_PER_L = 1.75;
+export const CURRENCY = "EUR";
+
+/** Fuel cost of a trip, in the fixture currency. */
+export function tripCost(distanceKm: number): number {
+  return (distanceKm * FUEL_CONSUMPTION_L_PER_100KM * FUEL_PRICE_PER_L) / 100;
+}
