@@ -115,6 +115,8 @@ Only merges and PO statements change Stage. In-flight work is read from `git wor
 
 **UI evidence.** When the work touches an interface (web, native, TUI), attach screenshots — or a short recording — of the affected screens to the PR, before/after when it helps, so the PO can review without running the branch. This applies to prototypes, implementations and fixes.
 
+**Local test steps.** Every PR states how to test the change locally: the commands, feature flags, ports and the expected result (or `n/a` with a reason when there is nothing to run). The PO reviews from the PR without guessing how to start it.
+
 ## A9. Dispatch and autonomy
 - Dispatchers return orders, never do the work: GPM (keeps the project moving to completion, triages, sweeps GitHub state **and the local worktrees with `gh-flow.sh sweep all`**), SM (after every merge: cleanup, advance Stage, launch every Task that became ready), PM (slices, schedules, delegates by Stage).
 - Order format: `DISPATCH` list — `agent | task id | issue # | goal | inputs`. Specialists answer with a `REPORT` (format in `agent-contract`) and stop.
@@ -585,8 +587,8 @@ Closes #<task>
 ## What changed and why
 <explanation of the change — history lives here, never in docs/specs>
 
-## How to run / verify
-- 
+## How to test locally
+<commands, feature flags, ports and the expected result (or "n/a" with a reason)>
 
 ## Screenshots / recording
 <UI changes: attach before/after images or a short recording; "n/a" when there is no interface change>
