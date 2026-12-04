@@ -6,7 +6,7 @@ import type { Clock, MapIntent, MapScreenView, SoundOption } from "./view";
 /** How long the sound menu stays open after a tap. */
 export const SOUND_MENU_MS = 1_500;
 /** Camera look-ahead so the vehicle sits near the bottom of the screen. */
-export const LOOK_AHEAD_METERS = 130;
+export const LOOK_AHEAD_METERS = 150;
 
 function formatClock(ms: number): string {
   const date = new Date(ms);

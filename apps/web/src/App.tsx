@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
-import { type MapScreenView, type SoundOption } from "@pekwaab/ui-domain";
+import { offsetMeters, type MapScreenView, type SoundOption } from "@pekwaab/ui-domain";
 import { AutoDismissButton } from "@pekwaab/ui-web";
 import { createMapLibreAdapter, type MapAdapter } from "./map/MapPort";
 import {
@@ -60,6 +60,13 @@ function MapScreen() {
     const paint = (next: MapScreenView) => {
       map.render(next, next.flags.follow);
       const point = map.project(next.vehicle.lng, next.vehicle.lat);
+      const [aheadLng, aheadLat] = offsetMeters(
+        next.vehicle.lng,
+        next.vehicle.lat,
+        next.map.bearingDeg,
+        60,
+      );
+      const ahead = map.project(aheadLng, aheadLat);
       store.set(vehicleScreenAtom, { x: point.x, y: point.y, visible: map.ready() });
       (window as unknown as { __pekwaab: unknown }).__pekwaab = {
         speed: Number(next.speed.value),
@@ -70,6 +77,8 @@ function MapScreen() {
         ready: map.ready(),
         x: point.x,
         y: point.y,
+        aheadX: ahead.x,
+        aheadY: ahead.y,
         soundVisible: next.sound.visible,
         cost: next.stats.find((stat) => stat.id === "cost")?.value,
       };
