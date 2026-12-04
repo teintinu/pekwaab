@@ -44,7 +44,8 @@ public final class SimulatedVehicle {
         let b = Route.points[(segment + 1) % Route.points.count]
         let lng = a.lng + (b.lng - a.lng) * progress
         let lat = a.lat + (b.lat - a.lat) * progress
-        let heading = (atan2(b.lng - a.lng, b.lat - a.lat) * 180 / .pi + 360)
+        let midLat = (a.lat + b.lat) / 2 * .pi / 180
+        let heading = (atan2((b.lng - a.lng) * cos(midLat), b.lat - a.lat) * 180 / .pi + 360)
             .truncatingRemainder(dividingBy: 360)
         return VehicleState(lng: lng, lat: lat, headingDeg: heading, speedKmh: speedKmh)
     }
