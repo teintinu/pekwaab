@@ -1,243 +1,243 @@
 # Design tokens
 
-**Anexo de [`SPECs.md`](SPECs.md).** Valores visuais normativos para PWA, Android e iOS. A **semântica**
-dos tokens é compartilhada; o **valor** pode variar por plataforma quando a plataforma exige.
+**Appendix to [`SPECs.md`](SPECs.md).** Normative visual values for PWA, Android and iOS. The **semantics**
+of the tokens are shared; the **value** may vary per platform when the platform requires it.
 
-Regras gerais:
+General rules:
 
-- Componente referencia token, **nunca** hex cru.
-- Dia/noite é troca de token, não de layout, espaçamento ou hierarquia.
-- Cor nunca é o único código de categoria/estado (WCAG 1.4.1).
-- Contraste de texto ≥ 4,5:1; elemento semântico sobre mapa ≥ 3:1.
-- Toda animação respeita `prefers-reduced-motion` / setting equivalente.
+- A component references a token, **never** a raw hex.
+- Day/night is a token swap, not a layout, spacing or hierarchy swap.
+- Color is never the only code for category/state (WCAG 1.4.1).
+- Text contrast ≥ 4.5:1; semantic element over the map ≥ 3:1.
+- Every animation respects `prefers-reduced-motion` / an equivalent setting.
 
-Arquivos de marca e ícones: [`assets/`](assets/).
+Brand and icon files: [`assets/`](assets/).
 
 ---
 
-## 1. Marca
+## 1. Brand
 
-| Elemento | Valor | Uso |
+| Element | Value | Usage |
 |---|---|---|
-| Areia (`brand.sand`) | `#F4F2EC` | fundo de app, superfície clara |
-| Verde profundo (`brand.green`) | `#1B4D3E` | marca, ação primária no dia, texto de destaque |
-| Terracota (`brand.terracotta`) | `#C86D44` | **decoração** (ponto, traço, ícone de marca), nunca texto/fundo de controle rotulado |
+| Sand (`brand.sand`) | `#F4F2EC` | app background, light surface |
+| Deep green (`brand.green`) | `#1B4D3E` | brand, primary action in the day, highlight text |
+| Terracotta (`brand.terracotta`) | `#C86D44` | **decoration** (dot, stroke, brand icon), never text/labeled control background |
 
-O logo é o símbolo do "p" com o ponto terracota. Formas:
+The logo is the "p" symbol with the terracotta dot. Forms:
 
-| Arquivo | Uso |
+| File | Usage |
 |---|---|
-| [`assets/brand/logo.svg`](assets/brand/logo.svg) | lockup horizontal: marca + wordmark "Pekwaab" (Montserrat 700) |
-| [`assets/brand/icon.svg`](assets/brand/icon.svg) | ícone transparente, cabeçalho, favicon |
-| [`assets/brand/icon-square.svg`](assets/brand/icon-square.svg) | ícone quadrado com fundo areia e cantos 112/512 |
-| [`assets/brand/icon-maskable.svg`](assets/brand/icon-maskable.svg) | PWA maskable, margem de segurança |
-| [`assets/brand/icon-app.svg`](assets/brand/icon-app.svg) | ícone de app/loja |
+| [`assets/brand/logo.svg`](assets/brand/logo.svg) | horizontal lockup: brand + "Pekwaab" wordmark (Montserrat 700) |
+| [`assets/brand/icon.svg`](assets/brand/icon.svg) | transparent icon, header, favicon |
+| [`assets/brand/icon-square.svg`](assets/brand/icon-square.svg) | square icon with sand background and 112/512 corners |
+| [`assets/brand/icon-maskable.svg`](assets/brand/icon-maskable.svg) | PWA maskable, safety margin |
+| [`assets/brand/icon-app.svg`](assets/brand/icon-app.svg) | app/store icon |
 
-**Wordmark.** "Pekwaab" em Montserrat 700/800, caixa alta/baixa como no lockup, sem esticar, contornar ou
-recolorir fora dos tokens. O `<text>` do `logo.svg` depende da fonte; se Montserrat não estiver disponível,
-o fallback é Inter/Helvetica e o desenho da marca **não** muda. Para material de loja, gere PNG/SVG com a
-fonte embarcada no build.
+**Wordmark.** "Pekwaab" in Montserrat 700/800, upper/lower case as in the lockup, without stretching,
+outlining or recoloring outside the tokens. The `<text>` in `logo.svg` depends on the font; if Montserrat is
+not available, the fallback is Inter/Helvetica and the brand drawing does **not** change. For store material,
+generate PNG/SVG with the font embedded in the build.
 
-**Não** recolorir, distorcer, adicionar sombra/contorno, rotacionar ou trocar o ponto terracota. Área de
-respiro mínima: 25% da altura do símbolo em todos os lados.
-
----
-
-## 2. Cor — tema claro (dia)
-
-| Token | Hex | Papel | Contraste |
-|---|---|---|---|
-| `color.bg.app` | `#F4F2EC` | fundo de página/sheet atrás dos cartões (areia) | — |
-| `color.bg.surface` | `#FFFFFF` | barras, sheets, cartões, popups | — |
-| `color.bg.subtle` | `#E3ECE8` | linha selecionada, chip, campo embutido | texto 13,28 |
-| `color.bg.inverse` | `#113329` | toast, tooltip, snackbar | texto inverso 12,27 |
-| `color.bg.scrim` | `#0F1715` 40% | escurecer atrás de sheet/gaveta | — |
-| `color.text.primary` | `#182420` | corpo e títulos | 16,01 sobre surface |
-| `color.text.secondary` | `#3F4A47` | texto de apoio, sub-rótulo | 9,20 |
-| `color.text.muted` | `#5A6662` | metadado, unidade, timestamp | 5,98 surface · 5,34 areia |
-| `color.text.on-inverse` | `#F4F2EC` | texto sobre `bg.inverse` | 12,27 |
-| `color.text.disabled` | `#8A9490` | rótulo desabilitado (≥ 3:1) | 3,13 |
-| `color.text.accent` | `#1B4D3E` | link, rótulo selecionado | 9,64 |
-| `color.border.hairline` | `#DCD8CE` | divisor decorativo | 1,42 |
-| `color.border.strong` | `#7C8783` | borda de input, trilho de switch desligado | 3,72 |
-| `color.border.focus` | `#1B4D3E` | anel de foco 2 px + offset 2 px | 9,64 |
-| `color.action.primary.bg` | `#1B4D3E` | botão primário preenchido | 9,64 (texto branco) |
-| `color.action.primary.fg` | `#FFFFFF` | rótulo/ícone no primário | 9,64 |
-| `color.action.primary.pressed` | `#113329` | primário pressionado | 13,73 |
-| `color.action.secondary.bg` | `#FFFFFF` | botão outline/quiet | — |
-| `color.action.secondary.fg` | `#1B4D3E` | rótulo no secundário | 9,64 |
-| `color.action.report.bg` | `#A9502C` | botão de reporte (terracota acessível) | 5,43 (branco) |
-| `color.action.report.pressed` | `#9E4A28` | reporte pressionado | 6,06 |
-| `color.state.success.fg` | `#2E7D5B` | salvo, online, concedido | 5,00 |
-| `color.state.success.bg` | `#E6F2EC` | superfície de sucesso | texto 13,93 |
-| `color.state.warning.fg` | `#B45309` | atenção, cache, GPS fraco | 5,02 |
-| `color.state.warning.bg` | `#FBF0E1` | superfície de atenção | texto 14,22 |
-| `color.state.danger.fg` | `#B02A2A` | erro, excesso, destrutivo | 6,54 |
-| `color.state.danger.bg` | `#FBE9E9` | superfície de erro | texto 13,67 |
-| `color.state.info.fg` | `#1D4ED8` | informativo, link de timestamp | 6,70 |
-| `color.state.info.bg` | `#E8EFFD` | superfície informativa | texto 13,87 |
-
-O terracota de marca `#C86D44` é **decoração**: 3,67 contra branco, reprova como texto. Por isso o botão de
-reporte usa `#A9502C`, que passa com glifo e rótulo brancos.
+**Do not** recolor, distort, add a shadow/outline, rotate or change the terracotta dot. Minimum clear space:
+25% of the symbol height on all sides.
 
 ---
 
-## 3. Cor — tema escuro (noite)
+## 2. Color — light theme (day)
 
-Noite **não** é dia invertido. Superfícies sobem de tom ao flutuar; texto esquenta para reduzir halation;
-preenchimentos saturados dão lugar a tom médio com rótulo escuro.
-
-| Token | Hex | Papel | Contraste |
+| Token | Hex | Role | Contrast |
 |---|---|---|---|
-| `color.bg.app` | `#0F1715` | fundo (asfalto molhado) | — |
-| `color.bg.surface` | `#182421` | barras, sheets, cartões | — |
-| `color.bg.subtle` | `#1F332D` | selecionado, chip, campo | texto 11,95 |
-| `color.bg.inverse` | `#F4F2EC` | toast/tooltip (invertido à noite) | texto inverso 16,26 |
-| `color.bg.scrim` | `#000000` 55% | escurecer sheet | — |
-| `color.text.primary` | `#F4F2EC` | corpo e título | 14,29 |
-| `color.text.secondary` | `#C6D0CC` | apoio | 10,12 |
-| `color.text.muted` | `#9AA8A3` | metadado | 6,48 surface · 7,22 mapa |
-| `color.text.on-inverse` | `#0F1715` | texto sobre inverso | 16,26 |
-| `color.text.disabled` | `#5E6F69` | desabilitado (≥ 3:1) | 3,01 |
-| `color.text.accent` | `#7FCFB4` | link/selecionado | 8,75 |
-| `color.border.hairline` | `#263833` | divisor | 1,29 |
-| `color.border.strong` | `#6B7D77` | borda de input | 3,67 |
-| `color.border.focus` | `#7FCFB4` | anel de foco | 8,75 |
-| `color.action.primary.bg` | `#3D997D` | primário | 5,24 (**rótulo escuro**) |
-| `color.action.primary.fg` | `#0F1715` | rótulo no primário noturno | 5,24 |
-| `color.action.primary.pressed` | `#4DB394` | pressionado | 7,10 |
+| `color.bg.app` | `#F4F2EC` | page/sheet background behind the cards (sand) | — |
+| `color.bg.surface` | `#FFFFFF` | bars, sheets, cards, popups | — |
+| `color.bg.subtle` | `#E3ECE8` | selected row, chip, inset field | text 13.28 |
+| `color.bg.inverse` | `#113329` | toast, tooltip, snackbar | inverse text 12.27 |
+| `color.bg.scrim` | `#0F1715` 40% | darken behind sheet/drawer | — |
+| `color.text.primary` | `#182420` | body and headings | 16.01 on surface |
+| `color.text.secondary` | `#3F4A47` | supporting text, sub-label | 9.20 |
+| `color.text.muted` | `#5A6662` | metadata, unit, timestamp | 5.98 surface · 5.34 sand |
+| `color.text.on-inverse` | `#F4F2EC` | text on `bg.inverse` | 12.27 |
+| `color.text.disabled` | `#8A9490` | disabled label (≥ 3:1) | 3.13 |
+| `color.text.accent` | `#1B4D3E` | link, selected label | 9.64 |
+| `color.border.hairline` | `#DCD8CE` | decorative divider | 1.42 |
+| `color.border.strong` | `#7C8783` | input border, off switch track | 3.72 |
+| `color.border.focus` | `#1B4D3E` | focus ring 2 px + offset 2 px | 9.64 |
+| `color.action.primary.bg` | `#1B4D3E` | filled primary button | 9.64 (white text) |
+| `color.action.primary.fg` | `#FFFFFF` | label/icon on the primary | 9.64 |
+| `color.action.primary.pressed` | `#113329` | pressed primary | 13.73 |
+| `color.action.secondary.bg` | `#FFFFFF` | outline/quiet button | — |
+| `color.action.secondary.fg` | `#1B4D3E` | label on the secondary | 9.64 |
+| `color.action.report.bg` | `#A9502C` | report button (accessible terracotta) | 5.43 (white) |
+| `color.action.report.pressed` | `#9E4A28` | pressed report | 6.06 |
+| `color.state.success.fg` | `#2E7D5B` | saved, online, granted | 5.00 |
+| `color.state.success.bg` | `#E6F2EC` | success surface | text 13.93 |
+| `color.state.warning.fg` | `#B45309` | attention, cache, weak GPS | 5.02 |
+| `color.state.warning.bg` | `#FBF0E1` | attention surface | text 14.22 |
+| `color.state.danger.fg` | `#B02A2A` | error, speeding, destructive | 6.54 |
+| `color.state.danger.bg` | `#FBE9E9` | error surface | text 13.67 |
+| `color.state.info.fg` | `#1D4ED8` | informational, timestamp link | 6.70 |
+| `color.state.info.bg` | `#E8EFFD` | informational surface | text 13.87 |
+
+The brand terracotta `#C86D44` is **decoration**: 3.67 against white, it fails as text. That is why the
+report button uses `#A9502C`, which passes with a white glyph and label.
+
+---
+
+## 3. Color — dark theme (night)
+
+Night is **not** inverted day. Surfaces step up in tone when floating; text warms to reduce halation;
+saturated fills give way to a mid tone with a dark label.
+
+| Token | Hex | Role | Contrast |
+|---|---|---|---|
+| `color.bg.app` | `#0F1715` | background (wet asphalt) | — |
+| `color.bg.surface` | `#182421` | bars, sheets, cards | — |
+| `color.bg.subtle` | `#1F332D` | selected, chip, field | text 11.95 |
+| `color.bg.inverse` | `#F4F2EC` | toast/tooltip (inverted at night) | inverse text 16.26 |
+| `color.bg.scrim` | `#000000` 55% | darken sheet | — |
+| `color.text.primary` | `#F4F2EC` | body and heading | 14.29 |
+| `color.text.secondary` | `#C6D0CC` | support | 10.12 |
+| `color.text.muted` | `#9AA8A3` | metadata | 6.48 surface · 7.22 map |
+| `color.text.on-inverse` | `#0F1715` | text on the inverse | 16.26 |
+| `color.text.disabled` | `#5E6F69` | disabled (≥ 3:1) | 3.01 |
+| `color.text.accent` | `#7FCFB4` | link/selected | 8.75 |
+| `color.border.hairline` | `#263833` | divider | 1.29 |
+| `color.border.strong` | `#6B7D77` | input border | 3.67 |
+| `color.border.focus` | `#7FCFB4` | focus ring | 8.75 |
+| `color.action.primary.bg` | `#3D997D` | primary | 5.24 (**dark label**) |
+| `color.action.primary.fg` | `#0F1715` | label on the night primary | 5.24 |
+| `color.action.primary.pressed` | `#4DB394` | pressed | 7.10 |
 | `color.action.secondary.bg` | `#182421` | quiet | — |
-| `color.action.secondary.fg` | `#7FCFB4` | rótulo | 8,75 |
-| `color.action.report.bg` | `#E07D52` | reporte noturno | 6,26 (**rótulo escuro**) |
-| `color.action.report.pressed` | `#E58C63` | pressionado | 7,16 |
-| `color.state.success.fg` | `#45A87D` | sucesso | 5,45 |
-| `color.state.warning.fg` | `#EDA042` | atenção | 7,39 |
-| `color.state.danger.fg` | `#F26D6D` | erro/excesso | 5,47 |
-| `color.state.info.fg` | `#63B3ED` | informativo | 7,82 |
+| `color.action.secondary.fg` | `#7FCFB4` | label | 8.75 |
+| `color.action.report.bg` | `#E07D52` | night report | 6.26 (**dark label**) |
+| `color.action.report.pressed` | `#E58C63` | pressed | 7.16 |
+| `color.state.success.fg` | `#45A87D` | success | 5.45 |
+| `color.state.warning.fg` | `#EDA042` | attention | 7.39 |
+| `color.state.danger.fg` | `#F26D6D` | error/speeding | 5.47 |
+| `color.state.info.fg` | `#63B3ED` | informational | 7.82 |
 
-**Regra noturna que é fácil errar:** rótulo branco sobre `#3D997D` dá 3,47:1 e reprova. Primário e reporte
-noturnos usam `color.action.*.fg` escuro. O par de tokens existe para ninguém precisar lembrar disso.
+**Night rule that is easy to get wrong:** a white label on `#3D997D` gives 3.47:1 and fails. The night
+primary and report use the dark `color.action.*.fg`. The token pair exists so that nobody has to remember
+this.
 
 ---
 
-## 4. Cartografia do mapa
+## 4. Map cartography
 
-Estilo do mapa é token set: o mesmo hex existe no style JSON de cada cliente.
+Map style is a token set: the same hex exists in each client's style JSON.
 
-| Token | Dia | Noite | Nota |
+| Token | Day | Night | Note |
 |---|---|---|---|
-| `map.land` | `#EFEDE6` | `#121917` | base, levemente mais escura que `bg.app` |
-| `map.water` | `#AFCBD4` | `#16303A` | plano, sem gradiente (bateria) |
-| `map.park` | `#D8E6CE` | `#1A2A22` | verde dessaturado, nunca o verde da marca |
-| `map.building` | `#E4E0D6` | `#1B2622` | só zoom ≥ 16 |
-| `map.road.major` | `#FFFFFF` | `#3A4743` | 4–8 px por zoom |
+| `map.land` | `#EFEDE6` | `#121917` | base, slightly darker than `bg.app` |
+| `map.water` | `#AFCBD4` | `#16303A` | flat, no gradient (battery) |
+| `map.park` | `#D8E6CE` | `#1A2A22` | desaturated green, never the brand green |
+| `map.building` | `#E4E0D6` | `#1B2622` | zoom ≥ 16 only |
+| `map.road.major` | `#FFFFFF` | `#3A4743` | 4–8 px per zoom |
 | `map.road.minor` | `#F7F5F0` | `#2A3532` | 2–4 px |
-| `map.road.casing` | `#D9D4C7` | `#0C1210` | separa via do terreno |
-| `map.label` | `#4C5754` | `#B9C6C1` | 7,50 / 10,12 sobre via |
-| `map.label.halo` | `#FFFFFF` 80% | `#0F1715` 70% | legibilidade sobre qualquer fill |
+| `map.road.casing` | `#D9D4C7` | `#0C1210` | separates the road from the terrain |
+| `map.label` | `#4C5754` | `#B9C6C1` | 7.50 / 10.12 on road |
+| `map.label.halo` | `#FFFFFF` 80% | `#0F1715` 70% | legibility over any fill |
 
-Nota honesta: a cartografia usa degraus tonais abaixo de 3:1 (`water` vs `land` 1,46; `road` vs `land`
-1,17). Isso é aceitável porque o mapa é ilustração contínua e a estrutura vem de contorno/casing. O que
-**obriga** 3:1 é todo overlay interativo/semântico (marcador, círculo de precisão, pino, linha de trânsito,
-linha de rota, placa).
+Honest note: the cartography uses tonal steps below 3:1 (`water` vs `land` 1.46; `road` vs `land` 1.17).
+This is acceptable because the map is a continuous illustration and the structure comes from
+outline/casing. What **requires** 3:1 is every interactive/semantic overlay (marker, accuracy circle, pin,
+traffic line, route line, sign).
 
 ---
 
-## 5. POI e perigos
+## 5. POI and hazards
 
-POIs são `map.poi.*`. Cada categoria tem fill e glifo; o glifo é branco no dia e escuro à noite. O fill
-atinge 3:1 contra `map.land` e o glifo 3:1 contra o fill.
+POIs are `map.poi.*`. Each category has a fill and a glyph; the glyph is white in the day and dark at
+night. The fill reaches 3:1 against `map.land` and the glyph 3:1 against the fill.
 
-| Categoria | Fill dia | Fill noite | Glifo | Dia vs land |
+| Category | Day fill | Night fill | Glyph | Day vs land |
 |---|---|---|---|---|
-| `map.poi.fuel` | `#1B4D3E` | `#4FD1C5` | branco / escuro | 8,23 |
-| `map.poi.charging` | `#1D4ED8` | `#63B3ED` | branco / escuro | 5,72 |
-| `map.poi.parking` | `#6D28D9` | `#B794F4` | branco / escuro | 6,07 |
-| `map.poi.food` | `#A9502C` | `#F6AD55` | branco / escuro | 4,63 |
-| `map.poi.hazard` | `#B02A2A` | `#FEB2B2` | branco / escuro | 5,58 |
-| `map.poi.police` | `#1E3A8A` | `#93C5FD` | branco / escuro | 8,84 |
-| `map.poi.camera` | `#7F1D1D` | `#FCA5A5` | branco / escuro | 8,55 |
-| `map.poi.traffic_light` | `#8A6D00` | `#E5C158` | branco / escuro | 4,20 |
-| `map.poi.neutral` | `#4C5754` | `#9AA8A3` | branco / escuro | 6,41 |
+| `map.poi.fuel` | `#1B4D3E` | `#4FD1C5` | white / dark | 8.23 |
+| `map.poi.charging` | `#1D4ED8` | `#63B3ED` | white / dark | 5.72 |
+| `map.poi.parking` | `#6D28D9` | `#B794F4` | white / dark | 6.07 |
+| `map.poi.food` | `#A9502C` | `#F6AD55` | white / dark | 4.63 |
+| `map.poi.hazard` | `#B02A2A` | `#FEB2B2` | white / dark | 5.58 |
+| `map.poi.police` | `#1E3A8A` | `#93C5FD` | white / dark | 8.84 |
+| `map.poi.camera` | `#7F1D1D` | `#FCA5A5` | white / dark | 8.55 |
+| `map.poi.traffic_light` | `#8A6D00` | `#E5C158` | white / dark | 4.20 |
+| `map.poi.neutral` | `#4C5754` | `#9AA8A3` | white / dark | 6.41 |
 
-Fills noturnos foram escolhidos para ≥ 3:1 contra `map.land` `#121917` e usam glifo escuro quando o fill é
-claro. **Nunca** use cor como único código: cada pino tem glifo próprio e, quando duas categorias são
-parecidas (perigo vs polícia), contorno de peso distinto.
+Night fills were chosen for ≥ 3:1 against `map.land` `#121917` and use a dark glyph when the fill is light.
+**Never** use color as the only code: each pin has its own glyph and, when two categories are similar
+(hazard vs police), a distinct-weight outline.
 
 ---
 
-## 6. Rota e trânsito
+## 6. Route and traffic
 
-Definidos desde o Marco 1 para o estilo do mapa ficar estável; renderizados a partir do Marco 3.
+Defined from Milestone 1 so the map style stays stable; rendered from Milestone 3.
 
-| Token | Dia | Noite | Contraste |
+| Token | Day | Night | Contrast |
 |---|---|---|---|
-| `map.route` | `#2F6FEB` | `#5AA2FF` | 3,90 vs land dia · 6,84 noite |
-| `map.route.casing` | `#FFFFFF` 90% | `#0F1715` 80% | separação de borda, não significado |
-| `map.route.alternative` | `#A9B8CC` | `#5B6B82` | 2,1 — sempre com bolha de tempo |
-| `map.route.travelled` | `#9AA8A3` 60% | `#5E6F69` 60% | some atrás do veículo |
-| `map.traffic.slow` | `#B45309` | `#F6AD55` | 4,29 · 9,37 |
-| `map.traffic.heavy` | `#A83232` | `#FF8787` | 5,66 · 7,70 |
-| `map.traffic.stopped` | `#7F1D1D` | `#C53030` | 8,55 · 3,26 |
+| `map.route` | `#2F6FEB` | `#5AA2FF` | 3.90 vs land day · 6.84 night |
+| `map.route.casing` | `#FFFFFF` 90% | `#0F1715` 80% | border separation, not meaning |
+| `map.route.alternative` | `#A9B8CC` | `#5B6B82` | 2.1 — always with a time bubble |
+| `map.route.traveled` | `#9AA8A3` 60% | `#5E6F69` 60% | fades behind the vehicle |
+| `map.traffic.slow` | `#B45309` | `#F6AD55` | 4.29 · 9.37 |
+| `map.traffic.heavy` | `#A83232` | `#FF8787` | 5.66 · 7.70 |
+| `map.traffic.stopped` | `#7F1D1D` | `#C53030` | 8.55 · 3.26 |
 
-Trânsito usa **largura e tracejado** como segundo canal (tracejado para parado), para daltônico.
+Traffic uses **width and dash pattern** as a second channel (dashed for stopped), for color-blind users.
 
-**Classificação da rota** (razão = duração com trânsito ÷ duração livre): < 1,15 leve (verde/azul);
-1,15–1,40 moderado (laranja); > 1,40 pesado (vermelho). Por trecho: < 60% da velocidade livre = laranja;
-< 35% = vermelho; < 15% = vermelho-escuro.
+**Route classification** (ratio = duration with traffic ÷ free-flow duration): < 1.15 light (green/blue);
+1.15–1.40 moderate (orange); > 1.40 heavy (red). Per segment: < 60% of the free-flow speed = orange;
+< 35% = red; < 15% = dark red.
 
 ---
 
-## 7. Marcador, precisão e velocidade
+## 7. Marker, accuracy and speed
 
-| Token | Dia | Noite | Nota |
+| Token | Day | Night | Note |
 |---|---|---|---|
-| `map.vehicle.fill` | `#1B4D3E` | `#7FCFB4` | ícone do veículo ativo |
-| `map.vehicle.stroke` | `#FFFFFF` | `#0F1715` | contorno para separar do mapa |
-| `map.accuracy.fill` | `#1D4ED8` 18% | `#63B3ED` 22% | círculo de precisão |
-| `map.accuracy.stroke` | `#1D4ED8` 55% | `#63B3ED` 60% | borda |
-| `speed.normal.bg` | `#FFFFFF` | `#182421` | velocímetro |
-| `speed.normal.fg` | `#182420` | `#F4F2EC` | número |
-| `speed.warning.fg` | `#B45309` | `#EDA042` | atenção (L < v ≤ L+T) |
-| `speed.over.bg` | `#E02424` | `#F05252` | excesso |
-| `speed.over.fg` | `#FFFFFF` | `#0F1715` | número no excesso |
-| `speed.limit.plate` | `#FFFFFF` | `#F4F2EC` | placa (aro vermelho) |
-| `speed.limit.ring` | `#B02A2A` | `#F26D6D` | aro |
-| `speed.limit.text` | `#182420` | `#0F1715` | número |
+| `map.vehicle.fill` | `#1B4D3E` | `#7FCFB4` | active vehicle icon |
+| `map.vehicle.stroke` | `#FFFFFF` | `#0F1715` | outline to separate it from the map |
+| `map.accuracy.fill` | `#1D4ED8` 18% | `#63B3ED` 22% | accuracy circle |
+| `map.accuracy.stroke` | `#1D4ED8` 55% | `#63B3ED` 60% | border |
+| `speed.normal.bg` | `#FFFFFF` | `#182421` | speedometer |
+| `speed.normal.fg` | `#182420` | `#F4F2EC` | number |
+| `speed.warning.fg` | `#B45309` | `#EDA042` | attention (L < v ≤ L+T) |
+| `speed.over.bg` | `#E02424` | `#F05252` | speeding |
+| `speed.over.fg` | `#FFFFFF` | `#0F1715` | number when speeding |
+| `speed.limit.plate` | `#FFFFFF` | `#F4F2EC` | sign (red ring) |
+| `speed.limit.ring` | `#B02A2A` | `#F26D6D` | ring |
+| `speed.limit.text` | `#182420` | `#0F1715` | number |
 
-Estados do velocímetro: **normal** (v ≤ L), **atenção** (L < v ≤ L+T, número laranja/âmbar), **excesso**
-(v > L+T, fundo vermelho, pulso 600 ms), **severo** (v > L+20, pulso 400 ms e borda pulsante), **sem
-limite** (placa oculta, nunca vermelho). Entrada após 2 s; saída após 1 s; carência de 5 s quando o limite
-cai.
+Speedometer states: **normal** (v ≤ L), **attention** (L < v ≤ L+T, orange/amber number), **speeding**
+(v > L+T, red background, 600 ms pulse), **severe** (v > L+20, 400 ms pulse and pulsing border), **no
+limit** (sign hidden, never red). Entry after 2 s; exit after 1 s; 5 s grace period when the limit drops.
 
 ---
 
-## 8. Tipografia
+## 8. Typography
 
-| Token | Valor | Uso |
+| Token | Value | Usage |
 |---|---|---|
-| `font.family` | Inter (web), Roboto (Android), SF (iOS) | sans geométrica |
-| `font.tabular` | feature `tnum` | velocidade, distância, ETA, dinheiro |
-| `font.size.display` | 32 sp | distância da manobra |
-| `font.size.title` | 24 sp | ETA, título de sheet |
-| `font.size.body` | 16 sp | corpo |
-| `font.size.label` | 14 sp | rótulo/apoio |
-| `font.size.meta` | 12 sp | metadado/unidade |
-| `font.weight.regular` | 400 | corpo |
-| `font.weight.medium` | 500 | rótulo |
-| `font.weight.bold` | 700 | número/destaque |
-| `font.line-height.tight` | 1,1 | display |
-| `font.line-height.body` | 1,4 | corpo |
+| `font.family` | Inter (web), Roboto (Android), SF (iOS) | geometric sans |
+| `font.tabular` | feature `tnum` | speed, distance, ETA, money |
+| `font.size.display` | 32 sp | maneuver distance |
+| `font.size.title` | 24 sp | ETA, sheet title |
+| `font.size.body` | 16 sp | body |
+| `font.size.label` | 14 sp | label/support |
+| `font.size.meta` | 12 sp | metadata/unit |
+| `font.weight.regular` | 400 | body |
+| `font.weight.medium` | 500 | label |
+| `font.weight.bold` | 700 | number/highlight |
+| `font.line-height.tight` | 1.1 | display |
+| `font.line-height.body` | 1.4 | body |
 
-Escala: razão ~1,2. Números de velocidade/ETA/distância em **fonte tabular** para não "dançar". Texto de
-manobra ≥ 28 sp em navegação. Suportar escala de texto do sistema até 200% sem quebrar telas críticas;
-truncar com reticências apenas em nome de via secundário.
+Scale: ratio ~1.2. Speed/ETA/distance numbers in a **tabular font** so they do not "dance". Maneuver text
+≥ 28 sp in navigation. Support the system text scale up to 200% without breaking critical screens;
+truncate with an ellipsis only in a secondary road name.
 
 ---
 
-## 9. Espaçamento, tamanho e layout
+## 9. Spacing, size and layout
 
-| Token | Valor |
+| Token | Value |
 |---|---|
 | `space.1` | 4 px |
 | `space.2` | 8 px |
@@ -259,69 +259,70 @@ truncar com reticências apenas em nome de via secundário.
 | `icon.xl` | 40 px |
 | `report.grid.icon` | 72 px |
 
-- Alvo mínimo 44×44; 56 dp recomendado em navegação.
-- Safe areas: `env(safe-area-inset-*)` na web, insets nativos nas outras.
-- Sheet nunca atinge 100% da altura; o marcador permanece visível.
-- Uma ação primária por superfície, dentro da zona alcançável com uma mão.
-- Barra de manobra ~96 dp; mini-banner 40 dp; barra de ETA 72 dp; velocímetro ~64 dp; placa 56 dp.
+- Minimum target 44×44; 56 dp recommended in navigation.
+- Safe areas: `env(safe-area-inset-*)` on the web, native insets on the others.
+- A sheet never reaches 100% of the height; the marker stays visible.
+- One primary action per surface, inside the zone reachable with one hand.
+- Maneuver bar ~96 dp; mini-banner 40 dp; ETA bar 72 dp; speedometer ~64 dp; sign 56 dp.
 
 ---
 
-## 10. Elevação, borda e foco
+## 10. Elevation, border and focus
 
-| Token | Dia | Noite |
+| Token | Day | Night |
 |---|---|---|
 | `elevation.1` | `0 1px 2px #00000014` | `0 1px 2px #00000040` |
 | `elevation.2` | `0 4px 12px #0000001F` | `0 4px 12px #00000059` |
 | `elevation.3` | `0 8px 24px #00000029` | `0 8px 24px #00000073` |
 | `border.width` | 1 px | 1 px |
-| `border.focus.width` | 2 px + offset 2 px | idem |
+| `border.focus.width` | 2 px + offset 2 px | same |
 | `scrim` | `bg.scrim` | `bg.scrim` |
 
-Foco sempre visível, inclusive em mapa e em controle sobre imagem. Não remover outline sem substituto.
+Focus always visible, including on the map and on a control over an image. Do not remove the outline
+without a replacement.
 
 ---
 
-## 11. Movimento
+## 11. Motion
 
-| Elemento | Animação | Duração | Easing |
+| Element | Animation | Duration | Easing |
 |---|---|---|---|
-| Entrada de busca | sobe de baixo | 300 ms | ease-out |
-| Menu lateral | desliza + escurece | 250 ms | ease-out |
-| Câmera ao escolher destino | voo para enquadrar | 700 ms | ease-in-out |
-| Desenho da rota | traça origem→destino | 600 ms | ease-in-out |
-| Troca de rota | cor + z-order | 200 ms | ease |
-| Bolha de tempo | escala 0,8→1 | 180 ms | ease-out |
-| Pino caindo | queda + quique | 200 ms | cubic-bezier(.3,1.5,.5,1) |
-| Sheet inferior | snap em 3 alturas | 250 ms | spring |
-| Início da navegação | sheet desce, banner entra, câmera inclina | 600 ms | ease-in-out |
-| Troca de manobra | banner sai/entra | 200 ms | ease |
-| Distância < 100 m | pulso 1,0↔1,08 | 500 ms loop | ease-in-out |
-| ETA/tempo | roll vertical do dígito | 250 ms | ease-out |
-| Veículo | interpolação posição/rumo | 1 s entre leituras | linear |
-| Precisão parada | respira 1,0↔1,15 | 2 s loop | ease-in-out |
-| Popup | sobe 24 dp + fade | 250/180 ms | ease-out/in |
-| Barra de tempo | encolhe | tempo do popup | linear |
-| Radar | pisca 1,0→1,2→1,0 | 600 ms loop | ease-in-out |
-| Excesso | fundo vermelho + pulso | 200 ms entrada; 600 ms loop | ease |
-| Placa muda | pop 0,8→1,05→1,0 | 250 ms | ease-out |
-| "+10" | sobe e some | 800 ms | ease-out |
-| Reporte | ícone "voa" ao mapa | 400 ms | ease-in-out |
-| Chegada | bandeira escala + balanço | 800 ms | spring |
-| Recalculando | linha antiga cinza → nova desenha | 300 + 500 ms | ease |
-| Dia ↔ Noite | cross-fade de estilo | 1 s | linear |
+| Search entry | rises from the bottom | 300 ms | ease-out |
+| Side menu | slides + dims | 250 ms | ease-out |
+| Camera when choosing a destination | flight to frame | 700 ms | ease-in-out |
+| Route drawing | traces origin→destination | 600 ms | ease-in-out |
+| Route change | color + z-order | 200 ms | ease |
+| Time bubble | scales 0.8→1 | 180 ms | ease-out |
+| Dropping pin | fall + bounce | 200 ms | cubic-bezier(.3,1.5,.5,1) |
+| Bottom sheet | snaps to 3 heights | 250 ms | spring |
+| Navigation start | sheet descends, banner enters, camera tilts | 600 ms | ease-in-out |
+| Maneuver change | banner leaves/enters | 200 ms | ease |
+| Distance < 100 m | pulse 1.0↔1.08 | 500 ms loop | ease-in-out |
+| ETA/time | vertical digit roll | 250 ms | ease-out |
+| Vehicle | position/heading interpolation | 1 s between readings | linear |
+| Stationary accuracy | breathes 1.0↔1.15 | 2 s loop | ease-in-out |
+| Popup | rises 24 dp + fade | 250/180 ms | ease-out/in |
+| Time bar | shrinks | popup duration | linear |
+| Speed camera | blinks 1.0→1.2→1.0 | 600 ms loop | ease-in-out |
+| Speeding | red background + pulse | 200 ms entry; 600 ms loop | ease |
+| Sign change | pop 0.8→1.05→1.0 | 250 ms | ease-out |
+| "+10" | rises and fades | 800 ms | ease-out |
+| Report | icon "flies" to the map | 400 ms | ease-in-out |
+| Arrival | flag scales + waves | 800 ms | spring |
+| Recalculating | old line greys → new one draws | 300 + 500 ms | ease |
+| Day ↔ Night | style cross-fade | 1 s | linear |
 
-Boas práticas: GPU (`transform`/`opacity`); 60 fps no velocímetro/mapa, 30 fps no resto; loops só com a tela
-ativa; reduced motion troca pulso por mudança estática e transição por corte.
+Good practices: GPU (`transform`/`opacity`); 60 fps in the speedometer/map, 30 fps in the rest; loops only
+with the screen active; reduced motion swaps the pulse for a static change and the transition for a cut.
 
 ---
 
-## 12. Ícones
+## 12. Icons
 
-Biblioteca semântica em [`assets/icons/`](assets/icons/), com nomes estáveis e mapeamento por plataforma
-(ver [`assets/icons/README.md`](assets/icons/README.md)).
+Semantic library in [`assets/icons/`](assets/icons/), with stable names and a per-platform mapping (see
+[`assets/icons/README.md`](assets/icons/README.md)).
 
-| Semântica | Web | Android | iOS |
+| Semantics | Web | Android | iOS |
 |---|---|---|---|
 | `vehicle-car` | Lucide `car` | Material `directions_car` | SF `car.fill` |
 | `vehicle-truck` | Lucide `truck` | Material `local_shipping` | SF `truck.box.fill` |
@@ -357,40 +358,40 @@ Biblioteca semântica em [`assets/icons/`](assets/icons/), com nomes estáveis e
 | `nav-u-turn` | Lucide `undo-2` | Material `u_turn_left` | SF `arrow.uturn.left` |
 | `status-speeding` | Lucide `gauge` | Material `speed` | SF `gauge.with.dots.needle.67percent` |
 
-Regras:
+Rules:
 
-- Ícone decorativo tem `aria-hidden="true"`; ícone com ação tem nome acessível próprio.
-- O glifo nunca é o único rótulo de um controle destrutivo.
-- Não copiar SVG de Waze, Organic Maps ou asset pago; usar o pacote da plataforma ou o SVG semântico deste
-  plano.
-- Tamanho base 24; `stroke-width` 2; `stroke-linecap: round`.
+- A decorative icon has `aria-hidden="true"`; an icon with an action has its own accessible name.
+- The glyph is never the only label of a destructive control.
+- Do not copy SVG from Waze, Organic Maps or a paid asset; use the platform package or this plan's semantic
+  SVG.
+- Base size 24; `stroke-width` 2; `stroke-linecap: round`.
 
 ---
 
-## 13. Implementação neutra
+## 13. Neutral implementation
 
-| Plataforma | Como consome |
+| Platform | How it consumes |
 |---|---|
-| Web | CSS custom properties (`--color-bg-surface`) geradas do token set; Tailwind mapeado para os nomes |
-| Android | `values/colors.xml` + `Theme.Material3`; tipografia com `sp`; ícones Material Symbols |
-| iOS | `Color` no asset catalog + `UIFont.preferredFont`; SF Symbols |
+| Web | CSS custom properties (`--color-bg-surface`) generated from the token set; Tailwind mapped to the names |
+| Android | `values/colors.xml` + `Theme.Material3`; typography with `sp`; Material Symbols icons |
+| iOS | `Color` in the asset catalog + `UIFont.preferredFont`; SF Symbols |
 
-O nome do token é o contrato; o valor pode variar quando a plataforma exige. Um teste de contrato de UI
-verifica que todo token usado existe nos três conjuntos, e um snapshot asserta estrutura/aria, **nunca
-pixel**.
+The token name is the contract; the value may vary when the platform requires it. A UI contract test
+verifies that every token used exists in the three sets, and a snapshot asserts structure/aria, **never**
+pixel.
 
 ---
 
-## 14. Checklist de revisão visual
+## 14. Visual review checklist
 
-- [ ] Nenhum hex cru em componente; só token.
-- [ ] Dia e noite usam o mesmo layout e a mesma hierarquia.
-- [ ] Contraste de texto ≥ 4,5:1 e semântico ≥ 3:1 nos dois temas.
-- [ ] Cor não é o único canal de categoria/estado.
-- [ ] Alvos ≥ 44×44 (56 em navegação) e espaçamento suficiente.
-- [ ] Foco visível em todos os controles, inclusive sobre o mapa.
-- [ ] Reduced motion respeitado; loops só com tela ativa.
-- [ ] Números críticos em fonte tabular.
-- [ ] Texto escala até 200% sem quebrar telas críticas.
-- [ ] Ícone tem nome acessível quando acionável e `aria-hidden` quando decorativo.
-- [ ] Logo e ícones de app usam os SVGs de `assets/` sem recoloração.
+- [ ] No raw hex in a component; tokens only.
+- [ ] Day and night use the same layout and the same hierarchy.
+- [ ] Text contrast ≥ 4.5:1 and semantic ≥ 3:1 in both themes.
+- [ ] Color is not the only channel of category/state.
+- [ ] Targets ≥ 44×44 (56 in navigation) and enough spacing.
+- [ ] Focus visible on every control, including over the map.
+- [ ] Reduced motion respected; loops only with the screen active.
+- [ ] Critical numbers in a tabular font.
+- [ ] Text scales up to 200% without breaking critical screens.
+- [ ] An icon has an accessible name when actionable and `aria-hidden` when decorative.
+- [ ] Logo and app icons use the SVGs from `assets/` without recoloring.

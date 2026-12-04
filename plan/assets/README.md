@@ -1,54 +1,54 @@
 # Assets
 
-**Anexo de [`SPECs.md`](../SPECs.md).** Arquivos de marca e ícones prontos para o novo branch. Nada aqui
-foi copiado de Waze, Organic Maps ou biblioteca paga; os ícones são desenhos próprios e os SVGs de marca são
-do próprio projeto (MIT).
+**Annex to [`SPECs.md`](../SPECs.md).** Brand files and icons ready for the new branch. Nothing here was
+copied from Waze, Organic Maps or a paid library; the icons are original drawings and the brand SVGs are
+the project's own (MIT).
 
-## Estrutura
+## Structure
 
 ```text
 assets/
-├─ README.md          este arquivo
+├─ README.md          this file
 ├─ brand/
-│  ├─ logo.svg        lockup horizontal: marca + wordmark "Pekwaab"
-│  ├─ icon.svg        ícone transparente (favicon/cabeçalho)
-│  ├─ icon-square.svg ícone quadrado com fundo areia (raio 112/512)
-│  ├─ icon-maskable.svg ícone maskable com margem de segurança
-│  └─ icon-app.svg    ícone de app/loja
+│  ├─ logo.svg        horizontal lockup: brand + wordmark "Pekwaab"
+│  ├─ icon.svg        transparent icon (favicon/header)
+│  ├─ icon-square.svg square icon with sand background (radius 112/512)
+│  ├─ icon-maskable.svg maskable icon with a safe margin
+│  └─ icon-app.svg    app/store icon
 └─ icons/
-   ├─ README.md       catálogo semântico + mapeamento por plataforma
-   ├─ preview.html    galeria navegável
-   └─ *.svg           33 ícones 24×24 em currentColor
+   ├─ README.md       semantic catalog + per-platform mapping
+   ├─ preview.html    browsable gallery
+   └─ *.svg           33 icons 24×24 in currentColor
 ```
 
-## Uso da marca
+## Brand usage
 
-| Contexto | Arquivo | Observação |
+| Context | File | Note |
 |---|---|---|
 | Splash/PWA | `brand/icon-app.svg` | 512×512 |
-| Ícone instalável | `brand/icon-square.svg` | cantos arredondados no próprio SVG |
-| Android maskable | `brand/icon-maskable.svg` | área segura respeitada |
-| Cabeçalho/rodapé | `brand/logo.svg` | mínimo 24 px de altura |
-| Favicon | `brand/icon.svg` | funciona em 16–48 px |
-| Loja | `brand/icon-app.svg` | exportar PNG 1024×1024 no build |
+| Installable icon | `brand/icon-square.svg` | rounded corners in the SVG itself |
+| Android maskable | `brand/icon-maskable.svg` | safe area respected |
+| Header/footer | `brand/logo.svg` | minimum height 24 px |
+| Favicon | `brand/icon.svg` | works at 16–48 px |
+| Store | `brand/icon-app.svg` | export a 1024×1024 PNG in the build |
 
-**Faça:** preserve proporção, use em fundo areia ou branco, mantenha área de respiro de 25% da altura.
-**Não faça:** recoloriar, adicionar sombra/contorno, rotacionar, trocar o ponto terracota, aplicar sobre foto
-poluída sem scrim.
+**Do:** preserve the aspect ratio, use on a sand or white background, keep a clear space of 25% of the height.
+**Don't:** recolor, add a shadow/outline, rotate, change the terracotta dot, apply over a busy photo
+without a scrim.
 
-Cores de marca: areia `#F4F2EC`, verde `#1B4D3E`, terracota `#C86D44`. Detalhe em
+Brand colors: sand `#F4F2EC`, green `#1B4D3E`, terracotta `#C86D44`. Details in
 [`../DESIGN_TOKENS.md`](../DESIGN_TOKENS.md) §1.
 
-## Uso dos ícones
+## Icon usage
 
-- Tamanho base 24×24, `stroke-width: 2`, `stroke-linecap: round`, `fill: none`.
-- Cor via `currentColor`: o componente define `color`, o ícone acompanha o tema.
-- Decorativo: `aria-hidden="true"`. Acionável: nome acessível no botão, não no SVG.
-- Não redesenhar por plataforma: use o equivalente nativo (Lucide/Material/SF Symbols) listado em
-  [`icons/README.md`](icons/README.md) quando a plataforma exigir.
+- Base size 24×24, `stroke-width: 2`, `stroke-linecap: round`, `fill: none`.
+- Color via `currentColor`: the component sets `color`, the icon follows the theme.
+- Decorative: `aria-hidden="true"`. Actionable: accessible name on the button, not on the SVG.
+- Do not redraw per platform: use the native equivalent (Lucide/Material/SF Symbols) listed in
+  [`icons/README.md`](icons/README.md) when the platform requires it.
 
-## Licença e atribuição
+## License and attribution
 
-- SVGs de marca e ícones deste diretório: MIT, mesma licença do projeto.
-- Marca de terceiros (Lucide, Material Symbols, SF Symbols) é consumida via pacote, não vendorizada.
-- Dados de mapa exigem "© OpenStreetMap contributors" onde aparecerem.
+- Brand SVGs and icons in this directory: MIT, the same license as the project.
+- Third-party brands (Lucide, Material Symbols, SF Symbols) are consumed via package, not vendored.
+- Map data requires "© OpenStreetMap contributors" wherever it appears.
