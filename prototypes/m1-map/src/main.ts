@@ -1,6 +1,6 @@
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { MODE_LABEL, ROUTE, ROUTE_GEOJSON, ROUTE_STREETS, type Mode } from "./scenario";
+import { MODE_LABEL, ROUTE, ROUTE_GEOJSON, ROUTE_STREETS, tripCost, type Mode } from "./scenario";
 import { offsetMeters, routeLengthMeters, SimulatedVehicle, type VehicleState } from "./vehicle";
 
 const DARK_STYLE = "#0b1220";
@@ -61,6 +61,7 @@ const nextStreet = document.querySelector<HTMLElement>("#next-street")!;
 const arrivalLabel = document.querySelector<HTMLElement>("#arrival")!;
 const remainingLabel = document.querySelector<HTMLElement>("#remaining")!;
 const minutesLabel = document.querySelector<HTMLElement>("#minutes")!;
+const costLabel = document.querySelector<HTMLElement>("#cost")!;
 const headingLabel = document.querySelector<HTMLElement>("#heading")!;
 const modeLabel = document.querySelector<HTMLElement>("#mode-label")!;
 const modeSelect = document.querySelector<HTMLSelectElement>("#mode")!;
@@ -118,6 +119,7 @@ function render(): void {
   arrivalLabel.textContent = arrival.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   remainingLabel.textContent = (remaining / 1000).toFixed(1);
   minutesLabel.textContent = String(minutes);
+  costLabel.textContent = `€ ${tripCost(remaining / 1000).toFixed(2)}`;
   nextStreet.textContent = streetFor(0);
 
   if (state.ready) {
