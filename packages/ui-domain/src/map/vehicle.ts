@@ -1,4 +1,4 @@
-import { MODE_SPEED_KMH, ROUTE, type Mode } from "./scenario";
+import { MODE_SPEED_KMH, ROUTE, type Mode } from "./route";
 
 export interface VehicleState {
   lng: number;
@@ -16,7 +16,7 @@ function distanceMeters(aLat: number, aLng: number, bLat: number, bLng: number):
   return Math.hypot(dLat * EARTH_RADIUS_M, dLng * EARTH_RADIUS_M * Math.cos(lat));
 }
 
-/** A vehicle that drives the fixture route; it loops so the demo never ends. */
+/** Vehicle that drives the fixture route and loops forever. */
 export class SimulatedVehicle {
   private segment = 0;
   private progress = 0;
@@ -27,12 +27,12 @@ export class SimulatedVehicle {
     this.speedKmh = MODE_SPEED_KMH[mode];
   }
 
-  setMode(mode: Mode): void {
-    this.speedKmh = MODE_SPEED_KMH[mode];
-  }
-
   get travelledMeters(): number {
     return this.travelled;
+  }
+
+  setMode(mode: Mode): void {
+    this.speedKmh = MODE_SPEED_KMH[mode];
   }
 
   tick(dtSeconds: number): VehicleState {
@@ -52,7 +52,6 @@ export class SimulatedVehicle {
         this.progress = 0;
       }
     }
-
     const [aLng, aLat] = ROUTE[this.segment];
     const [bLng, bLat] = ROUTE[(this.segment + 1) % ROUTE.length];
     const lng = aLng + (bLng - aLng) * this.progress;
@@ -62,7 +61,18 @@ export class SimulatedVehicle {
   }
 }
 
-/** Destination point `meters` ahead along `bearingDeg` (haversine forward). */
+/** Total length of the fixture route, in meters. */
+export function routeLengthMeters(): number {
+  let total = 0;
+  for (let index = 0; index < ROUTE.length - 1; index += 1) {
+    const [aLng, aLat] = ROUTE[index];
+    const [bLng, bLat] = ROUTE[index + 1];
+    total += distanceMeters(aLat, aLng, bLat, bLng);
+  }
+  return total;
+}
+
+/** Destination point `meters` ahead along `bearingDeg`. */
 export function offsetMeters(
   lng: number,
   lat: number,
@@ -83,15 +93,4 @@ export function offsetMeters(
       Math.cos(angular) - Math.sin(lat1) * Math.sin(lat2),
     );
   return [(lng2 * 180) / Math.PI, (lat2 * 180) / Math.PI];
-}
-
-/** Total length of the fixture route, in meters. */
-export function routeLengthMeters(): number {
-  let total = 0;
-  for (let index = 0; index < ROUTE.length - 1; index += 1) {
-    const [aLng, aLat] = ROUTE[index];
-    const [bLng, bLat] = ROUTE[index + 1];
-    total += distanceMeters(aLat, aLng, bLat, bLng);
-  }
-  return total;
 }
