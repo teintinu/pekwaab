@@ -86,6 +86,18 @@ function MapScreen() {
         arrival: formatArrival(minutes),
         cost: tripCost(remainingMeters / 1000),
       });
+      (window as unknown as { __pekwaab: unknown }).__pekwaab = {
+        speed,
+        heading: heading.current,
+        remainingMeters,
+        cost: tripCost(remainingMeters / 1000),
+        x: point.x,
+        y: point.y,
+        ready: map.ready(),
+        paused: controls.current.paused,
+        follow: controls.current.follow,
+        mode: controls.current.mode,
+      };
     }, 100);
 
     return () => {

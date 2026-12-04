@@ -55,3 +55,17 @@ jobs:
       - run: bun install
       - run: bunx playwright install --with-deps chromium
       - run: bunx playwright test
+
+  web:
+    name: web (Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.4
+      - run: bun install
+      - run: bunx playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: bun run test
+        working-directory: apps/web
