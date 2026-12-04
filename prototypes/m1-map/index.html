@@ -23,14 +23,15 @@
       #vehicle {
         position: absolute; width: 2px; height: 2px; z-index: 2; pointer-events: none;
       }
-      #vehicle::after {
-        content: ""; position: absolute; left: -13px; top: -20px;
-        border-left: 13px solid transparent; border-right: 13px solid transparent;
-        border-bottom: 26px solid #0ea5e9; filter: drop-shadow(0 3px 6px rgba(0,0,0,.45));
-      }
       #vehicle::before {
-        content: ""; position: absolute; left: -17px; top: -17px; width: 34px; height: 34px;
-        border-radius: 50%; background: rgba(14,165,233,.25);
+        content: ""; position: absolute; left: -19px; top: -19px; width: 38px; height: 38px;
+        border-radius: 50%; background: #ffffff;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28);
+      }
+      #vehicle::after {
+        content: ""; position: absolute; left: -10px; top: -12px;
+        border-left: 10px solid transparent; border-right: 10px solid transparent;
+        border-bottom: 20px solid #0ea5e9;
       }
       #speed-badge {
         position: absolute; right: 18px; bottom: 132px; z-index: 3; width: 84px; height: 84px;
