@@ -13,7 +13,7 @@ fail(){ echo "ROOT VALIDATION FAILED: $*" >&2; exit 2; }
 
 if [ ! -d .dsh ]; then   # pre-bootstrap: this file + at most one git clone
   for e in "${entries[@]}"; do
-    case "$e" in AGENTS.md|worktrees) ;; *) [ -d "$e/.git" ] || fail "unexpected '$e'";; esac
+    case "$e" in AGENTS.md|worktrees|tmp) ;; *) [ -d "$e/.git" ] || fail "unexpected '$e'";; esac
   done
   exit 0
 fi
@@ -21,7 +21,7 @@ fi
 [ ${#ws[@]} -eq 1 ] || fail "need exactly one <project>.code-workspace"
 P="${ws[0]%.code-workspace}"
 for e in "${entries[@]}"; do
-  case "$e" in AGENTS.md|.dsh|worktrees|"$P"|"$P.code-workspace") ;; *) fail "unexpected '$e'";; esac
+  case "$e" in AGENTS.md|.dsh|worktrees|tmp|"$P"|"$P.code-workspace") ;; *) fail "unexpected '$e'";; esac
 done
 for need in AGENTS.md .dsh worktrees "$P"; do [ -e "$need" ] || fail "missing '$need'"; done
 
