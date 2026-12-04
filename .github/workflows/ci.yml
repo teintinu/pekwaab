@@ -36,4 +36,6 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run lint
       - run: bun test
+      - run: bun run spec:lint
+      - run: bun run spec:verify
       - run: bun run build
