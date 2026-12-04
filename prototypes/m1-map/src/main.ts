@@ -1,6 +1,6 @@
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { MODE_LABEL, ROUTE, ROUTE_GEOJSON, ROUTE_STREETS, tripCost, type Mode } from "./scenario";
+import { ROUTE, ROUTE_GEOJSON, ROUTE_STREETS, tripCost, type Mode } from "./scenario";
 import { offsetMeters, routeLengthMeters, SimulatedVehicle, type VehicleState } from "./vehicle";
 
 const DARK_STYLE = "#0b1220";
@@ -62,8 +62,6 @@ const arrivalLabel = document.querySelector<HTMLElement>("#arrival")!;
 const remainingLabel = document.querySelector<HTMLElement>("#remaining")!;
 const minutesLabel = document.querySelector<HTMLElement>("#minutes")!;
 const costLabel = document.querySelector<HTMLElement>("#cost")!;
-const headingLabel = document.querySelector<HTMLElement>("#heading")!;
-const modeLabel = document.querySelector<HTMLElement>("#mode-label")!;
 const modeSelect = document.querySelector<HTMLSelectElement>("#mode")!;
 const pauseButton = document.querySelector<HTMLButtonElement>("#pause")!;
 const followButton = document.querySelector<HTMLButtonElement>("#follow")!;
@@ -108,8 +106,6 @@ function streetFor(segment: number): string {
 
 function render(): void {
   speedLabel.textContent = String(Math.round(state.speedKmh));
-  headingLabel.textContent = String(Math.round(state.headingDeg));
-  modeLabel.textContent = MODE_LABEL[state.mode];
   overlay.style.display = "block";
 
   const total = routeLengthMeters();
