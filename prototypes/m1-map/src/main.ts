@@ -1,7 +1,7 @@
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { MODE_LABEL, ROUTE, ROUTE_GEOJSON, type Mode } from "./scenario";
-import { SimulatedVehicle, type VehicleState } from "./vehicle";
+import { MODE_LABEL, ROUTE, ROUTE_GEOJSON, ROUTE_STREETS, type Mode } from "./scenario";
+import { offsetMeters, routeLengthMeters, SimulatedVehicle, type VehicleState } from "./vehicle";
 
 const DARK_STYLE = "#0b1220";
 const LIGHT_STYLE = "#dbeafe";
@@ -49,12 +49,18 @@ const map = new maplibregl.Map({
     ],
   },
   center: START,
-  zoom: 14,
+  zoom: 16.5,
+  bearing: initial.headingDeg,
+  pitch: 50,
   attributionControl: false,
 });
 
 const overlay = document.querySelector<HTMLDivElement>("#vehicle")!;
 const speedLabel = document.querySelector<HTMLElement>("#speed")!;
+const nextStreet = document.querySelector<HTMLElement>("#next-street")!;
+const arrivalLabel = document.querySelector<HTMLElement>("#arrival")!;
+const remainingLabel = document.querySelector<HTMLElement>("#remaining")!;
+const minutesLabel = document.querySelector<HTMLElement>("#minutes")!;
 const headingLabel = document.querySelector<HTMLElement>("#heading")!;
 const modeLabel = document.querySelector<HTMLElement>("#mode-label")!;
 const modeSelect = document.querySelector<HTMLSelectElement>("#mode")!;
@@ -64,6 +70,7 @@ const nightButton = document.querySelector<HTMLButtonElement>("#night")!;
 
 interface PrototypeState {
   position: { lng: number; lat: number };
+  screen: { x: number; y: number };
   headingDeg: number;
   speedKmh: number;
   follow: boolean;
@@ -75,6 +82,7 @@ interface PrototypeState {
 
 const state: PrototypeState = {
   position: { lng: initial.lng, lat: initial.lat },
+  screen: { x: 0, y: 0 },
   headingDeg: initial.headingDeg,
   speedKmh: initial.speedKmh,
   follow: true,
@@ -91,18 +99,46 @@ declare global {
 }
 window.__pekwaabProto = state;
 
+const LOOK_AHEAD_M = 240;
+
+function streetFor(segment: number): string {
+  return ROUTE_STREETS[segment % ROUTE_STREETS.length] ?? "Continue";
+}
+
 function render(): void {
   speedLabel.textContent = String(Math.round(state.speedKmh));
   headingLabel.textContent = String(Math.round(state.headingDeg));
   modeLabel.textContent = MODE_LABEL[state.mode];
   overlay.style.display = "block";
+
+  const total = routeLengthMeters();
+  const remaining = Math.max(total - (vehicle.travelledMeters % total), 0);
+  const minutes = state.speedKmh > 0 ? Math.max(1, Math.round((remaining / 1000 / state.speedKmh) * 60)) : 0;
+  const arrival = new Date(Date.now() + minutes * 60_000);
+  arrivalLabel.textContent = arrival.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  remainingLabel.textContent = (remaining / 1000).toFixed(1);
+  minutesLabel.textContent = String(minutes);
+  nextStreet.textContent = streetFor(0);
+
   if (state.ready) {
+    if (state.follow) {
+      const [lookLng, lookLat] = offsetMeters(
+        state.position.lng,
+        state.position.lat,
+        state.headingDeg,
+        LOOK_AHEAD_M,
+      );
+      map.jumpTo({
+        center: [lookLng, lookLat],
+        bearing: state.headingDeg,
+        pitch: 50,
+        zoom: 16.5,
+      });
+    }
     const projected = map.project([state.position.lng, state.position.lat]);
+    state.screen = { x: projected.x, y: projected.y };
     overlay.style.left = `${projected.x}px`;
     overlay.style.top = `${projected.y}px`;
-    if (state.follow) {
-      map.setCenter([state.position.lng, state.position.lat]);
-    }
     const source = map.getSource("vehicle") as maplibregl.GeoJSONSource | undefined;
     source?.setData(pointFeature(state) as never);
   }
