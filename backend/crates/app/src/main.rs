@@ -9,12 +9,15 @@ use axum::routing::get;
 use axum::Router;
 use config::{AuthConfig, Provider, SeedConfig};
 use pekwaab_adapters::clock::SystemClock;
+use pekwaab_adapters::cloudflare::{CloudflareTurn, UnavailableTurn};
 use pekwaab_adapters::crypto::{RandomTokens, Sha256Hasher};
 use pekwaab_adapters::oidc::OidcProvider;
 use pekwaab_adapters::s3::S3ObjectStore;
-use pekwaab_domain::auth::IdentityProvider;
+use pekwaab_domain::auth::{AccountId, AuthError, IdentityProvider};
+use pekwaab_domain::node::TurnBroker;
 use pekwaab_domain::seed::{prove_read_only, DatasetProbe, StoreError};
 use pekwaab_services::auth::{router as auth_router, AuthService, AuthSettings};
+use pekwaab_services::p2p::{router as p2p_router, NodeService, P2pState, SessionLookup};
 use pekwaab_services::seed::{router as seed_router, SeedService, SeedState};
 
 #[tokio::main]
@@ -85,9 +88,10 @@ async fn serve(config: Option<SeedConfig>, auth: Option<AuthConfig>) {
     let mut app = app;
     match &auth {
         Some(auth) => {
-            let (router, enabled) = build_auth(auth).await;
+            let (router, service, enabled) = build_auth(auth).await;
             println!("auth enabled: {enabled} provider(s)");
             app = app.merge(router);
+            app = app.merge(build_p2p(auth, service));
         }
         None => println!("auth disabled; login unavailable"),
     }
@@ -113,7 +117,7 @@ fn load_auth() -> Option<AuthConfig> {
     }
 }
 
-async fn build_auth(config: &AuthConfig) -> (Router, usize) {
+async fn build_auth(config: &AuthConfig) -> (Router, Arc<AuthService>, usize) {
     let mut providers: BTreeMap<String, Arc<dyn IdentityProvider>> = BTreeMap::new();
     for provider in &config.providers {
         let id = match provider.provider {
@@ -189,7 +193,50 @@ async fn build_auth(config: &AuthConfig) -> (Router, usize) {
         Arc::new(SystemClock),
         settings,
     ));
-    (auth_router(service), enabled)
+    (auth_router(service.clone()), service, enabled)
+}
+
+struct Sessions(Arc<AuthService>);
+
+impl SessionLookup for Sessions {
+    fn account(&self, token: &str) -> Result<AccountId, AuthError> {
+        self.0.session(token).map(|view| view.account)
+    }
+}
+
+fn build_p2p(config: &AuthConfig, auth: Arc<AuthService>) -> Router {
+    let clock: Arc<dyn pekwaab_domain::auth::Clock> = Arc::new(SystemClock);
+    let nodes = Arc::new(NodeService::new(
+        std::env::var("P2P_SECRET").unwrap_or_else(|_| format!("dev-{}", config.public_base_url)),
+        clock.clone(),
+        Arc::new(RandomTokens),
+        Arc::new(Sha256Hasher),
+    ));
+    let turn: Arc<dyn TurnBroker> = match (
+        std::env::var("CLOUDFLARE_TURN_KEY_ID"),
+        std::env::var("CLOUDFLARE_TURN_API_TOKEN"),
+    ) {
+        (Ok(key), Ok(token)) if !key.is_empty() && !token.is_empty() => {
+            Arc::new(CloudflareTurn::new(key, token))
+        }
+        _ => Arc::new(UnavailableTurn),
+    };
+    let signal_url = format!(
+        "{}/v1/signal",
+        config
+            .public_base_url
+            .trim_end_matches('/')
+            .replace("http://", "ws://")
+            .replace("https://", "wss://")
+    );
+    p2p_router(P2pState::new(
+        nodes,
+        Arc::new(Sessions(auth)),
+        turn,
+        clock,
+        signal_url,
+        "/v1/turn".to_owned(),
+    ))
 }
 
 fn build_store(config: &SeedConfig) -> Result<S3ObjectStore, StoreError> {

@@ -4,6 +4,7 @@
 //! Peers only ever see a rotating `peer_ref` and the public key.
 
 use crate::auth::AuthError;
+use crate::seed::BoxFuture;
 
 /// Epoch length: `peer_ref` and the public key rotate every 10 minutes.
 pub const EPOCH_MS: i64 = 10 * 60 * 1000;
@@ -158,4 +159,21 @@ pub fn all_topics() -> Vec<String> {
         .iter()
         .map(std::string::ToString::to_string)
         .collect()
+}
+
+/// One ICE server entry returned to clients.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IceServer {
+    /// STUN/TURN URLs, IPv6-first order.
+    pub urls: Vec<String>,
+    /// TURN username (absent for STUN).
+    pub username: Option<String>,
+    /// TURN credential (absent for STUN).
+    pub credential: Option<String>,
+}
+
+/// Issues ephemeral Cloudflare STUN/TURN credentials (`plan/API.md` §7).
+pub trait TurnBroker: Send + Sync {
+    /// Fetch fresh ICE servers valid for `ttl_s` seconds.
+    fn ice_servers<'a>(&'a self, ttl_s: u64) -> BoxFuture<'a, Result<Vec<IceServer>, AuthError>>;
 }

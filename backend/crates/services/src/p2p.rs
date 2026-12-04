@@ -486,3 +486,520 @@ mod tests {
         assert!(view.peers.is_empty());
     }
 }
+
+// ---------------------------------------------------------------------------
+// HTTP surface
+// ---------------------------------------------------------------------------
+
+use axum::extract::{Path, Query, State};
+use axum::http::{HeaderMap, StatusCode};
+use axum::response::{IntoResponse, Response};
+use axum::routing::{get, patch, post};
+use axum::Router;
+use pekwaab_domain::node::{IceServer, TurnBroker};
+use serde::Deserialize;
+use serde_json::{json, Value};
+
+use crate::auth::token_from;
+
+/// Resolves a session token to its account (implemented by the auth service).
+pub trait SessionLookup: Send + Sync {
+    /// Account behind a valid session token.
+    ///
+    /// # Errors
+    /// Returns [`AuthError`] when the token is unknown or expired.
+    fn account(&self, token: &str) -> Result<AccountId, AuthError>;
+}
+
+/// STUN server advertised to clients.
+pub const STUN_URL: &str = "stun:stun.cloudflare.com:3478";
+/// TURN credential lifetime requested from the broker.
+pub const TURN_TTL_S: u64 = 600;
+/// Minimum interval between TURN requests per node.
+pub const TURN_RATE_LIMIT_MS: i64 = 5 * 60 * 1000;
+
+struct TurnCache {
+    servers: Vec<IceServer>,
+    expires_at_ms: i64,
+    last_request: HashMap<String, i64>,
+}
+
+/// Shared state of the P2P routes.
+#[derive(Clone)]
+pub struct P2pState {
+    /// Node directory.
+    pub nodes: Arc<NodeService>,
+    /// Session lookup.
+    pub sessions: Arc<dyn SessionLookup>,
+    /// TURN credential broker.
+    pub turn: Arc<dyn TurnBroker>,
+    /// Clock for TURN cache and rate limit.
+    pub clock: Arc<dyn Clock>,
+    /// Public signaling URL.
+    pub signal_url: String,
+    /// TURN endpoint path.
+    pub turn_url: String,
+    cache: Arc<Mutex<TurnCache>>,
+}
+
+impl P2pState {
+    /// Build the route state.
+    #[must_use]
+    pub fn new(
+        nodes: Arc<NodeService>,
+        sessions: Arc<dyn SessionLookup>,
+        turn: Arc<dyn TurnBroker>,
+        clock: Arc<dyn Clock>,
+        signal_url: String,
+        turn_url: String,
+    ) -> Self {
+        Self {
+            nodes,
+            sessions,
+            turn,
+            clock,
+            signal_url,
+            turn_url,
+            cache: Arc::new(Mutex::new(TurnCache {
+                servers: Vec::new(),
+                expires_at_ms: 0,
+                last_request: HashMap::new(),
+            })),
+        }
+    }
+}
+
+/// Build the node, rendezvous and TURN routes.
+pub fn router(state: P2pState) -> Router {
+    Router::new()
+        .route("/v1/nodes", post(create_node))
+        .route("/v1/nodes/{node_id}", patch(update_node))
+        .route("/v1/nodes/{node_id}/heartbeat", post(heartbeat))
+        .route("/v1/rendezvous", get(rendezvous))
+        .route("/v1/turn", post(turn))
+        .with_state(state)
+}
+
+#[derive(Deserialize)]
+struct CreateNodeRequest {
+    kind: String,
+    cell: Option<String>,
+    #[serde(default)]
+    prefer_ipv6: bool,
+    capabilities: Vec<String>,
+    public_key: String,
+}
+
+#[derive(Deserialize)]
+struct UpdateNodeRequest {
+    cell: Option<String>,
+    capabilities: Option<Vec<String>>,
+    public_key: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct RendezvousQuery {
+    cell: String,
+    topic: String,
+    limit: Option<usize>,
+}
+
+#[derive(Deserialize)]
+struct TurnRequest {
+    #[serde(default = "default_ttl")]
+    ttl_s: u64,
+}
+
+fn default_ttl() -> u64 {
+    TURN_TTL_S
+}
+
+fn account(state: &P2pState, headers: &HeaderMap) -> Result<AccountId, AuthError> {
+    let token = token_from(headers).ok_or(AuthError::NotFound)?;
+    state.sessions.account(&token)
+}
+
+fn node_response(state: &P2pState, node: NodeResponse) -> Value {
+    json!({
+        "node_id": node.node_id,
+        "kind": node.kind.as_str(),
+        "coverage": node.coverage,
+        "peer_ref": node.peer_ref,
+        "epoch": node.epoch,
+        "expires_at_ms": node.expires_at_ms,
+        "heartbeat_s": node.heartbeat_s,
+        "next_epoch_ms": node.next_epoch_ms,
+        "rendezvous_url": "/v1/rendezvous",
+        "signal_url": state.signal_url,
+        "turn_url": state.turn_url,
+        "ice_policy": "all",
+        "ip_family_policy": "ipv6-first",
+        "ice_servers": [ { "urls": [STUN_URL] } ],
+    })
+}
+
+async fn create_node(
+    State(state): State<P2pState>,
+    headers: HeaderMap,
+    axum::Json(request): axum::Json<CreateNodeRequest>,
+) -> Response {
+    let Ok(account) = account(&state, &headers) else {
+        return unauthorized();
+    };
+    let Ok(kind) = NodeKind::parse(&request.kind) else {
+        return validation();
+    };
+    let registration = NodeRegistration {
+        kind,
+        cell: request.cell,
+        prefer_ipv6: request.prefer_ipv6,
+        capabilities: request.capabilities,
+        public_key: request.public_key,
+    };
+    match state.nodes.register(account, registration) {
+        Ok(node) => (StatusCode::CREATED, axum::Json(node_response(&state, node))).into_response(),
+        Err(_) => validation(),
+    }
+}
+
+async fn update_node(
+    State(state): State<P2pState>,
+    Path(node_id): Path<String>,
+    headers: HeaderMap,
+    axum::Json(request): axum::Json<UpdateNodeRequest>,
+) -> Response {
+    let Ok(account) = account(&state, &headers) else {
+        return unauthorized();
+    };
+    match state.nodes.update(
+        &node_id,
+        &account,
+        request.cell,
+        request.capabilities,
+        request.public_key,
+    ) {
+        Ok(node) => axum::Json(node_response(&state, node)).into_response(),
+        Err(AuthError::Expired | AuthError::NotFound) => not_found(),
+        Err(_) => validation(),
+    }
+}
+
+async fn heartbeat(
+    State(state): State<P2pState>,
+    Path(node_id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let Ok(account) = account(&state, &headers) else {
+        return unauthorized();
+    };
+    match state.nodes.heartbeat(&node_id, &account) {
+        Ok(node) => axum::Json(node_response(&state, node)).into_response(),
+        Err(AuthError::Expired | AuthError::NotFound) => not_found(),
+        Err(_) => validation(),
+    }
+}
+
+async fn rendezvous(
+    State(state): State<P2pState>,
+    headers: HeaderMap,
+    Query(query): Query<RendezvousQuery>,
+) -> Response {
+    let Ok(account) = account(&state, &headers) else {
+        return unauthorized();
+    };
+    let _ = account;
+    let node_id = headers
+        .get("x-node-id")
+        .and_then(|value| value.to_str().ok())
+        .map(std::string::ToString::to_string);
+    match state
+        .nodes
+        .rendezvous(node_id.as_deref(), &query.cell, &query.topic, query.limit)
+    {
+        Ok(view) => {
+            let peers = view
+                .peers
+                .into_iter()
+                .map(|peer| {
+                    json!({
+                        "peer_ref": peer.peer_ref,
+                        "public_key": peer.public_key,
+                        "capabilities": peer.capabilities,
+                        "seed": peer.seed,
+                        "expires_at_ms": peer.expires_at_ms,
+                    })
+                })
+                .collect::<Vec<_>>();
+            axum::Json(json!({
+                "cell": view.cell,
+                "topic": view.topic,
+                "epoch": view.epoch,
+                "next_epoch_ms": view.next_epoch_ms,
+                "peers": peers,
+            }))
+            .into_response()
+        }
+        Err(_) => validation(),
+    }
+}
+
+async fn turn(
+    State(state): State<P2pState>,
+    headers: HeaderMap,
+    axum::Json(request): axum::Json<TurnRequest>,
+) -> Response {
+    let Ok(account) = account(&state, &headers) else {
+        return unauthorized();
+    };
+    let _ = account;
+    let Some(node_id) = headers
+        .get("x-node-id")
+        .and_then(|value| value.to_str().ok())
+        .map(std::string::ToString::to_string)
+    else {
+        return validation();
+    };
+    let ttl = request.ttl_s.clamp(60, 3600);
+    let now = state.clock.now_ms();
+    {
+        let mut cache = state
+            .cache
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some(last) = cache.last_request.get(&node_id) {
+            if now - last < TURN_RATE_LIMIT_MS {
+                return (
+                    StatusCode::TOO_MANY_REQUESTS,
+                    axum::Json(json!({"error": "rate_limited"})),
+                )
+                    .into_response();
+            }
+        }
+        if now < cache.expires_at_ms && !cache.servers.is_empty() {
+            cache.last_request.insert(node_id, now);
+            let servers = cache.servers.clone();
+            return axum::Json(json!({ "ttl_s": ttl, "ice_servers": servers_json(&servers) }))
+                .into_response();
+        }
+    }
+    match state.turn.ice_servers(ttl).await {
+        Ok(servers) => {
+            let mut cache = state
+                .cache
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            cache.servers.clone_from(&servers);
+            cache.expires_at_ms = now + i64::try_from(ttl).unwrap_or(600).saturating_sub(60) * 1000;
+            cache.last_request.insert(node_id, now);
+            axum::Json(json!({ "ttl_s": ttl, "ice_servers": servers_json(&servers) }))
+                .into_response()
+        }
+        Err(_) => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            axum::Json(json!({"error": "turn_unavailable"})),
+        )
+            .into_response(),
+    }
+}
+
+fn servers_json(servers: &[IceServer]) -> Vec<Value> {
+    servers
+        .iter()
+        .map(|server| {
+            let mut value = json!({ "urls": server.urls });
+            if let Some(username) = &server.username {
+                value["username"] = json!(username);
+            }
+            if let Some(credential) = &server.credential {
+                value["credential"] = json!(credential);
+            }
+            value
+        })
+        .collect()
+}
+
+fn unauthorized() -> Response {
+    (
+        StatusCode::UNAUTHORIZED,
+        axum::Json(json!({"error": "unauthorized"})),
+    )
+        .into_response()
+}
+
+fn not_found() -> Response {
+    (
+        StatusCode::NOT_FOUND,
+        axum::Json(json!({"error": "not_found"})),
+    )
+        .into_response()
+}
+
+fn validation() -> Response {
+    (
+        StatusCode::BAD_REQUEST,
+        axum::Json(json!({"error": "validation_failed"})),
+    )
+        .into_response()
+}
+
+#[cfg(test)]
+mod route_tests {
+    use super::{router, NodeService, P2pState, SessionLookup};
+    use axum::body::Body;
+    use axum::http::{Request, StatusCode};
+    use http_body_util::BodyExt;
+    use pekwaab_domain::auth::{AccountId, AuthError, Clock, Hasher, TokenSource};
+    use pekwaab_domain::node::{IceServer, TurnBroker};
+    use pekwaab_domain::seed::BoxFuture;
+    use std::sync::atomic::{AtomicI64, AtomicUsize, Ordering};
+    use std::sync::Arc;
+    use tower::ServiceExt;
+
+    struct ManualClock(AtomicI64);
+    impl Clock for ManualClock {
+        fn now_ms(&self) -> i64 {
+            self.0.load(Ordering::SeqCst)
+        }
+    }
+
+    struct CounterTokens(AtomicUsize);
+    impl TokenSource for CounterTokens {
+        fn hex(&self, bytes: usize) -> String {
+            let value = self.0.fetch_add(1, Ordering::SeqCst) + 1;
+            format!("{value:0width$x}", width = bytes * 2)
+        }
+    }
+
+    struct TestHasher;
+    impl Hasher for TestHasher {
+        fn sha256_hex(&self, input: &str) -> String {
+            format!("{input:0<64}")
+        }
+        fn pkce_s256(&self, verifier: &str) -> String {
+            verifier.to_owned()
+        }
+        fn hmac_sha256_hex(&self, key: &str, message: &str) -> String {
+            let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+            for byte in format!("{key}:{message}").bytes() {
+                hash ^= u64::from(byte);
+                hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+            }
+            format!("{hash:016x}{hash:016x}")
+        }
+    }
+
+    struct AllowSessions;
+    impl SessionLookup for AllowSessions {
+        fn account(&self, _token: &str) -> Result<AccountId, AuthError> {
+            AccountId::parse("acc-1")
+        }
+    }
+
+    struct FakeTurn;
+    impl TurnBroker for FakeTurn {
+        fn ice_servers<'a>(
+            &'a self,
+            _ttl_s: u64,
+        ) -> BoxFuture<'a, Result<Vec<IceServer>, AuthError>> {
+            Box::pin(async move {
+                Ok(vec![IceServer {
+                    urls: vec!["turn:turn.example.test:3478".to_owned()],
+                    username: Some("user".to_owned()),
+                    credential: Some("secret".to_owned()),
+                }])
+            })
+        }
+    }
+
+    fn app() -> (axum::Router, Arc<ManualClock>) {
+        let clock = Arc::new(ManualClock(AtomicI64::new(1_000_000)));
+        let nodes = Arc::new(NodeService::new(
+            "secret".to_owned(),
+            clock.clone(),
+            Arc::new(CounterTokens(AtomicUsize::new(0))),
+            Arc::new(TestHasher),
+        ));
+        let state = P2pState::new(
+            nodes,
+            Arc::new(AllowSessions),
+            Arc::new(FakeTurn),
+            clock.clone(),
+            "wss://api.example.test/v1/signal".to_owned(),
+            "/v1/turn".to_owned(),
+        );
+        (router(state), clock)
+    }
+
+    async fn body_json(response: axum::response::Response) -> serde_json::Value {
+        let bytes = response.into_body().collect().await.unwrap().to_bytes();
+        serde_json::from_slice(&bytes).unwrap()
+    }
+
+    #[tokio::test]
+    async fn registers_a_node_over_http() {
+        let (app, _clock) = app();
+        let response = app
+            .oneshot(
+                Request::post("/v1/nodes")
+                    .header("authorization", "Bearer token")
+                    .header("content-type", "application/json")
+                    .body(Body::from(
+                        serde_json::json!({
+                            "kind": "user",
+                            "cell": "6gkzw",
+                            "prefer_ipv6": true,
+                            "capabilities": ["hazard"],
+                            "public_key": "key"
+                        })
+                        .to_string(),
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::CREATED);
+        let body = body_json(response).await;
+        assert!(body["node_id"].as_str().unwrap().starts_with("nd_"));
+        assert!(body["peer_ref"].as_str().unwrap().starts_with("pr_"));
+        assert_eq!(body["ip_family_policy"], "ipv6-first");
+        assert_eq!(body["signal_url"], "wss://api.example.test/v1/signal");
+    }
+
+    #[tokio::test]
+    async fn rendezvous_requires_a_session() {
+        let (app, _clock) = app();
+        let response = app
+            .oneshot(
+                Request::get("/v1/rendezvous?cell=6gkzw&topic=hazard")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    }
+
+    #[tokio::test]
+    async fn turn_caches_and_rate_limits() {
+        let (app, clock) = app();
+        let turn_request = || {
+            Request::post("/v1/turn")
+                .header("authorization", "Bearer token")
+                .header("x-node-id", "nd_1")
+                .header("content-type", "application/json")
+                .body(Body::from(serde_json::json!({ "ttl_s": 600 }).to_string()))
+                .unwrap()
+        };
+        let first = app.clone().oneshot(turn_request()).await.unwrap();
+        assert_eq!(first.status(), StatusCode::OK);
+        let body = body_json(first).await;
+        assert_eq!(body["ice_servers"][0]["username"], "user");
+
+        let second = app.clone().oneshot(turn_request()).await.unwrap();
+        assert_eq!(second.status(), StatusCode::TOO_MANY_REQUESTS);
+
+        clock.0.fetch_add(5 * 60 * 1000 + 1, Ordering::SeqCst);
+        let third = app.oneshot(turn_request()).await.unwrap();
+        assert_eq!(third.status(), StatusCode::OK);
+    }
+}
