@@ -31,7 +31,9 @@ test("walk mode updates the speed", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("mode").selectOption("walk");
   await expect(page.getByTestId("speed")).toHaveText("5");
-  expect((await snapshot(page)).mode).toBe("walk");
+  await page.waitForFunction(
+    () => (window as unknown as { __pekwaab?: Snapshot }).__pekwaab?.mode === "walk",
+  );
 });
 
 test("pause keeps the vehicle still", async ({ page }) => {
@@ -70,4 +72,21 @@ test("the vehicle stays near the bottom center while following", async ({ page }
   const { x, y } = await snapshot(page);
   expect(Math.abs(x - 195)).toBeLessThan(70);
   expect(y).toBeGreaterThan(390);
+});
+
+test("sound menu opens, lets you choose and closes", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Sound" }).click();
+  const menu = page.getByTestId("sound-menu");
+  await expect(menu).toBeVisible();
+  await menu.getByRole("menuitem", { name: "mute" }).click();
+  await expect(menu).toHaveCount(0);
+});
+
+test("sound menu closes by itself after 1.5s", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Sound" }).click();
+  await expect(page.getByTestId("sound-menu")).toBeVisible();
+  await page.waitForTimeout(1_700);
+  await expect(page.getByTestId("sound-menu")).toHaveCount(0);
 });
