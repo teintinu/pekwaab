@@ -435,7 +435,7 @@ new(){ ctx
   fi
   read -r n id <<<"$out"
   if [ -n "$parent" ]; then gh api "repos/$R/issues/$parent/sub_issues" -F "sub_issue_id=$id" >/dev/null; fi
-  gh project item-add "$PN" --owner "$O" --url "$(gh issue view "$n" --json url --jq .url)" >/dev/null
+  gh project item-add "$PN" --owner "$O" --url "$(gh issue view "$n" --json url --jq .url)" >/dev/null 2>&1 || true
   stage "$n" pending
   echo "#$n $type '$title' ${ms:+milestone=$ms }${parent:+parent=#$parent}"; }
 
