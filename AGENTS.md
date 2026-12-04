@@ -49,12 +49,13 @@ DeepSeek Harness loads the `AGENTS.md` chain from the project root down to the s
 
 ## A3. Workspace layout (outside git)
 ```
-<root>/                      only these 5 entries may exist; anything else fails validation
+<root>/                      only these 6 entries may exist; anything else fails validation
   AGENTS.md                  binding rules; byte-identical to <project>/AGENTS.md
   .dsh/                      agents|skills|scripts|templates → <project>/.dsh/* (symlinks after the first merge)
   <project>/                 clone of main; read-only reference, NOT in the VS Code workspace; only `git pull --ff-only`
   worktrees/<task-id>/       one worktree per branch
   <project>.code-workspace   lists exactly the worktrees (never the main clone)
+  tmp/                       scratch area outside git (throwaway clones, downloads); validation ignores it
 ```
 `.dsh/scripts/root-validate.sh` runs at the start of every session (Conductor) and inside `pr.sh`; failure blocks the work. Tasks live in GitHub (A5), not in files.
 
@@ -207,7 +208,7 @@ fail(){ echo "ROOT VALIDATION FAILED: $*" >&2; exit 2; }
 
 if [ ! -d .dsh ]; then   # pre-bootstrap: this file + at most one git clone
   for e in "${entries[@]}"; do
-    case "$e" in AGENTS.md|worktrees) ;; *) [ -d "$e/.git" ] || fail "unexpected '$e'";; esac
+    case "$e" in AGENTS.md|worktrees|tmp) ;; *) [ -d "$e/.git" ] || fail "unexpected '$e'";; esac
   done
   exit 0
 fi
@@ -215,7 +216,7 @@ fi
 [ ${#ws[@]} -eq 1 ] || fail "need exactly one <project>.code-workspace"
 P="${ws[0]%.code-workspace}"
 for e in "${entries[@]}"; do
-  case "$e" in AGENTS.md|.dsh|worktrees|"$P"|"$P.code-workspace") ;; *) fail "unexpected '$e'";; esac
+  case "$e" in AGENTS.md|.dsh|worktrees|tmp|"$P"|"$P.code-workspace") ;; *) fail "unexpected '$e'";; esac
 done
 for need in AGENTS.md .dsh worktrees "$P"; do [ -e "$need" ] || fail "missing '$need'"; done
 
