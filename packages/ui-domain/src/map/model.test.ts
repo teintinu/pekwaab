@@ -73,7 +73,7 @@ describe("MapScreenModel", () => {
 
   test("sound menu stays open for 1.5s and closes by itself", () => {
     const { clock, model } = fixture();
-    model.dispatch({ type: "open-sound" });
+    model.dispatch({ type: "toggle-sound" });
     expect(model.update().sound.visible).toBe(true);
     clock.advance(SOUND_MENU_MS - 1);
     expect(model.update().sound.visible).toBe(true);
@@ -81,9 +81,31 @@ describe("MapScreenModel", () => {
     expect(model.update().sound.visible).toBe(false);
   });
 
+  test("clicking the button again closes the menu", () => {
+    const { model } = fixture();
+    model.dispatch({ type: "toggle-sound" });
+    expect(model.update().sound.visible).toBe(true);
+    model.dispatch({ type: "toggle-sound" });
+    const view = model.update();
+    expect(view.sound.visible).toBe(false);
+    expect(view.sound.progress).toBe(0);
+  });
+
+  test("progress grows with time and reaches 100 percent", () => {
+    const { clock, model } = fixture();
+    model.dispatch({ type: "toggle-sound" });
+    expect(model.update().sound.progress).toBe(0);
+    clock.advance(SOUND_MENU_MS / 2);
+    expect(model.update().sound.progress).toBeCloseTo(0.5, 2);
+    clock.advance(SOUND_MENU_MS / 2);
+    const view = model.update();
+    expect(view.sound.visible).toBe(false);
+    expect(view.sound.progress).toBe(0);
+  });
+
   test("selecting a sound option closes the menu and records the choice", () => {
     const { model } = fixture();
-    model.dispatch({ type: "open-sound" });
+    model.dispatch({ type: "toggle-sound" });
     model.dispatch({ type: "select-sound", option: "mute" });
     const view = model.update();
     expect(view.sound.visible).toBe(false);

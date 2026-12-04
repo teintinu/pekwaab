@@ -1,5 +1,6 @@
 import { MODE_SPEED_KMH, ROUTE, ROUTE_STREETS, tripCost, type Mode } from "./route";
 import { routeLengthMeters, SimulatedVehicle } from "./vehicle";
+import { AutoDismiss } from "./autoDismiss";
 import type { Clock, MapIntent, MapScreenView, SoundOption } from "./view";
 
 /** How long the sound menu stays open after a tap. */
@@ -31,7 +32,7 @@ export class MapScreenModel {
   private night = false;
   private mode: Mode = "drive";
   private sound: SoundOption = "all";
-  private soundUntilMs = 0;
+  private readonly soundMenu = new AutoDismiss(SOUND_MENU_MS);
 
   constructor(clock: Clock) {
     this.clock = clock;
@@ -70,12 +71,12 @@ export class MapScreenModel {
         this.mode = intent.mode;
         this.vehicle.setMode(intent.mode);
         break;
-      case "open-sound":
-        this.soundUntilMs = this.clock.nowMs() + SOUND_MENU_MS;
+      case "toggle-sound":
+        this.soundMenu.toggle(this.clock.nowMs());
         break;
       case "select-sound":
         this.sound = intent.option;
-        this.soundUntilMs = 0;
+        this.soundMenu.close();
         break;
     }
   }
@@ -86,6 +87,7 @@ export class MapScreenModel {
     const speed = MODE_SPEED_KMH[this.mode];
     const minutes = Math.max(1, Math.round((remainingMeters / 1000 / speed) * 60));
     const arrival = now + minutes * 60_000;
+    const soundVisible = this.soundMenu.isOpen(now);
     return {
       map: {
         bearingDeg: this.heading,
@@ -117,10 +119,11 @@ export class MapScreenModel {
         { id: "pause", label: this.paused ? "Resume" : "Pause", pressed: this.paused },
         { id: "follow", label: "Follow", pressed: this.follow },
         { id: "night", label: "Night", pressed: this.night },
-        { id: "sound", label: "Sound", pressed: now < this.soundUntilMs },
+        { id: "sound", label: "Sound", pressed: soundVisible },
       ],
       sound: {
-        visible: now < this.soundUntilMs,
+        visible: soundVisible,
+        progress: this.soundMenu.progress(now),
         options: ["mute", "alerts", "all"],
         selected: this.sound,
       },

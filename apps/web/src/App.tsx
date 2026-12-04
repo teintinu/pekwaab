@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
 import { type MapScreenView, type SoundOption } from "@pekwaab/ui-domain";
+import { AutoDismissButton } from "@pekwaab/ui-web";
 import { createMapLibreAdapter, type MapAdapter } from "./map/MapPort";
 import {
   intentAtom,
@@ -130,7 +131,7 @@ function MapScreen() {
           ))}
         </select>
         {view.actions
-          .filter((action) => ["pause", "follow", "night", "sound"].includes(action.id))
+          .filter((action) => ["pause", "follow", "night"].includes(action.id))
           .map((action) => (
             <button
               key={action.id}
@@ -141,12 +142,18 @@ function MapScreen() {
                 if (action.id === "pause") dispatch({ type: "toggle-pause" });
                 if (action.id === "follow") dispatch({ type: "toggle-follow" });
                 if (action.id === "night") dispatch({ type: "toggle-night" });
-                if (action.id === "sound") dispatch({ type: "open-sound" });
               }}
             >
-              {action.id === "sound" ? <SoundIcon /> : action.label}
+              {action.label}
             </button>
           ))}
+        <AutoDismissButton
+          label="Sound"
+          pressed={view.sound.visible}
+          progress={view.sound.progress}
+          onToggle={() => dispatch({ type: "toggle-sound" })}
+          icon={<SoundIcon />}
+        />
       </div>
 
       {view.sound.visible ? (

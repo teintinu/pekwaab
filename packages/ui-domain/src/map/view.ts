@@ -13,7 +13,7 @@ export type MapIntent =
   | { type: "toggle-night" }
   | { type: "recenter" }
   | { type: "set-mode"; mode: Mode }
-  | { type: "open-sound" }
+  | { type: "toggle-sound" }
   | { type: "select-sound"; option: SoundOption };
 
 export interface StatView {
@@ -53,6 +53,6 @@ export interface MapScreenView {
   speed: { value: string; unit: string };
   stats: StatView[];
   actions: ActionView[];
-  sound: { visible: boolean; options: SoundOption[]; selected: SoundOption };
+  sound: { visible: boolean; progress: number; options: SoundOption[]; selected: SoundOption };
   flags: { paused: boolean; follow: boolean; night: boolean; mode: Mode };
 }

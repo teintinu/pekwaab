@@ -1,2 +1,2 @@
-/** Web UI components and the accessibility surface. */
-export const packageName = "@pekwaab/ui-web" as const;
+/** Shared React components for the PWA screens. */
+export { AutoDismissButton, type AutoDismissButtonProps } from "./AutoDismissButton";
