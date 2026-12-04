@@ -7,6 +7,8 @@ license.workspace = true
 
 [dependencies]
 axum.workspace = true
+futures-util.workspace = true
+tokio.workspace = true
 pekwaab-domain.workspace = true
 serde.workspace = true
 serde_json.workspace = true
