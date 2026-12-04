@@ -79,7 +79,8 @@ test("sound menu opens, lets you choose and closes", async ({ page }) => {
   await page.getByRole("button", { name: "Sound" }).click();
   const menu = page.getByTestId("sound-menu");
   await expect(menu).toBeVisible();
-  await menu.getByRole("menuitem", { name: "mute" }).click();
+  await expect(menu.getByRole("menuitemradio")).toHaveCount(3);
+  await menu.getByRole("menuitemradio", { name: "Mute" }).click();
   await expect(menu).toHaveCount(0);
 });
 
