@@ -1,137 +1,137 @@
-# Pekwaab — plano v0.0.1
+# Pekwaab — v0.0.1 plan
 
-Esta pasta contém **o plano completo e autocontido** do Pekwaab v0.0.1: produto, features por marco,
-arquitetura, regras de domínio, estratégia de testes, aceitação e assets de marca. A árvore de código é
-construída a partir dele (§11.3).
+This folder holds **the complete and self-contained plan** for Pekwaab v0.0.1: product, features per
+milestone, architecture, domain rules, test strategy, acceptance and brand assets. The code tree is built
+from it (§11.3).
 
 ---
 
-## Comece por aqui
+## Start here
 
-1. Leia **[`SPECs.md`](SPECs.md)** — é a fonte da verdade. Em conflito, ele vence.
-2. Leia **[`CONTRACT.md`](CONTRACT.md)** antes de escrever qualquer regra de negócio.
-3. Consulte os anexos quando precisar de detalhe:
+1. Read **[`SPECs.md`](SPECs.md)** — it is the source of truth. In a conflict, it wins.
+2. Read **[`CONTRACT.md`](CONTRACT.md)** before writing any business rule.
+3. Consult the annexes when you need detail:
 
-| Arquivo | Use quando precisar de… |
+| File | Use it when you need… |
 |---|---|
-| [`SPECs.md`](SPECs.md) | visão, escopo, features, critérios de aceite, testes, planos, backlog, decisões |
-| [`GLOSSARY.md`](GLOSSARY.md) | vocabulário, unidades canônicas, regras de nomes |
-| [`DATA_MODEL.md`](DATA_MODEL.md) | entidades, value objects, storage, offline e sync |
-| [`API.md`](API.md) | contrato HTTP, pods comunitários, payloads, erros, limites, idempotência |
-| [`DESIGN_TOKENS.md`](DESIGN_TOKENS.md) | cores, tipografia, espaçamento, movimento, ícones |
-| [`CONTRACT.md`](CONTRACT.md) | registry de regras, fixtures, tolerâncias, runners, paridade |
-| [`assets/`](assets/) | logo, ícones de app, biblioteca semântica de ícones |
+| [`SPECs.md`](SPECs.md) | vision, scope, features, acceptance criteria, tests, plans, backlog, decisions |
+| [`GLOSSARY.md`](GLOSSARY.md) | vocabulary, canonical units, naming rules |
+| [`DATA_MODEL.md`](DATA_MODEL.md) | entities, value objects, storage, offline and sync |
+| [`API.md`](API.md) | HTTP contract, community pods, payloads, errors, limits, idempotency |
+| [`DESIGN_TOKENS.md`](DESIGN_TOKENS.md) | colors, typography, spacing, motion, icons |
+| [`CONTRACT.md`](CONTRACT.md) | rule registry, fixtures, tolerances, runners, parity |
+| [`assets/`](assets/) | logo, app icons, semantic icon library |
 
 ---
 
-## O produto em uma frase
+## The product in one sentence
 
-Pekwaab é um companheiro de direção **consciente de energia**: planeja a viagem pelo veículo, mostra
-distância, tempo, energia por fonte e custo aproximado com honestidade (`unknown` em vez de zero), orienta
-curva a curva, funciona offline e compartilha perigos — sendo um produto só na web, no Android e no iPhone,
-com Android Auto e CarPlay.
+Pekwaab is an **energy-aware** driving companion: it plans the trip around the vehicle, shows distance,
+time, energy per source and approximate cost with honesty (`unknown` instead of zero), guides turn by turn,
+works offline and shares hazards — while being a single product on the web, on Android and on the iPhone,
+with Android Auto and CarPlay.
 
 ---
 
-## Estrutura deste plano
+## Structure of this plan
 
 ```text
 plan/
-├─ README.md               este arquivo
-├─ SPECs.md                documento único (produto + features + planos + testes)
-├─ GLOSSARY.md             termos, unidades e nomes
-├─ DATA_MODEL.md           entidades, storage, offline/sync
-├─ API.md                  contrato HTTP + pods comunitários
-├─ DESIGN_TOKENS.md        tokens visuais e uso de marca/ícones
-├─ CONTRACT.md             contrato de comportamento (spec/fixtures)
+├─ README.md               this file
+├─ SPECs.md                single document (product + features + plans + tests)
+├─ GLOSSARY.md             terms, units and names
+├─ DATA_MODEL.md           entities, storage, offline/sync
+├─ API.md                  HTTP contract + community pods
+├─ DESIGN_TOKENS.md        visual tokens and use of brand/icons
+├─ CONTRACT.md             behavior contract (spec/fixtures)
 └─ assets/
-   ├─ README.md            como usar marca e ícones
-   ├─ brand/               logo e ícones do app (SVG)
-   └─ icons/               33 ícones semânticos (24×24, currentColor) + preview
+   ├─ README.md            how to use brand and icons
+   ├─ brand/               logo and app icons (SVG)
+   └─ icons/               33 semantic icons (24×24, currentColor) + preview
 ```
 
 ---
 
-## Como iniciar a árvore
+## How to start the tree
 
-Na raiz do repositório novo (vazio de código). Se este diretório ainda não for um repositório git, rode
-`git init` primeiro (ou copie `plan/` para o repositório novo); os comandos assumem `plan/` na raiz.
+In the root of the new repository (empty of code). If this directory is not yet a git repository, run
+`git init` first (or copy `plan/` into the new repository); the commands assume `plan/` at the root.
 
 ```bash
-# branch sem histórico anterior
+# branch with no previous history
 git switch --orphan rebuild/0.0.1
 
-# copie esta pasta para a raiz
-cp -R /caminho/para/plan ./plan
+# copy this folder to the root
+cp -R /path/to/plan ./plan
 git add plan
 git commit -m "docs(plan): add unified SPECs for the 0.0.1 rebuild"
 ```
 
-Ordem de construção (detalhe em `SPECs.md` §11.3):
+Build order (detail in `SPECs.md` §11.3):
 
-1. `spec/` + `backend/` (workspace Rust) com as fixtures do Marco 1.
+1. `spec/` + `backend/` (Rust workspace) with the Milestone 1 fixtures.
 2. `packages/domain` (TS), `packages/adapters-fake`, `packages/ui-domain`, `packages/ui-web`, `apps/web`.
-3. `native/android/domain` e `native/ios/Domain` com o mesmo runner de fixtures.
-4. `backend/crates/{domain,adapters,services,app}` para as regras de servidor.
-5. Marco 1: mapa, marcador, recentralizar, dia/noite, POI, Settings.
-6. Só então a escada de aceitação, começando por **S1**.
+3. `native/android/domain` and `native/ios/Domain` with the same fixture runner.
+4. `backend/crates/{domain,adapters,services,app}` for the server rules.
+5. Milestone 1: map, marker, recenter, day/night, POI, Settings.
+6. Only then the acceptance ladder, starting with **S1**.
 
-Regra de ouro: **spec e domínio antes de adapter e UI; fixture antes de implementação.**
+Golden rule: **spec and domain before adapter and UI; fixture before implementation.**
 
 ---
 
-## Os nove marcos
+## The nine milestones
 
-| Marco | Entrega | Gate |
+| Milestone | Delivery | Gate |
 |---|---|---|
-| 1 | Mapa fullscreen, marcador, recentralizar, dia/noite, POI, Settings | fixtures + demo + contrato de POI |
-| 2 | Busca por nome, Casa/Trabalho, recentes, favoritos, categorias | busca + estados |
-| 3 | Prévia com alternativas, previsão por fonte e custo | energia + preço + custo |
-| 4 | Paradas: adicionar, reordenar, remover, dwell | route session |
-| 5 | Navegação: banner, faixas, ETA, recálculo | **S1 executável** |
-| 6 | Velocímetro e limite com estados de excesso | histerese + sem limite |
-| 7 | Voz, sons, ducking, busca por voz | prioridade + modos |
-| 8 | Perigos, alertas, popups, fila offline | idempotência + dedupe |
-| 9 | Chegada, compartilhar ETA, viagens planejadas, Settings | demo 3 clientes + S1 aprovado |
+| 1 | Fullscreen map, marker, recenter, day/night, POI, Settings | fixtures + demo + POI contract |
+| 2 | Search by name, Home/Work, recents, favorites, categories | search + states |
+| 3 | Preview with alternatives, forecast per source and cost | energy + price + cost |
+| 4 | Stops: add, reorder, remove, dwell | route session |
+| 5 | Navigation: banner, lanes, ETA, recalculation | **executable S1** |
+| 6 | Speedometer and limit with speeding states | hysteresis + no limit |
+| 7 | Voice, sounds, ducking, voice search | priority + modes |
+| 8 | Hazards, alerts, popups, offline queue | idempotency + dedupe |
+| 9 | Arrival, share ETA, planned trips, Settings | 3-client demo + S1 approved |
 
 ---
 
-## Regras que nunca mudam
+## Rules that never change
 
-- Sem migração, backfill ou shim antes de 1.0.0.
-- Sem regra de negócio fora do domínio (componente, hook, handler, SQL, manifesto).
-- Sem número inventado: `unknown` é estado, nunca zero.
-- Sem coordenada crua na UI normal.
-- Sem texto de interface fora do catálogo de localização.
-- Sem commit/push sem o owner escrever exatamente `approved` depois do stage.
-- Todo comportamento compartilhado tem fixture e roda nos runtimes do escopo.
-- O **BE** é um conjunto de serviços always-on (gateway/auth/directory/signaling/turn/seed/admin + pods hazard/traffic/traffic_signal): cada pod tem seu store, emite credencial TURN Cloudflare e não há API HTTP de feature.
-- Login Google/Apple/Microsoft é obrigatório para o servidor e para ser nó; o modo local não exige conta.
-- Peers veem `peer_ref` efêmero e o **IP** da conexão direta (ou o relay TURN); conta e `node_id` nunca cruzam o fio P2P.
-- **SDP é self-hosted**; **ICE (STUN/TURN) é Cloudflare**; IPv6-first com fallback IPv4/TURN. Em conexão direta o peer vê o IP, em relay vê o TURN.
-- Seed **estático** é S3 somente leitura: tiles/catálogo/assets; nativo lê direto com chave read-only, PWA via proxy; o boot prova que a credencial não escreve.
-- Perigo, semáforo e trânsito ficam em pods independentes, cada um com seu Postgres/Redis; sem banco compartilhado e sem replicação. Cada pod é **apenas mais um nó**: clientes trocam snapshot/delta com qualquer peer, sem líder ou prioridade.
-- No semáforo, catálogo (ponto/URL/timing) fica no Postgres e **só o estado atual** fica no Redis, com TTL de 10 min.
-- O conjunto dos pods cobre todos os `topic`; cada pod cobre todas as `cell` do seu tópico (`radius_m`/`priority` são consulta/ordenação). Cada pod baixa fontes externas para DB ou S3 + índice e redistribui por WebRTC.
-- Seed também trafega por P2P: objetos `sha256` em chunks de 16 KiB; S3 é origem/fallback e o cache P2P
-  reduz a taxa do MEGA.
-- Regiões de interesse são locais; o servidor não recebe lista de regiões.
-- Só nó autenticado vê `peer_ref`/IP; `peer_ref` inválido repetido sofre backoff e ban de IP por 24 h.
+- No migration, backfill or shim before 1.0.0.
+- No business rule outside the domain (component, hook, handler, SQL, manifest).
+- No invented number: `unknown` is a state, never zero.
+- No raw coordinate in the normal UI.
+- No interface text outside the localization catalog.
+- No commit/push without the owner typing exactly `approved` after the stage.
+- Every shared behavior has a fixture and runs on the runtimes in scope.
+- The **BE** is a set of always-on services (gateway/auth/directory/signaling/turn/seed/admin + hazard/traffic/traffic_signal pods): each pod has its own store, issues a Cloudflare TURN credential and there is no feature HTTP API.
+- Google/Apple/Microsoft login is mandatory for the server and to be a node; local mode requires no account.
+- Peers see an ephemeral `peer_ref` and the **IP** of the direct connection (or the TURN relay); account and `node_id` never cross the P2P wire.
+- **SDP is self-hosted**; **ICE (STUN/TURN) is Cloudflare**; IPv6-first with IPv4/TURN fallback. On a direct connection the peer sees the IP, on relay it sees the TURN.
+- The **static** seed is read-only S3: tiles/catalog/assets; native reads directly with a read-only key, PWA through a proxy; boot proves the credential does not write.
+- Hazard, traffic signal and traffic live in independent pods, each with its own Postgres/Redis; no shared database and no replication. Each pod is **just another node**: clients exchange snapshot/delta with any peer, with no leader or priority.
+- In the traffic signal case, the catalog (point/URL/timing) lives in Postgres and **only the current state** lives in Redis, with a 10 min TTL.
+- The set of pods covers every `topic`; each pod covers every `cell` of its topic (`radius_m`/`priority` are query/ordering). Each pod downloads external sources into DB or S3 + index and redistributes them over WebRTC.
+- The seed also travels over P2P: `sha256` objects in 16 KiB chunks; S3 is the origin/fallback and the P2P cache
+  reduces the MEGA rate.
+- Regions of interest are local; the server receives no list of regions.
+- Only an authenticated node sees `peer_ref`/IP; a repeated invalid `peer_ref` suffers backoff and an IP ban for 24 h.
 
 ---
 
 ## Assets
 
-- Marca: [`assets/brand/`](assets/brand/) — logo e ícones (SVG).
-- Ícones semânticos: [`assets/icons/`](assets/icons/) — 33 ícones 24×24 em `currentColor`, com mapeamento
-  para Lucide/Material/SF Symbols e uma prévia em [`assets/icons/preview.html`](assets/icons/preview.html).
-- Uso, proporção e recoloração: [`DESIGN_TOKENS.md`](DESIGN_TOKENS.md) §1 e §12.
+- Brand: [`assets/brand/`](assets/brand/) — logo and icons (SVG).
+- Semantic icons: [`assets/icons/`](assets/icons/) — 33 24×24 icons in `currentColor`, with mapping
+  to Lucide/Material/SF Symbols and a preview at [`assets/icons/preview.html`](assets/icons/preview.html).
+- Usage, proportion and recoloring: [`DESIGN_TOKENS.md`](DESIGN_TOKENS.md) §1 and §12.
 
 ---
 
-## Escopo e próximo passo
+## Scope and next step
 
-- **Escopo:** Pekwaab v0.0.1, servidor mínimo (identidade/seed/sinalização) e P2P WebRTC.
-- **S1:** ainda não executado na árvore nova; só ele está habilitado.
-- **Próximo passo:** aplicar o bootstrap (§11.3) e entregar o Marco 1 com fixtures e demo; auth/nó/
-  rendezvous/sinalização entram antes do Marco 8.
+- **Scope:** Pekwaab v0.0.1, minimal server (identity/seed/signaling) and P2P WebRTC.
+- **S1:** not yet run in the new tree; only it is enabled.
+- **Next step:** apply the bootstrap (§11.3) and deliver Milestone 1 with fixtures and demo; auth/node/
+  rendezvous/signaling come before Milestone 8.

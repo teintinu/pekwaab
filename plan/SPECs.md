@@ -1,389 +1,395 @@
 # Pekwaab — SPECs
 
-**Documento único de produto, features, planos e testes.**
-Versão do plano: `0.0.1-plan.1` · Base: 2026-12-03 · Idioma: português do Brasil.
-Identificadores, nomes de código, comandos e IDs de requisito permanecem em inglês (convenção do repositório).
+**Single document for product, features, plans and tests.**
+Plan version: `0.0.1-plan.1` · Baseline: 2026-12-03 · Language: English
+Identifiers, code names, commands and requirement IDs stay in English (repository convention).
 
-> **Este arquivo é a fonte da verdade.** Ele consolida a visão, o escopo, as decisões, a arquitetura, as
-> features por marco, as regras de domínio, os critérios de aceite, a estratégia de testes, a aceitação e
-> o plano de entrega. Os anexos (`GLOSSARY.md`, `DATA_MODEL.md`, `API.md`, `DESIGN_TOKENS.md`,
-> `CONTRACT.md`, `assets/`) detalham pontos específicos e **não podem contradizer** este documento.
-> Em caso de conflito, vale `SPECs.md`; a correção é feita aqui primeiro.
+> **This file is the source of truth.** It consolidates the vision, the scope, the decisions, the
+> architecture, the features per milestone, the domain rules, the acceptance criteria, the test
+> strategy, the acceptance and the delivery plan. The appendices (`GLOSSARY.md`, `DATA_MODEL.md`,
+> `API.md`, `DESIGN_TOKENS.md`, `CONTRACT.md`, `assets/`) detail specific points and **cannot
+> contradict** this document. In case of conflict, `SPECs.md` wins; the correction is made here first.
 
-**Sumário**
+**Contents**
 
-| § | Seção | § | Seção |
+| § | Section | § | Section |
 |---|---|---|---|
-| [0](#0-como-usar-este-plano) | Como usar este plano | [7](#7-modelo-de-dados) | Modelo de dados |
-| [1](#1-produto) | Produto | [8](#8-api) | API |
-| [2](#2-decisões-e-restrições) | Decisões e restrições | [9](#9-estratégia-de-testes) | Estratégia de testes |
-| [3](#3-arquitetura-alvo) | Arquitetura alvo | [10](#10-aceitação-e-evidências) | Aceitação e evidências |
-| [4](#4-contrato-de-comportamento) | Contrato de comportamento | [11](#11-plano-de-entrega) | Plano de entrega |
-| [5](#5-features-por-marco) | Features por marco | [12](#12-como-trabalhar) | Como trabalhar |
-| [6](#6-features-transversais) | Features transversais | [13](#13-apêndices) | Apêndices |
+| [0](#0-how-to-use-this-plan) | How to use this plan | [7](#7-data-model) | Data model |
+| [1](#1-product) | Product | [8](#8-api) | API |
+| [2](#2-decisions-and-constraints) | Decisions and constraints | [9](#9-test-strategy) | Test strategy |
+| [3](#3-target-architecture) | Target architecture | [10](#10-acceptance-and-evidence) | Acceptance and evidence |
+| [4](#4-behavior-contract) | Behavior contract | [11](#11-delivery-plan) | Delivery plan |
+| [5](#5-features-per-milestone) | Features per milestone | [12](#12-how-to-work) | How to work |
+| [6](#6-cross-cutting-features) | Cross-cutting features | [13](#13-appendices) | Appendices |
 
 ---
 
-## 0. Como usar este plano
+## 0. How to use this plan
 
-### 0.1 Para que serve
+### 0.1 What it is for
 
-Este plano é a **referência normativa única** do Pekwaab v0.0.1. Ele reúne produto, features, arquitetura,
-regras e testes em um documento autocontido.
+This plan is the **single normative reference** for Pekwaab v0.0.1. It gathers product, features,
+architecture, rules and tests into a self-contained document.
 
-Ele responde, para cada entrega:
+For each delivery, it answers:
 
-1. **O que** o produto faz e o que ele deliberadamente não faz.
-2. **Por que** cada decisão existe (rastreável a `D<n>`, `R<n>` ou `ADR`).
-3. **Como** o comportamento é especificado (regra de domínio + fixture + contrato de porta).
-4. **Onde** o código mora (runtime, pacote, camada).
-5. **Como provar** que está pronto (testes por nível + critérios de aceite + evidência).
+1. **What** the product does and what it deliberately does not do.
+2. **Why** each decision exists (traceable to `D<n>`, `R<n>` or `ADR`).
+3. **How** the behavior is specified (domain rule + fixture + port contract).
+4. **Where** the code lives (runtime, package, layer).
+5. **How to prove** it is ready (tests per level + acceptance criteria + evidence).
 
-### 0.2 Ordem de leitura recomendada
+### 0.2 Recommended reading order
 
-| Ordem | Seção | Quando ler |
+| Order | Section | When to read |
 |---:|---|---|
-| 1 | §1 Produto | antes de qualquer decisão de escopo |
-| 2 | §2 Decisões e restrições | antes de propor arquitetura ou feature |
-| 3 | §3 Arquitetura alvo | antes de criar pacote, crate ou módulo |
-| 4 | §4 Contrato de comportamento | antes de escrever regra de negócio |
-| 5 | §5 Features por marco | ao planejar e ao implementar cada marco |
-| 6 | §6 Features transversais | ao tocar veículo, dinheiro, offline, áudio, dados |
-| 7 | §9 Estratégia de testes | antes de abrir o primeiro PR |
-| 8 | §10 Aceitação | antes de qualquer deploy |
-| 9 | §11 Plano de entrega | para sequenciar o trabalho |
-| 10 | §12 Como trabalhar | regras de branch, aprovação e DoD |
+| 1 | §1 Product | before any scope decision |
+| 2 | §2 Decisions and constraints | before proposing architecture or a feature |
+| 3 | §3 Target architecture | before creating a package, crate or module |
+| 4 | §4 Behavior contract | before writing a business rule |
+| 5 | §5 Features per milestone | when planning and when implementing each milestone |
+| 6 | §6 Cross-cutting features | when touching vehicle, money, offline, audio, data |
+| 7 | §9 Test strategy | before opening the first PR |
+| 8 | §10 Acceptance | before any deploy |
+| 9 | §11 Delivery plan | to sequence the work |
+| 10 | §12 How to work | branch rules, approval and DoD |
 
-### 0.3 Anexos normativos
+### 0.3 Normative appendices
 
-| Arquivo | Conteúdo | Muda com que frequência |
+| File | Content | How often it changes |
 |---|---|---|
-| [`GLOSSARY.md`](GLOSSARY.md) | vocabulário, unidades canônicas, regras de nomes | raramente |
-| [`DATA_MODEL.md`](DATA_MODEL.md) | entidades, value objects, storage por runtime, offline/sync | junto com fixture |
-| [`API.md`](API.md) | contrato HTTP, códigos de erro, headers | junto com DTO |
-| [`DESIGN_TOKENS.md`](DESIGN_TOKENS.md) | cores dia/noite, tipografia, espaçamento, movimento, ícones | junto com UI |
-| [`CONTRACT.md`](CONTRACT.md) | formato de fixture, registry completo de regras, tolerâncias, runners, paridade | junto com regra |
-| [`assets/`](assets/) | logo, ícones do app e biblioteca semântica de ícones | junto com marca/UI |
+| [`GLOSSARY.md`](GLOSSARY.md) | vocabulary, canonical units, naming rules | rarely |
+| [`DATA_MODEL.md`](DATA_MODEL.md) | entities, value objects, storage per runtime, offline/sync | together with the fixture |
+| [`API.md`](API.md) | HTTP contract, error codes, headers | together with the DTO |
+| [`DESIGN_TOKENS.md`](DESIGN_TOKENS.md) | day/night colors, typography, spacing, motion, icons | together with the UI |
+| [`CONTRACT.md`](CONTRACT.md) | fixture format, complete rule registry, tolerances, runners, parity | together with the rule |
+| [`assets/`](assets/) | logo, app icons and the semantic icon library | together with the brand/UI |
 
-### 0.4 Convenções de identificadores
+### 0.4 Identifier conventions
 
-| Prefixo | Significado | Exemplo | Observação |
+| Prefix | Meaning | Example | Note |
 |---|---|---|---|
-| `D<n>` | decisão do owner | `D7` | registrada na §2.1 |
-| `ADR nnnn` | decisão de arquitetura difícil de reverter | `ADR 0003` | §2.2 |
-| `R<n>` | requisito de produto herdado e preservado | `R32` | §13.A |
-| `M<n>-<AREA>-<NNN>` | ID de **regra do Marco n** | `M1-THEME-001` | **não** é cenário médio |
-| `S<n>` / `M<n>` / `L<n>` | cenário de aceitação (simples/médio/grande) | `S1`, `L1` | só `S1` habilitado |
-| `FX-...` | fixture | `FX-HAZ-004` | ver `CONTRACT.md` |
-| `F<nnn>` | item de trabalho | `F001` | ligado a um marco |
-| `PH-<n>` | fase de infraestrutura | `PH-3` | §11.1 |
-| `Q<n>` / `INF-<n>` / `O<n>` | questão aberta | `Q1` | §2.4 |
+| `D<n>` | owner decision | `D7` | recorded in §2.1 |
+| `ADR nnnn` | architecture decision that is hard to reverse | `ADR 0003` | §2.2 |
+| `R<n>` | inherited and preserved product requirement | `R32` | §13.A |
+| `M<n>-<AREA>-<NNN>` | ID of a **rule of Milestone n** | `M1-THEME-001` | **not** a medium scenario |
+| `S<n>` / `M<n>` / `L<n>` | acceptance scenario (small/medium/large) | `S1`, `L1` | only `S1` enabled |
+| `FX-...` | fixture | `FX-HAZ-004` | see `CONTRACT.md` |
+| `F<nnn>` | work item | `F001` | linked to a milestone |
+| `PH-<n>` | infrastructure phase | `PH-3` | §11.1 |
+| `Q<n>` / `INF-<n>` / `O<n>` | open question | `Q1` | §2.4 |
 
-> Cuidado permanente: `M1-THEME-001` é **regra do Marco 1**. `M1` sozinho é o **cenário médio 1**. Quando
-> houver risco de ambiguidade, escreva "Marco 1" e "cenário M1".
+> Permanent caution: `M1-THEME-001` is a **rule of Milestone 1**. `M1` alone is the **medium scenario
+> 1**. When there is a risk of ambiguity, write "Milestone 1" and "scenario M1".
 
-### 0.5 O que este plano NÃO carrega
+### 0.5 What this plan does NOT carry
 
-- Nenhum código de produto: a implementação é construída a partir deste plano (§11.3).
-- Nenhuma migração de banco, backfill ou shim de compatibilidade (proibido antes de 1.0.0).
-- Nenhum dado real de usuário, coordenada privada, segredo ou chave.
-- Nenhuma dependência de API paga, dado proprietário do Waze ou asset copiado de terceiros.
-
----
-
-## 1. Produto
-
-### 1.1 Visão
-
-Pekwaab é um **companheiro de direção** para quem precisa responder, antes e durante a viagem, perguntas
-que um navegador comum ignora:
-
-- o veículo consegue completar o trajeto com a energia atual?
-- onde carregar ou abastecer, e quanto custa?
-- o que acontece se a conexão ou o GPS sumirem no meio da estrada?
-- quais perigos outros motoristas já viram?
-- a experiência é a mesma no celular e na tela do carro?
-
-Aplicativos de navegação otimizam tempo. Pekwaab otimiza a **viagem inteira**: energia, custo, offline,
-comunidade e paridade entre plataformas.
-
-### 1.2 A promessa
-
-Antes de sair, o Pekwaab informa **distância, duração, energia por fonte e custo aproximado**.
-Durante a viagem, dá **orientação curva a curva** que respeita o veículo e os dados realmente
-disponíveis, continua funcionando quando a conexão ou o GPS degradam e avisa sobre perigos reportados.
-Ao chegar, encerra a navegação de forma limpa e volta ao mapa.
-
-A promessa só vale se os números forem honestos. **Preço, taxa de câmbio, limite de velocidade ou GPS
-ausente aparecem como `unknown`, nunca como zero, estimativa inventada ou dado ao vivo.**
-
-### 1.3 Diferenciais
-
-| Diferencial | O que significa no produto |
-|---|---|
-| **Consciente de energia** | Previsão e navegação por fonte: kWh para eletricidade, litros para líquidos, kg para GNV. Consumo, ganho/perda de altitude, preço no posto, média regional, conectores e nível atual entram no plano. Custo exibido na moeda de referência do motorista. |
-| **Offline primeiro** | A área da rota é cacheada (bbox da rota + corredor de 3 km) com perigos e trânsito quando disponíveis. Toda tela mostra a idade do dado cacheado. Reportes offline guardam a chave de idempotência e sobem do mais antigo para o mais novo. |
-| **Perigos da comunidade** | Motoristas reportam polícia, acidente, buraco, interdição, radar e similares; quem está perto recebe alerta e pode confirmar ou negar. Pekwaab usa os próprios reportes e dados abertos — não a rede privada do Waze. |
-| **Superfícies nativas no carro** | Android Auto e CarPlay são superfícies de navegação de primeira classe, não espelho do celular. O contrato de comportamento é compartilhado; o chrome da plataforma não. |
-
-### 1.4 Princípios
-
-1. **O veículo é a unidade de planejamento.** Todo plano parte de um perfil de veículo: fontes de
-   energia, consumo por fonte, nível atual e conectores. Plano que ignora o veículo não é plano Pekwaab.
-2. **Desconhecido é um estado.** Preço, taxa, GPS, limite ou conexão ausentes produzem `unknown` ou
-   `cached` explícito. O produto nunca fabrica zero, limite ou leitura ao vivo.
-3. **Offline é um modo, não um erro.** Perder conexão muda o que está disponível, não se o app funciona.
-   O motorista vê o que está cacheado e há quanto tempo.
-4. **Atenção do motorista vem primeiro.** Controles alcançáveis com uma mão, texto escaneável, nenhum
-   popup cobre banner de manobra, velocímetro ou limite. Digitação acontece antes de dirigir ou por voz.
-5. **Regras vivem no domínio, uma vez por runtime.** Regra compartilhada tem fixture em `spec/`; todo
-   runtime que a implementa roda a mesma fixture. Drift é teste falhando.
-6. **Evidência acima de alegação.** Um marco termina quando as fixtures passam e a demo é gravada. Um
-   release termina quando S1 passa e o owner valida a evidência.
-7. **Um produto, três clientes.** PWA, Android e iPhone compartilham fluxos, rótulos, validações e estados
-   vazios/erro. O chrome da plataforma pode diferir; o comportamento não.
-8. **Alpha é descartável.** Até 1.0.0 os bancos são descartáveis: mude o schema direto, recrie os dados
-   alpha, não escreva migração.
-9. **Inglês no repositório, cópia localizada nos catálogos.** Identificadores, comentários e documentos
-   técnicos em inglês; texto de interface apenas nos catálogos de cada plataforma.
-10. **Dados abertos e próprios.** Pekwaab consome OSM e dados próprios. Não raspa nem revende dados
-    privados de concorrente.
-
-### 1.5 Personas de referência
-
-Personas são arquétipos de teste, **não contas**. Elas derivam cenários de aceitação e roteiros de demo.
-
-| Persona | Contexto | O que valida |
-|---|---|---|
-| **Ana — elétrica urbana** | MG4, cidade e litoral, bateria no fim do dia | previsão kWh, busca de carregador por conector, custo por kWh |
-| **Carlos — flex na estrada** | Kwid 1.0 flex, viagem longa, posto esporádico | consumo por fonte, tanque compartilhado, preço regional vs. posto |
-| **Marina — corredor sem sinal** | viagem longa, 3G/roaming, GPS instável | offline, fila de reportes, dado cacheado com timestamp |
-| **Rui — passageiro/segundo aparelho** | ETA compartilhado, sem dirigir | compartilhar ETA, leitura sem permissão de localização |
-
-Cenários S/M/L derivam dessas personas e estão na §10.
-
-### 1.6 Escopo da v0.0.1
-
-- **Servidor mínimo (Rust)** atrás de um gateway público: identidade federada, diretório de nós,
-  sinalização SDP self-hosted, ICE STUN/TURN Cloudflare e **serviços comunitários independentes**
-  always-on, cada um com seu Postgres/Redis.
-- **P2P de primeira classe**: perigos, semáforos, trânsito e compartilhamentos viajam em data channels
-  WebRTC; os pods do BE são peers duráveis, cobrem todas as regiões e também ingerem fontes externas.
-- **Seed estático em S3 somente leitura**: tiles, catálogos e assets; nativo lê direto e PWA via proxy; o
-  boot prova que a credencial não escreve.
-- **Seed P2P estático**: objetos content-addressed são cacheados e redistribuídos por peers; S3 é
-  origem/fallback. Perigo/trânsito/semáforo não vão para o S3.
-- **Login obrigatório** (Google, Apple ou Microsoft) para identidade, nó e P2P; só nó autenticado vê
-  `peer_ref`/IP de peers. O seed S3 é leitura pública e o modo local continua sem conta.
-- **Três clientes que são um produto**: PWA (Bun + TypeScript), Android (Kotlin), iOS (Swift).
-- **Um contrato de comportamento** (`spec/`) executado por todos os runtimes em CI.
-- **Offline de primeira classe**: reportes enfileirados no momento da captura; mapa/perigos cacheados com
-  timestamp; nada de dado velho apresentado como vivo.
-- **Sem migração antes de 1.0.0.**
-- **Uma escada de entrega** em 9 marcos verticais, cada um com fixture, demo e evidência.
-
-### 1.7 Fora de escopo
-
-| Excluído | Por que espera |
-|---|---|
-| APIs HTTP de feature no servidor (veículo, rota, previsão, postos, busca, OBD-II, KV, flags) | capacidades de produto vivem no cliente; perigo/semáforo/trânsito são servidos pelos pods comunitários via P2P, não por HTTP. |
-| Rede social: amigos, chat, feed, ranking, avatar e pontos | não é necessário para a promessa; a superfície comunitária é reporte e alerta de perigo. |
-| Planos pagos, assinatura, anúncio e local patrocinado | sem monetização na v0.0.1; o produto não vende atenção. |
-| Tráfego em tempo real do Waze, dados proprietários e feeds raspados | sem licença; não pode ser dependência. |
-| Atualização automática de câmbio | o motorista define a taxa manual; refresh automático é `TODO` rastreado (R38). |
-| Fallback de conteúdo no servidor quando o P2P falha | o servidor não é proxy de feature; sem peer, o cliente usa dado local/cacheado. |
-| API de regiões de interesse no servidor | as regiões são locais; o servidor não guarda interesses/localização. |
-| Telemetria OBD-II ao vivo, histórico de viagens e dashboards | previsão e navegação funcionam sem telemetria; OBD-II é posterior. |
-| Gestão de frota, despacho e sessão multi-motorista | o produto é um motorista e um veículo ativo por sessão. |
-| Geração progressiva de route packs e CDN | cache da área da rota está no escopo; packs progressivos são adiados (PH-6). |
-| Conversa com assistente geral/LLM | voz limitada a comandos de navegação e busca. |
-| Migração, backfill e shim de compatibilidade | bancos alpha descartáveis até 1.0.0. |
-
-### 1.8 Sinais de sucesso
-
-A v0.0.1 termina quando **um motorista consegue**: abrir o Pekwaab, ver o veículo em um mapa fullscreen,
-planejar uma rota consciente de energia, dirigi-la com orientação curva a curva, receber alertas de
-perigo e chegar — e repetir o mesmo fluxo na web, no Android e no iPhone, com navegação no Android Auto
-e no CarPlay. A evidência S1 prova a rota dirigida e a comparação GPS/velocidade. O owner então valida
-0.0.1 como 1.0.0.
-
-Métricas de produto (não de vaidade) para o alpha:
-
-| Sinal | Meta alpha | Como medir |
-|---|---|---|
-| Previsão com custo conhecido vs. desconhecido | ≥ 80% das rotas S1–S4 com custo conhecido | contador `forecast_unknown_total{source}` e `report.json` |
-| Viagem dirigida sem sair da rota | ≤ 5% das amostras off-route em S1 | `report.json` (`off_route_samples`) |
-| Reporte offline concluído | 100% dos reportes com ≤ 5 tentativas | log de fila + reconcilição |
-| Paridade de fluxos | 3/3 clientes para cada fluxo do marco | checklist em `docs/approvals/` |
-| Acessibilidade | 100% dos alvos ≥ 44×44 e nomes acessíveis | teste `ui-web` + auditoria manual |
+- No product code: the implementation is built from this plan (§11.3).
+- No database migration, backfill or compatibility shim (forbidden before 1.0.0).
+- No real user data, private coordinate, secret or key.
+- No dependency on a paid API, on Waze proprietary data or on an asset copied from a third party.
 
 ---
 
-## 2. Decisões e restrições
+## 1. Product
 
-### 2.1 Decisões do owner (D1–D12)
+### 1.1 Vision
 
-| ID | Decisão | Consequência prática |
+Pekwaab is a **driving companion** for anyone who needs to answer, before and during the trip,
+questions that an ordinary navigator ignores:
+
+- can the vehicle complete the route with its current energy?
+- where to charge or refuel, and how much it costs?
+- what happens if the connection or the GPS disappears in the middle of the road?
+- which hazards have other drivers already seen?
+- is the experience the same on the phone and on the car screen?
+
+Navigation apps optimize time. Pekwaab optimizes the **whole trip**: energy, cost, offline, community
+and parity across platforms.
+
+### 1.2 The promise
+
+Before departure, Pekwaab reports **distance, duration, energy per source and approximate cost**.
+During the trip, it gives **turn-by-turn guidance** that respects the vehicle and the data actually
+available, keeps working when the connection or the GPS degrades, and warns about reported hazards.
+On arrival, it ends navigation cleanly and returns to the map.
+
+The promise only holds if the numbers are honest. **A missing price, exchange rate, speed limit or
+GPS appears as `unknown`, never as zero, an invented estimate or live data.**
+
+### 1.3 Differentiators
+
+| Differentiator | What it means in the product |
+|---|---|
+| **Energy-aware** | Forecast and navigation per source: kWh for electricity, liters for liquids, kg for CNG. Consumption, altitude gain/loss, station price, regional average, connectors and current level enter the plan. Cost is displayed in the driver's reference currency. |
+| **Offline first** | The route area is cached (route bbox + 3 km corridor) with hazards and traffic when available. Every screen shows the age of the cached data. Offline reports keep the idempotency key and are uploaded from oldest to newest. |
+| **Community hazards** | Drivers report police, accident, pothole, road closure, speed camera and similar items; whoever is nearby receives an alert and can confirm or deny it. Pekwaab uses its own reports and open data — not the Waze private network. |
+| **Native surfaces in the car** | Android Auto and CarPlay are first-class navigation surfaces, not a mirror of the phone. The behavior contract is shared; the platform chrome is not. |
+
+### 1.4 Principles
+
+1. **The vehicle is the planning unit.** Every plan starts from a vehicle profile: energy sources,
+   consumption per source, current level and connectors. A plan that ignores the vehicle is not a
+   Pekwaab plan.
+2. **Unknown is a state.** A missing price, rate, GPS, limit or connection produces an explicit
+   `unknown` or `cached`. The product never fabricates a zero, a limit or a live reading.
+3. **Offline is a mode, not an error.** Losing the connection changes what is available, not whether
+   the app works. The driver sees what is cached and for how long.
+4. **Driver attention comes first.** Controls reachable with one hand, scannable text, no popup
+   covers the maneuver banner, the speedometer or the limit. Typing happens before driving or by
+   voice.
+5. **Rules live in the domain, once per runtime.** A shared rule has a fixture in `spec/`; every
+   runtime that implements it runs the same fixture. Drift is a failing test.
+6. **Evidence over claim.** A milestone ends when the fixtures pass and the demo is recorded. A
+   release ends when S1 passes and the owner validates the evidence.
+7. **One product, three clients.** PWA, Android and iPhone share flows, labels, validations and
+   empty/error states. The platform chrome may differ; the behavior does not.
+8. **Alpha is disposable.** Until 1.0.0 the databases are disposable: change the schema directly,
+   recreate the alpha data, do not write a migration.
+9. **English in the repository, localized copy in the catalogs.** Identifiers, comments and
+   technical documents in English; interface text only in each platform's catalogs.
+10. **Open and own data.** Pekwaab consumes OSM and its own data. It neither scrapes nor resells a
+    competitor's private data.
+
+### 1.5 Reference personas
+
+Personas are test archetypes, **not accounts**. They derive acceptance scenarios and demo scripts.
+
+| Persona | Context | What it validates |
 |---|---|---|
-| **D1** | **Escopo 0.0.1**: o produto é o Pekwaab 0.0.1 definido neste plano; o domínio é implementado a partir dele. | O plano é a única referência. |
-| **D2** | Seguir os marcos estilo Waze, garantindo os requisitos. **Marco 1** = mapa fullscreen, marcador, recentralizar, dia/noite; já prever POIs e Settings com veículos, unidades e visibilidade de POI. | O primeiro slice não é "só mapa": inclui contrato de POI e Settings. |
-| **D3** | Regras sincronizadas entre PWA/Android/iPhone; código nativo por plataforma; **Bun workspace** para a web; domínio com testes unitários e adapters fake; UI com propriedades = entradas/valores exibidos e métodos = ações de UI; nomes de domínio são de negócio. | Um domínio por runtime, fixtures compartilhadas, nenhum termo de UI no domínio. |
-| **D4** | **Sem Bun API.** Servidor mínimo em **Rust** (auth/directory/signaling). Backend não roda WASM. | `backend/` Rust; `packages/` só PWA; sem domínio WASM compartilhado. |
-| **D5** | **Spec + fixtures; domínio nativo por plataforma.** | `spec/` é o contrato; cada runtime implementa e roda as mesmas fixtures; drift falha o CI. |
-| **D6** | **Pacote de aprovação coerente**: um pacote por mudança coerente (docs, testes vermelhos, implementação verde, deploy), com todos os caminhos listados; o owner faz o stage. | Sem commit sem o token exato `approved`. |
-| **D7** | **MapLibre GL JS + tiles vetoriais** na PWA. | Mapa atrás de `MapPort`; dia/noite são estilos vetoriais; PMTiles no offline. |
-| **D8** | **POI no cliente desde o Marco 1**, com extract local/offline; **PostGIS não serve POI**. | Marco 1 usa `PoiProvider` + fake + extract pequeno; o servidor não serve catálogo de POI. |
-| **D9** | **Prototype gate**: requirements cria um protótipo PWA descartável + testes Playwright por feature, antes dos programadores; depois programadores implementam PWA + Android + iOS + backend. | Estados `prototype` e `prototype-approved` no board; protótipo nunca entra em `apps/web`. |
-| **D10** | Formulário de veículo com **Save explícito + validação + toast**. | Erros no formulário; exclusão continua com confirmação separada. |
-| **D11** | Visibilidade de camada de POI **no sheet do mapa e em Settings, um único estado persistido**. | `PoiVisibility` única; duas vistas. |
-| **D12** | Tema **Auto / Dia / Noite**. | `map_theme` é enum de três valores; regra automática é o padrão. |
-| **D13** | **Login obrigatório** com Google, Apple ou Microsoft para identidade, nó, rendezvous e sinalização. O seed S3 é leitura pública; o modo local usa seed/cache. | OIDC + sessão; a conta é a única identidade que o servidor conhece. |
-| **D14** | **P2P WebRTC é o transporte principal; o BE é um conjunto de serviços independentes always-on.** O BE reúne gateway/auth/directory/signaling/turn/seed/admin e os pods hazard/traffic/traffic_signal; não há API HTTP de feature. | Data channels com STUN/TURN; cada pod é um peer e persiste no próprio store. |
-| **D15** | **Anonimato de conta:** `peer_ref` rotativo e chave de sessão; IP visível só em conexão direta; TURN Cloudflare esconde o IP do peer. O servidor é o único que liga conta↔nó. | Peers nunca veem conta, e-mail, nome, provedor ou `node_id`; veem IP direto ou o relay. |
-| **D16** | **Provedores de feature no cliente.** Tiles, rota, busca e POI são adapters do cliente (provider público/licenciado ou dado local); o servidor não proxia nem armazena. | Chave restrita por plataforma; licença/atribuição no cliente; PostGIS só para comunidade; sem OSRM no servidor. |
-| **D17** | **Seed estático em S3 somente leitura.** Tiles, catálogos e assets ficam em buckets S3; nativo lê direto com chave read-only, PWA lê pelo proxy do servidor. | O boot prova que a credencial não escreve; se escrever, o servidor não sobe. |
-| **D18** | **Regiões de interesse são locais.** O cliente calcula as células e consulta o rendezvous; o servidor não guarda interesses. | Sem API de regiões; sync entre dispositivos é P2P opcional. |
-| **D19** | **Seed estático também trafega por P2P.** S3 é origem/fallback; clientes cacheiam e servem blobs verificados por hash. | Reduz egress do MEGA; P2P-first; servir é opt-in fora de Wi-Fi. |
-| **D20** | **Serviços comunitários independentes.** `hazard`, `traffic` e `traffic_signal` são pods always-on, cada um com seu próprio Postgres/Redis; são **apenas mais nós** na rede. | Sem banco compartilhado e sem replicação; clientes pedem snapshot/delta a qualquer peer, sem líder. |
-| **D24** | **Database-per-service.** Nenhum serviço lê o store do outro; semáforo usa Postgres para catálogo (URL/ponto/timing) e Redis só para o estado atual. | Pods independentes; se um cair, o cache P2P cobre a janela e não há failover de dados. |
-| **D25** | **Cobertura global dos pods.** Cada pod cobre todas as `cell` do seu `topic`; o conjunto cobre todos os `topic`; `radius_m`/`priority` são consulta/ordenação, não partições. | Nenhum pod fica limitado a uma região; o rendezvous o devolve para qualquer célula do seu tópico. |
-| **D26** | **Ingestão de fontes externas.** Cada pod responsável baixa/atualiza, valida, normaliza e grava no próprio DB ou no S3 + índice de objetos; depois distribui por WebRTC. | Escrita S3 separada da leitura; falha mantém a última versão válida e marca `stale`. |
-| **D21** | **Acesso autenticado e defesa de enumeração.** Só nó autenticado vê `peer_ref`/IP; `peer_ref` inválido repetido sofre backoff exponencial e ban de IP por 24 h. | Sem discovery anônimo; ban por HMAC do IP, com revogação admin. |
-| **D22** | **SDP self-hosted; ICE na Cloudflare.** Offer/answer e candidatos passam pelo `signal` próprio; Cloudflare só fornece STUN/TURN. | A Cloudflare não vê SDP nem opera o signaling. |
-| **D23** | **IPv6-first.** O cliente prioriza candidatos/pares IPv6; IPv4 e TURN são fallback. | Sem IPv6, cai para IPv4 sem falhar; métricas por família. |
+| **Ana — urban electric** | MG4, city and coast, battery at the end of the day | kWh forecast, charger search by connector, cost per kWh |
+| **Carlos — flex-fuel on the highway** | Kwid 1.0 flex, long trip, sporadic station | consumption per source, shared tank, regional vs. station price |
+| **Marina — corridor without signal** | long trip, 3G/roaming, unstable GPS | offline, report queue, cached data with timestamp |
+| **Rui — passenger/second device** | shared ETA, not driving | share ETA, reading without location permission |
+
+Scenarios S/M/L derive from these personas and are in §10.
+
+### 1.6 Scope of v0.0.1
+
+- **Minimal server (Rust)** behind a public gateway: federated identity, node directory, self-hosted
+  SDP signaling, Cloudflare ICE STUN/TURN and **independent community services** always-on, each with
+  its own Postgres/Redis.
+- **First-class P2P**: hazards, traffic signals, traffic and shares travel over WebRTC data channels;
+  the BE pods are durable peers, cover every region and also ingest external sources.
+- **Static seed in read-only S3**: tiles, catalogs and assets; native reads directly and the PWA
+  through a proxy; boot proves that the credential does not write.
+- **Static P2P seed**: content-addressed objects are cached and redistributed by peers; S3 is
+  origin/fallback. Hazard/traffic/traffic signal do not go to S3.
+- **Mandatory login** (Google, Apple or Microsoft) for identity, node and P2P; only an authenticated
+  node sees peers' `peer_ref`/IP. The S3 seed is public read and local mode remains account-free.
+- **Three clients that are one product**: PWA (Bun + TypeScript), Android (Kotlin), iOS (Swift).
+- **One behavior contract** (`spec/`) executed by every runtime in CI.
+- **First-class offline**: reports queued at capture time; map/hazards cached with a timestamp; no
+  stale data presented as live.
+- **No migration before 1.0.0.**
+- **One delivery ladder** in 9 vertical milestones, each with a fixture, a demo and evidence.
+
+### 1.7 Out of scope
+
+| Excluded | Why it waits |
+|---|---|
+| Feature HTTP APIs on the server (vehicle, route, forecast, stations, search, OBD-II, KV, flags) | product capabilities live in the client; hazard/traffic signal/traffic are served by the community pods over P2P, not over HTTP. |
+| Social network: friends, chat, feed, ranking, avatar and points | not needed for the promise; the community surface is hazard report and alert. |
+| Paid plans, subscription, advertising and sponsored place | no monetization in v0.0.1; the product does not sell attention. |
+| Waze real-time traffic, proprietary data and scraped feeds | no license; it cannot be a dependency. |
+| Automatic exchange rate update | the driver sets the rate manually; automatic refresh is a tracked `TODO` (R38). |
+| Content fallback on the server when P2P fails | the server is not a feature proxy; with no peer, the client uses local/cached data. |
+| Regions-of-interest API on the server | the regions are local; the server stores no interests/location. |
+| Live OBD-II telemetry, trip history and dashboards | forecast and navigation work without telemetry; OBD-II comes later. |
+| Fleet management, dispatch and multi-driver session | the product is one driver and one active vehicle per session. |
+| Progressive generation of route packs and CDN | route-area cache is in scope; progressive packs are postponed (PH-6). |
+| Conversation with a general assistant/LLM | voice is limited to navigation commands and search. |
+| Migration, backfill and compatibility shim | alpha databases are disposable until 1.0.0. |
+
+### 1.8 Success signals
+
+v0.0.1 ends when **a driver can**: open Pekwaab, see the vehicle on a fullscreen map, plan an
+energy-aware route, drive it with turn-by-turn guidance, receive hazard alerts and arrive — and repeat
+the same flow on the web, on Android and on iPhone, with navigation on Android Auto and on CarPlay.
+The S1 evidence proves the driven route and the GPS/speed comparison. The owner then validates 0.0.1
+as 1.0.0.
+
+Product metrics (not vanity metrics) for alpha:
+
+| Signal | Alpha target | How to measure |
+|---|---|---|
+| Forecast with known vs. unknown cost | ≥ 80% of the S1–S4 routes with known cost | `forecast_unknown_total{source}` counter and `report.json` |
+| Driven trip without leaving the route | ≤ 5% of off-route samples in S1 | `report.json` (`off_route_samples`) |
+| Offline report completed | 100% of the reports with ≤ 5 attempts | queue log + reconciliation |
+| Flow parity | 3/3 clients for each milestone flow | checklist in `docs/approvals/` |
+| Accessibility | 100% of the targets ≥ 44×44 and accessible names | `ui-web` test + manual audit |
+
+---
+
+## 2. Decisions and constraints
+
+### 2.1 Owner decisions (D1–D12)
+
+| ID | Decision | Practical consequence |
+|---|---|---|
+| **D1** | **0.0.1 scope**: the product is Pekwaab 0.0.1 as defined in this plan; the domain is implemented from it. | The plan is the only reference. |
+| **D2** | Follow the Waze-style milestones, guaranteeing the requirements. **Milestone 1** = fullscreen map, marker, recenter, day/night; already foresee POIs and Settings with vehicles, units and POI visibility. | The first slice is not "just the map": it includes the POI contract and Settings. |
+| **D3** | Rules synchronized between PWA/Android/iPhone; native code per platform; **Bun workspace** for the web; domain with unit tests and fake adapters; UI with properties = inputs/displayed values and methods = UI actions; domain names are business names. | One domain per runtime, shared fixtures, no UI term in the domain. |
+| **D4** | **No Bun API.** Minimal server in **Rust** (auth/directory/signaling). The backend does not run WASM. | `backend/` Rust; `packages/` PWA only; no shared WASM domain. |
+| **D5** | **Spec + fixtures; native domain per platform.** | `spec/` is the contract; each runtime implements and runs the same fixtures; drift fails CI. |
+| **D6** | **Coherent approval package**: one package per coherent change (docs, red tests, green implementation, deploy), with every path listed; the owner does the staging. | No commit without the exact token `approved`. |
+| **D7** | **MapLibre GL JS + vector tiles** in the PWA. | Map behind `MapPort`; day/night are vector styles; PMTiles offline. |
+| **D8** | **POI in the client since Milestone 1**, with a local/offline extract; **PostGIS does not serve POI**. | Milestone 1 uses `PoiProvider` + fake + a small extract; the server does not serve a POI catalog. |
+| **D9** | **Prototype gate**: requirements creates a disposable PWA prototype + Playwright tests per feature, before the programmers; then the programmers implement PWA + Android + iOS + backend. | `prototype` and `prototype-approved` states on the board; the prototype never enters `apps/web`. |
+| **D10** | Vehicle form with an **explicit Save + validation + toast**. | Errors in the form; deletion still has a separate confirmation. |
+| **D11** | POI layer visibility **in the map sheet and in Settings, a single persisted state**. | A single `PoiVisibility`; two views. |
+| **D12** | **Auto / Day / Night** theme. | `map_theme` is a three-value enum; the automatic rule is the default. |
+| **D13** | **Mandatory login** with Google, Apple or Microsoft for identity, node, rendezvous and signaling. The S3 seed is public read; local mode uses seed/cache. | OIDC + session; the account is the only identity the server knows. |
+| **D14** | **P2P WebRTC is the main transport; the BE is a set of independent always-on services.** The BE gathers gateway/auth/directory/signaling/turn/seed/admin and the hazard/traffic/traffic_signal pods; there is no feature HTTP API. | Data channels with STUN/TURN; each pod is a peer and persists in its own store. |
+| **D15** | **Account anonymity:** rotating `peer_ref` and session key; IP visible only on a direct connection; Cloudflare TURN hides the peer IP. The server is the only one that links account↔node. | Peers never see account, e-mail, name, provider or `node_id`; they see a direct IP or the relay. |
+| **D16** | **Feature providers in the client.** Tiles, route, search and POI are client adapters (public/licensed provider or local data); the server neither proxies nor stores. | Key restricted per platform; license/attribution in the client; PostGIS only for community; no OSRM on the server. |
+| **D17** | **Static seed in read-only S3.** Tiles, catalogs and assets stay in S3 buckets; native reads directly with a read-only key, the PWA reads through the server proxy. | Boot proves that the credential does not write; if it writes, the server does not start. |
+| **D18** | **Regions of interest are local.** The client computes the cells and queries the rendezvous; the server stores no interests. | No regions API; cross-device sync is optional P2P. |
+| **D19** | **The static seed also travels over P2P.** S3 is origin/fallback; clients cache and serve hash-verified blobs. | Reduces MEGA egress; P2P-first; serving is opt-in outside Wi-Fi. |
+| **D20** | **Independent community services.** `hazard`, `traffic` and `traffic_signal` are always-on pods, each with its own Postgres/Redis; they are **just more nodes** in the network. | No shared database and no replication; clients ask any peer for a snapshot/delta, with no leader. |
+| **D24** | **Database-per-service.** No service reads the other's store; traffic signal uses Postgres for the catalog (URL/point/timing) and Redis only for the current state. | Independent pods; if one goes down, the P2P cache covers the window and there is no data failover. |
+| **D25** | **Global pod coverage.** Each pod covers every `cell` of its `topic`; the set covers every `topic`; `radius_m`/`priority` are query/ordering, not partitions. | No pod is limited to one region; the rendezvous returns it for any cell of its topic. |
+| **D26** | **External source ingestion.** Each responsible pod downloads/updates, validates, normalizes and writes to its own DB or to S3 + object index; then it distributes over WebRTC. | S3 write separate from read; a failure keeps the last valid version and marks it `stale`. |
+| **D21** | **Authenticated access and enumeration defense.** Only an authenticated node sees `peer_ref`/IP; a repeated invalid `peer_ref` gets exponential backoff and a 24 h IP ban. | No anonymous discovery; ban by IP HMAC, with admin revocation. |
+| **D22** | **Self-hosted SDP; ICE on Cloudflare.** Offer/answer and candidates go through the own `signal`; Cloudflare only provides STUN/TURN. | Cloudflare does not see SDP and does not operate the signaling. |
+| **D23** | **IPv6-first.** The client prioritizes IPv6 candidates/pairs; IPv4 and TURN are fallback. | Without IPv6, it falls back to IPv4 without failing; metrics per family. |
 
 ### 2.2 ADRs
 
-| ADR | Decisão | Status no plano |
+| ADR | Decision | Status in the plan |
 |---|---|---|
-| `0001` | Offline basemap: mapa vetorial/PMTiles próprio; raster OSM pré-baixado não vai para produção (política de uso de tiles). | aceito; implementação em PH-6 |
-| `0002` | Swarm P2P para tráfego/perigos: sinalização + política de domínio; sem payload armazenado no servidor. | aceito; conexão direta; **em escopo na v0.0.1** |
-| `0003` | Route packs offline: corredor `X km`, download progressivo, detalhe graduado, janela móvel sobre PMTiles. | proposto; implementação em PH-6 |
-| `0004` | P2P **WebRTC** com o servidor como seed sempre ligado; STUN/TURN Cloudflare, direto primeiro. | aceito |
-| `0005` | Pedágios e preços na rota: base própria, editável pela comunidade, adapters pagos opcionais. | proposto; **fora da v0.0.1** |
-| `0006` | Route session: rota principal + sub-rota ativa, paradas ordenadas, alternativas, recálculo 3 min / 3 h. | aceito; implementação nos Marcos 4–5 |
-| `0007` | Simulador alpha com "avançar tempo" (+1 h), parando em parada/destino/controle de trânsito. | aceito; alpha only |
+| `0001` | Offline basemap: own vector map/PMTiles; pre-downloaded OSM raster does not go to production (tile usage policy). | accepted; implementation in PH-6 |
+| `0002` | P2P swarm for traffic/hazards: signaling + domain policy; no payload stored on the server. | accepted; direct connection; **in scope in v0.0.1** |
+| `0003` | Offline route packs: `X km` corridor, progressive download, graduated detail, moving window over PMTiles. | proposed; implementation in PH-6 |
+| `0004` | **WebRTC** P2P with the server as an always-on seed; Cloudflare STUN/TURN, direct first. | accepted |
+| `0005` | Tolls and prices on the route: own database, editable by the community, optional paid adapters. | proposed; **out of v0.0.1** |
+| `0006` | Route session: main route + active sub-route, ordered stops, alternatives, recalculation 3 min / 3 h. | accepted; implementation in Milestones 4–5 |
+| `0007` | Alpha simulator with "advance time" (+1 h), stopping at a stop/destination/traffic control. | accepted; alpha only |
 
-### 2.3 Restrições técnicas inegociáveis
+### 2.3 Non-negotiable technical constraints
 
-1. **Domínio puro.** Nenhum import de framework, banco, HTTP, DOM, plataforma ou pacote de UI em um
-   domínio. Rust: só `thiserror` (+ std). TS: `lib: ["ES2022"]`, sem `DOM`.
-2. **Sem regra em componente, hook, handler HTTP, SQL, manifesto ou job de import.**
-3. **Sem migração/backfill/shim antes de 1.0.0.** `CREATE TABLE IF NOT EXISTS` + fingerprint de schema;
-   divergência recria o store alpha.
-4. **Sem texto de interface no código.** Só catálogos de localização; chave faltante falha o build.
-5. **Sem coordenada crua na UI normal.** Tudo por nome (lugar, endereço, salvo, veículo, posto);
-   coordenada só em superfície explícita de debug/simulador.
-6. **Sem número inventado.** Preço/taxa/limite/GPS ausente = `unknown`; cache = `cached` com timestamp.
-7. **Sem mistura.** Fontes de energia não se somam; moedas não se somam; unidades canônicas dentro,
-   display só na borda.
-8. **Sem segredo no repositório, no log ou no artefato de CI.** Provider sem variável fica desabilitado.
-9. **Determinismo em teste.** Sem relógio de parede, rede, aleatório ou locale implícito; tempo, IDs e
-   permissões são entradas explícitas.
-10. **Idioma.** Identificadores/comentários/docs técnicos em inglês; texto de usuário nos catálogos. A
-    exceção intencional é o vocabulário de reconhecimento de voz (frases localizadas são dado, não ID).
-11. **Sem identidade de conta no wire P2P.** O envelope só tem `peer_ref`, chave de sessão e assinatura;
-    nada de e-mail, nome, provedor, `account_id` ou `node_id`.
-12. **STUN/TURN Cloudflare.** O cliente usa `host`/`srflx` e, quando necessário, `relay`; o servidor não
-    descarta candidatos. Em conexão direta o peer vê o IP; em TURN, vê o relay.
+1. **Pure domain.** No import of a framework, database, HTTP, DOM, platform or UI package in a
+   domain. Rust: only `thiserror` (+ std). TS: `lib: ["ES2022"]`, without `DOM`.
+2. **No rule in a component, hook, HTTP handler, SQL, manifest or import job.**
+3. **No migration/backfill/shim before 1.0.0.** `CREATE TABLE IF NOT EXISTS` + schema fingerprint;
+   divergence recreates the alpha store.
+4. **No interface text in the code.** Only localization catalogs; a missing key fails the build.
+5. **No raw coordinate in the normal UI.** Everything by name (place, address, saved, vehicle,
+   station); a coordinate only on an explicit debug/simulator surface.
+6. **No invented number.** Missing price/rate/limit/GPS = `unknown`; cache = `cached` with a
+   timestamp.
+7. **No mixing.** Energy sources do not add up; currencies do not add up; canonical units inside,
+   display only at the edge.
+8. **No secret in the repository, the log or the CI artifact.** A provider without its variable stays
+   disabled.
+9. **Determinism in tests.** No wall clock, network, randomness or implicit locale; time, IDs and
+   permissions are explicit inputs.
+10. **Language.** Identifiers/comments/technical docs in English; user text in the catalogs. The
+    intentional exception is the speech recognition vocabulary (localized phrases are data, not an
+    ID).
+11. **No account identity on the P2P wire.** The envelope has only `peer_ref`, session key and
+    signature; no e-mail, name, provider, `account_id` or `node_id`.
+12. **Cloudflare STUN/TURN.** The client uses `host`/`srflx` and, when needed, `relay`; the server
+    does not discard candidates. On a direct connection the peer sees the IP; on TURN, it sees the
+    relay.
 
-### 2.4 Questões abertas (com default para não bloquear)
+### 2.4 Open questions (with a default to avoid blocking)
 
-| ID | Questão | Default | Custo de reversão |
+| ID | Question | Default | Reversal cost |
 |---|---|---|---|
-| `Q1` | P2P é o transporte padrão do conteúdo comunitário? | **sim** (D14); modo local sem conta quando offline | toggle local |
-| `Q3` | Chave de assinatura dos envelopes? | **Ed25519 por nó**, rotacionada com `peer_ref` | storage de chave + recuperação |
-| `Q4` | Lista demo de amenidades até existir extract próprio? | **não** — provider/extract local no cliente | já decidido (D8/D16) |
-| `Q5` | Gerenciador offline em Android/iOS antes do PMTiles? | **sim**, lista/remoção primeiro | adapter de storage |
-| `Q6` | Deploy alpha automático a cada push? | **manual** até o Marco 5; depois automático com gate S1 | runner + credencial |
-| `Q7` | WebRTC data channels ou libp2p? | **WebRTC** (D14) | reescrever transporte |
-| `Q8` | Categorias de pedágio? | **capturada no cadastro do veículo**; moeda segue o país | tabela de preços |
-| `A1` | `spec/` na raiz ou em `packages/spec`? | **raiz** `spec/` | mover + 4 runners |
-| `A2` | Um crate de adapters/services com módulos, ou um por item? | **um de cada com módulos** | split mecânico |
-| `A3` | Persistência iOS: SwiftData ou JSON atrás de `StoragePort`? | **JSON + índice em memória** | trocar um adapter |
-| `A4` | Serviços `signal`/`directory` na v0.0.1? | **sim**, parte do servidor mínimo | um serviço + adapters |
-| `A5` | Painel KPI/admin no backend ou ferramenta interna? | **ferramenta interna separada** | remover um serviço |
-| `INF-1` | Alpha e beta compartilham o data plane de referência? | **sim**, bancos próprios separados | duplicar data plane |
-| `INF-2` | Enforce de `NetworkPolicy` com CNI capaz? | **não** na v0.0.1; documentar gap | trocar CNI (downtime) |
-| `O4` | Orientação no Marco 1? | **retrato apenas**, nota de paridade | suportar paisagem |
-| `O5` | Onde fica a visibilidade de POI em Settings? | **aba própria "Mapa e POI"** | mover painel |
-| `O6` | Como apresentar permissão negada? | **cartão inferior + faixa no topo, sem modal** | redesenhar estado |
+| `Q1` | Is P2P the default transport for community content? | **yes** (D14); local mode without an account when offline | local toggle |
+| `Q3` | Envelope signing key? | **Ed25519 per node**, rotated with `peer_ref` | key storage + recovery |
+| `Q4` | Demo amenity list until there is an own extract? | **no** — local provider/extract in the client | already decided (D8/D16) |
+| `Q5` | Offline manager on Android/iOS before PMTiles? | **yes**, list/removal first | storage adapter |
+| `Q6` | Automatic alpha deploy on every push? | **manual** until Milestone 5; automatic afterwards with an S1 gate | runner + credential |
+| `Q7` | WebRTC data channels or libp2p? | **WebRTC** (D14) | rewrite the transport |
+| `Q8` | Toll categories? | **captured in the vehicle registration**; currency follows the country | price table |
+| `A1` | `spec/` at the root or in `packages/spec`? | **root** `spec/` | move + 4 runners |
+| `A2` | One adapters/services crate with modules, or one per item? | **one of each with modules** | mechanical split |
+| `A3` | iOS persistence: SwiftData or JSON behind `StoragePort`? | **JSON + in-memory index** | swap one adapter |
+| `A4` | `signal`/`directory` services in v0.0.1? | **yes**, part of the minimal server | one service + adapters |
+| `A5` | KPI/admin panel in the backend or an internal tool? | **separate internal tool** | remove one service |
+| `INF-1` | Do alpha and beta share the reference data plane? | **yes**, separate own databases | duplicate the data plane |
+| `INF-2` | `NetworkPolicy` enforcement with a capable CNI? | **no** in v0.0.1; document the gap | swap the CNI (downtime) |
+| `O4` | Orientation in Milestone 1? | **portrait only**, parity note | support landscape |
+| `O5` | Where does POI visibility live in Settings? | **own tab "Map and POI"** | move the panel |
+| `O6` | How to present a denied permission? | **bottom card + top bar, no modal** | redesign the state |
 
-Qualquer resposta do owner entra em §2.1 (se for decisão de produto) ou §2.2 (se for ADR), com data e
-palavras do owner, antes de a implementação mudar.
+Any owner answer enters §2.1 (if it is a product decision) or §2.2 (if it is an ADR), with the date
+and the owner's words, before the implementation changes.
 
 ---
 
-## 3. Arquitetura alvo
+## 3. Target architecture
 
-### 3.1 Quatro runtimes e um contrato
+### 3.1 Four runtimes and one contract
 
-| Runtime | Linguagem | Pacote de domínio | Superfície | Artefato | Teste de domínio |
+| Runtime | Language | Domain package | Surface | Artifact | Domain test |
 |---|---|---|---|---|---|
-| Web/PWA | TypeScript strict | `packages/domain` | `packages/ui-domain` + `packages/ui-web` + `apps/web` | bundle estático em CDN | `bun test` |
+| Web/PWA | TypeScript strict | `packages/domain` | `packages/ui-domain` + `packages/ui-web` + `apps/web` | static bundle on CDN | `bun test` |
 | Android | Kotlin | `native/android/domain` | `native/android/app` + Android Auto | APK/AAB | JUnit |
 | iOS | Swift | `native/ios/Domain` | `native/ios/App` + CarPlay | archive/TestFlight | XCTest |
-| Servidor | Rust stable | `backend/crates/domain` (auth, peer policy, community, ingest, seed) | `backend/crates/services` (auth, directory, signaling, turn, hazard, traffic, traffic_signal, ingest, seed) | imagem por role | `cargo test` |
-| Contrato | JSON + Gherkin | — | `spec/` | nenhum (dado) | todos rodam |
+| Server | Rust stable | `backend/crates/domain` (auth, peer policy, community, ingest, seed) | `backend/crates/services` (auth, directory, signaling, turn, hazard, traffic, traffic_signal, ingest, seed) | image per role | `cargo test` |
+| Contract | JSON + Gherkin | — | `spec/` | none (data) | all run |
 
-**Um produto** significa comportamento compartilhado, **não código compartilhado**. Nenhum runtime importa
-o domínio de outro. A sincronização é comportamental: as mesmas fixtures produzem os mesmos valores em
-todos os lugares.
+**One product** means shared behavior, **not shared code**. No runtime imports another's domain.
+Synchronization is behavioral: the same fixtures produce the same values everywhere.
 
-### 3.2 Regra de dependência
+### 3.2 Dependency rule
 
 ```text
 backend                                    PWA
 ┌──────────────────┐              ┌──────────────────────────┐
-│ app (binário)    │              │ apps/web  (wiring)       │
+│ app (binary)     │              │ apps/web  (wiring)       │
 │  services (axum) │              │  ui-web   (React, DOM)   │
 │   adapters (I/O) │              │   adapters-web (browser) │
-│    domain (puro) │◄─ ports ──    │    ui-domain (estado)    │
-└──────────────────┘              │     domain (puro)        │
+│    domain (pure) │◄─ ports ──    │    ui-domain (state)     │
+└──────────────────┘              │     domain (pure)        │
                                   └──────────────────────────┘
             Android / iOS
-      views ── ui-domain ── domain (puro)
+      views ── ui-domain ── domain (pure)
                  ▲
-           ports implementados por adapters de plataforma
+           ports implemented by platform adapters
 ```
 
-Setas apontam **para dentro**. O domínio não tem aresta de saída para adapter, framework, banco, UI ou
-plataforma. Portas são declaradas pelo domínio e implementadas para fora — essa inversão é o que permite
-trocar e falsificar adapters.
+Arrows point **inward**. The domain has no outgoing edge to an adapter, framework, database, UI or platform.
+Ports are declared by the domain and implemented outward — that inversion is what allows swapping and faking
+adapters.
 
-| De | Pode depender de | Não pode depender de |
+| From | May depend on | May not depend on |
 |---|---|---|
 | `backend/crates/domain` | `thiserror` + std | axum, tokio, sqlx, reqwest, serde, adapter/service/app |
 | `backend/crates/adapters` | domain, sqlx/reqwest/parsers, tokio | services, app |
-| `backend/crates/services` | domain, axum, tower, serde | sqlx, reqwest, módulo de adapter |
-| `backend/crates/app` | todos acima | — |
-| `packages/domain` | nada do workspace | React, DOM/Node, fetch, IndexedDB, `Date`, `Math.random`, adapters |
-| `packages/adapters-fake` | domain | React, pacotes de UI |
+| `backend/crates/services` | domain, axum, tower, serde | sqlx, reqwest, adapter module |
+| `backend/crates/app` | all of the above | — |
+| `packages/domain` | nothing from the workspace | React, DOM/Node, fetch, IndexedDB, `Date`, `Math.random`, adapters |
+| `packages/adapters-fake` | domain | React, UI packages |
 | `packages/adapters-web` | domain | React, ui-domain, ui-web |
-| `packages/ui-domain` | domain | React, DOM, adapters reais |
-| `packages/ui-web` | ui-domain, domain (só tipos) | implementação de adapter no import; portas vêm por contexto |
-| `apps/web` | todos acima | outro app |
-| `native/*/domain` | bibliotecas base da plataforma | frameworks de UI, módulo app |
+| `packages/ui-domain` | domain | React, DOM, real adapters |
+| `packages/ui-web` | ui-domain, domain (types only) | adapter implementation in the import; ports come through context |
+| `apps/web` | all of the above | another app |
+| `native/*/domain` | platform base libraries | UI frameworks, app module |
 
-**Como é imposto:** teste de dependência no Rust + `cargo tree`; `tsconfig` sem `DOM` + ESLint
-`no-restricted-imports`/`no-restricted-globals` + dependency-cruiser; Gradle module boundary + teste
-estilo ArchUnit/detekt; SwiftPM target graph. Falha = build vermelho.
+**How it is enforced:** dependency test in Rust + `cargo tree`; `tsconfig` without `DOM` + ESLint
+`no-restricted-imports`/`no-restricted-globals` + dependency-cruiser; Gradle module boundary + an
+ArchUnit/detekt-style test; SwiftPM target graph. Failure = red build.
 
-### 3.3 Construção adapter-first
+### 3.3 Adapter-first construction
 
-Toda capacidade, em todo runtime, é construída nesta ordem. Um passo não começa antes do anterior existir:
+Every capability, in every runtime, is built in this order. A step does not start before the previous one
+exists:
 
-1. **Porta** com doc comment: entradas, saídas, unidades, erros, invariantes, ordenação.
-2. **Fake + contract test** determinístico (relógio manual, IDs sequenciais). O teste é escrito uma vez e
-   invocado pelo fake e pelo adapter real.
-3. **Use case** dependendo só da porta.
-4. **Adapter real** passando o mesmo contract test.
-5. **UI/transporte** chamando o use case; sem regra.
+1. **Port** with a doc comment: inputs, outputs, units, errors, invariants, ordering.
+2. **Fake + contract test** deterministic (manual clock, sequential IDs). The test is written once and invoked
+   by the fake and by the real adapter.
+3. **Use case** depending only on the port.
+4. **Real adapter** passing the same contract test.
+5. **UI/transport** calling the use case; no rules.
 
-Nenhum use case sem porta e fake. Nenhum adapter real sem contract test. Nenhum estado de UI sem UI port
-e fake. Isso mantém o produto testável sem banco, tela, rede ou motorista.
+No use case without a port and a fake. No real adapter without a contract test. No UI state without a UI port
+and a fake. This keeps the product testable without a database, screen, network or driver.
 
-### 3.4 Estrutura de repositório alvo
+### 3.4 Target repository structure
 
 ```text
 pekwaab/
@@ -391,7 +397,7 @@ pekwaab/
 │  ├─ Cargo.toml                  [workspace] resolver = "2"
 │  ├─ rust-toolchain.toml
 │  └─ crates/
-│     ├─ domain/                  entidades, value objects, use cases, ports, policies, errors
+│     ├─ domain/                  entities, value objects, use cases, ports, policies, errors
 │     ├─ adapters/                oidc, postgres/postgis, redis, s3, s3-writer, source-http, cloudflare-turn, webrtc, clock, ids
 │     ├─ services/                gateway, auth, directory, signaling, turn, hazard, traffic, traffic_signal, ingest, seed, admin, http
 │     └─ app/                     main.rs, config.rs, wiring.rs, role.rs
@@ -408,256 +414,257 @@ pekwaab/
 ├─ spec/
 │  ├─ behavior/                   requirements.md, rules.json, fixture.schema.json, tolerance.md
 │  ├─ fixtures/                   shared/, client/, server/
-│  ├─ scenarios/                  Gherkin de fluxos visíveis
+│  ├─ scenarios/                  Gherkin for the visible flows
 │  └─ tools/                      lint.ts, verify.ts
-├─ docs/                          produto, arquitetura, UX, infra, aprovações
-├─ assets/                        ícones e dados estáticos
-├─ brand/                         marca
-├─ .agents/                       skills dos papéis
-├─ prototypes/                    protótipos descartáveis (D9)
-└─ artifacts/                     evidência de teste/aceitação (git-ignored)
+├─ docs/                          product, architecture, UX, infra, approvals
+├─ assets/                        icons and static data
+├─ brand/                         brand
+├─ .agents/                       role skills
+├─ prototypes/                    disposable prototypes (D9)
+└─ artifacts/                     test/acceptance evidence (git-ignored)
 ```
 
-### 3.5 Fronteiras de confiança
+### 3.5 Trust boundaries
 
-| ID | Fronteira | O que cruza | Controle |
+| ID | Boundary | What crosses | Control |
 |---|---|---|---|
-| TB1 | Dispositivo | entrada, GPS, relógio, storage | entrada do cliente é não confiável; GPS/heading/speed são advisory; relógio local só como `captured_at_ms`; servidor carimba o próprio tempo. |
-| TB2 | Borda pública | JSON/WS sobre TLS | só o gateway é exposto; CORS/Origin restritos; limite de tamanho/rate; sessão OIDC é a credencial; cookie HttpOnly + CSRF ou Bearer. |
-| TB3 | Serviços internos | JSON HTTP no cluster | nenhum serviço interno publicado; erro de downstream preserva status; erro de transporte vira `502`. |
-| TB4 | Provedores terceiros | OIDC (Google/Apple/Microsoft), Cloudflare STUN/TURN | validar `iss`/`aud`/`exp`/`nonce`; nunca confiar em e-mail; Cloudflare só ICE, nunca SDP; credencial efêmera; erro vira `502`/`503` sem payload. |
-| TB5 | Peer (P2P) | SDP + data channels + envelopes assinados | `peer_ref`/chave de sessão e IP (IPv6/IPv4 direto) ou relay TURN; verificar Ed25519 e forma; bloqueio local por peer. |
-| TB6 | Admin | abuso, revogação, saúde | `x-admin-token`, DNS interno; rotas admin não passam pelo gateway; sem conteúdo de feature. |
-| TB7 | Segredos | credenciais de provedor | só variável de ambiente; sem segredo em código/fixture/imagem/log; provider sem variável fica desabilitado. |
-| TB8 | Seed S3 | estático (tiles/catálogo/assets) | credencial **read-only**; boot prova que não escreve; proxy só `GET`/`HEAD`; chave nunca no browser; sem dado comunitário. |
-| TB9 | Pods comunitários | envelopes + store próprio | cada pod valida Ed25519/regra antes de gravar; dedupe `(key,id)`; TTL; sem conta no payload; sem leitura cruzada de banco. |
-| TB10 | Fontes externas | HTTP/arquivo do provedor | baixar com timeout/limite; validar schema/licença; nunca executar conteúdo; falha mantém última versão válida. |
+| TB1 | Device | input, GPS, clock, storage | client input is untrusted; GPS/heading/speed are advisory; local clock only as `captured_at_ms`; the server stamps its own time. |
+| TB2 | Public edge | JSON/WS over TLS | only the gateway is exposed; CORS/Origin restricted; size/rate limit; the OIDC session is the credential; HttpOnly cookie + CSRF or Bearer. |
+| TB3 | Internal services | JSON HTTP in the cluster | no internal service is published; a downstream error preserves status; a transport error becomes `502`. |
+| TB4 | Third-party providers | OIDC (Google/Apple/Microsoft), Cloudflare STUN/TURN | validate `iss`/`aud`/`exp`/`nonce`; never trust e-mail; Cloudflare only ICE, never SDP; ephemeral credential; error becomes `502`/`503` without payload. |
+| TB5 | Peer (P2P) | SDP + data channels + signed envelopes | `peer_ref`/session key and IP (IPv6/IPv4 direct) or TURN relay; verify Ed25519 and shape; local block by peer. |
+| TB6 | Admin | abuse, revocation, health | `x-admin-token`, internal DNS; admin routes do not go through the gateway; no feature content. |
+| TB7 | Secrets | provider credentials | environment variable only; no secret in code/fixture/image/log; a provider without a variable stays disabled. |
+| TB8 | S3 seed | static (tiles/catalog/assets) | **read-only** credential; boot proves it does not write; proxy only `GET`/`HEAD`; key never in the browser; no community data. |
+| TB9 | Community pods | envelopes + own store | each pod validates Ed25519/rule before writing; dedupe `(key,id)`; TTL; no account in the payload; no cross-database reads. |
+| TB10 | External sources | provider HTTP/file | download with timeout/limit; validate schema/license; never execute content; failure keeps the last valid version. |
 
-### 3.6 Configuração
+### 3.6 Configuration
 
-Seleção por ambiente; ausência significa **feature desabilitada** ou adapter demo determinístico, e a
-resposta diz isso (rota demo, lugares demo) em vez de fingir dados de estrada.
+Selection per environment; absence means **feature disabled** or a deterministic demo adapter, and the reply
+says so (demo route, demo places) instead of faking road data.
 
-| Variável | Papel | Ausente |
+| Variable | Role | Absent |
 |---|---|---|
 | `PEKWAAB_ROLE` | `gateway`, `auth`, `directory`, `signaling`, `turn`, `hazard`, `traffic`, `traffic_signal`, `ingest`, `seed`, `all` | `all` |
-| `PORT` / `*_PORT` | porta de um role | 8080–8089 |
-| `AUTH_DATABASE_URL` | contas/sessões | auth não sobe |
-| `DIRECTORY_REDIS_URL` | nós/presença | directory não sobe |
-| `SIGNALING_REDIS_URL` | presença de sinalização | signaling não sobe |
-| `HAZARD_DATABASE_URL` / `HAZARD_REDIS_URL` | store do pod hazard | pod não sobe |
-| `TRAFFIC_DATABASE_URL` / `TRAFFIC_REDIS_URL` | store do pod traffic | pod não sobe |
-| `TRAFFIC_SIGNAL_DATABASE_URL` / `TRAFFIC_SIGNAL_REDIS_URL` | catálogo (PG) + estado (Redis) | pod não sobe |
-| `SOURCE_*` / `INGEST_INTERVAL_S` | fontes externas e periodicidade | ingestão desabilitada |
-| `S3_WRITE_*` | publisher de objetos (ingestão) | S3 write desabilitado |
-| `SEED_INDEX_DATABASE_URL` | índice de objetos do seed | seed/proxy sem índice |
-| `SERVICE_TOKEN` | autentica pods comunitários como serviço | pod não sobe |
-| `ABUSE_REDIS_URL` | rate limit/banimento | fallback em memória (alpha) |
-| `OIDC_GOOGLE_CLIENT_ID` / `_SECRET` | login Google | provedor desabilitado |
-| `OIDC_APPLE_*` | login Apple (team/key/private key) | provedor desabilitado |
-| `OIDC_MICROSOFT_*` | login Microsoft | provedor desabilitado |
-| `SESSION_SECRET` | hash/rotação de sessão | startup falha |
-| `PEER_REF_SECRET` | HMAC de `peer_ref` | startup falha |
-| `IP_HASH_SECRET` | HMAC do IP no banimento | startup falha |
-| `ABUSE_WINDOW_S` / `ABUSE_BAN_THRESHOLD` / `ABUSE_BAN_TTL_S` | 600 s / 5 / 86400 s | padrão seguro |
-| `CLOUDFLARE_TURN_KEY_ID` / `_API_TOKEN` | credencial do TURN Cloudflare | login/nó ainda funcionam; TURN desabilitado |
-| `IPV6_FIRST` / `ICE_CANDIDATE_POLICY` | `true` / `ipv6-first`; fallback IPv4 | padrão |
-| `TURN_TTL_S` / `TURN_CACHE_SKEW_S` | TTL e margem (600/60) | padrão |
-| `ALLOWED_ORIGINS` | CORS/WS | nenhuma origem (falha fechada) |
-| `S3_ENDPOINT` / `S3_REGION` | endpoint S3-compatible | seed desabilitado |
-| `S3_READONLY_ACCESS_KEY` / `_SECRET` | credencial read-only | seed desabilitado |
-| `S3_DATASETS` | mapa `dataset=bucket` (tiles/catalog/assets) | proxy responde `503` |
-| `S3_PROBE_OBJECT` | objeto para o boot | startup falha |
-| `RUST_LOG` | filtro | `info` |
+| `PORT` / `*_PORT` | port of one role | 8080–8089 |
+| `AUTH_DATABASE_URL` | accounts/sessions | auth does not start |
+| `DIRECTORY_REDIS_URL` | nodes/presence | directory does not start |
+| `SIGNALING_REDIS_URL` | signaling presence | signaling does not start |
+| `HAZARD_DATABASE_URL` / `HAZARD_REDIS_URL` | hazard pod store | pod does not start |
+| `TRAFFIC_DATABASE_URL` / `TRAFFIC_REDIS_URL` | traffic pod store | pod does not start |
+| `TRAFFIC_SIGNAL_DATABASE_URL` / `TRAFFIC_SIGNAL_REDIS_URL` | catalog (PG) + state (Redis) | pod does not start |
+| `SOURCE_*` / `INGEST_INTERVAL_S` | external sources and periodicity | ingestion disabled |
+| `S3_WRITE_*` | object publisher (ingestion) | S3 write disabled |
+| `SEED_INDEX_DATABASE_URL` | seed object index | seed/proxy without an index |
+| `SERVICE_TOKEN` | authenticates community pods as a service | pod does not start |
+| `ABUSE_REDIS_URL` | rate limit/ban | in-memory fallback (alpha) |
+| `OIDC_GOOGLE_CLIENT_ID` / `_SECRET` | Google login | provider disabled |
+| `OIDC_APPLE_*` | Apple login (team/key/private key) | provider disabled |
+| `OIDC_MICROSOFT_*` | Microsoft login | provider disabled |
+| `SESSION_SECRET` | session hash/rotation | startup fails |
+| `PEER_REF_SECRET` | HMAC of `peer_ref` | startup fails |
+| `IP_HASH_SECRET` | HMAC of the IP in the ban | startup fails |
+| `ABUSE_WINDOW_S` / `ABUSE_BAN_THRESHOLD` / `ABUSE_BAN_TTL_S` | 600 s / 5 / 86400 s | safe default |
+| `CLOUDFLARE_TURN_KEY_ID` / `_API_TOKEN` | Cloudflare TURN credential | login/node still work; TURN disabled |
+| `IPV6_FIRST` / `ICE_CANDIDATE_POLICY` | `true` / `ipv6-first`; IPv4 fallback | default |
+| `TURN_TTL_S` / `TURN_CACHE_SKEW_S` | TTL and margin (600/60) | default |
+| `ALLOWED_ORIGINS` | CORS/WS | no origin (fail closed) |
+| `S3_ENDPOINT` / `S3_REGION` | S3-compatible endpoint | seed disabled |
+| `S3_READONLY_ACCESS_KEY` / `_SECRET` | read-only credential | seed disabled |
+| `S3_DATASETS` | `dataset=bucket` map (tiles/catalog/assets) | proxy responds `503` |
+| `S3_PROBE_OBJECT` | object for boot | startup fails |
+| `RUST_LOG` | filter | `info` |
 
-Startup falha rápido e nomeia o caminho/variável quando um store não abre. Nunca cai para memória depois
-de configuração inválida, porque isso perderia estado silenciosamente. Shutdown: para de aceitar, drena
-requisições em voo, faz flush do WAL, sai non-zero se um listener não subiu.
+Startup fails fast and names the path/variable when a store does not open. It never falls back to memory after
+an invalid configuration, because that would silently lose state. Shutdown: stops accepting, drains in-flight
+requests, flushes the WAL, exits non-zero if a listener did not come up.
 
-### 3.7 Observabilidade
+### 3.7 Observability
 
-| Sinal | Forma | Regra |
+| Signal | Form | Rule |
 |---|---|---|
-| Logs | JSON: `ts`, `level`, `service`, `version`, `request_id`, `event`, campos | sem payload P2P/SDP, sem token, sem cookie, sem e-mail/nome, sem IP completo; `account_id` pseudônimo |
-| Traces | um span por requisição, filho por chamada de porta, provedor como atributo | latência de OIDC/ICE separável do domínio |
-| Métricas | `http_requests_total{route,status}`, `nodes_online`, `signals_relayed_total{outcome}`, `p2p_ice_failures_total`, `auth_failures_total{provider}`, `invalid_peer_ref_total`, `ip_bans_total`, `community_snapshot_p2p_total`, `community_snapshot_be_total`, `turn_credentials_total`, `ice_selected_pair_family_total{family}` | sinal de produto: peers conectados e sessões ativas, não conteúdo |
-| Health | `GET /health` → `{"status","version"}`; mapa `services` opcional no gateway | readiness = porta aberta e stores abertos |
-| Aceitação | `artifacts/S1/*` | evidência antes de qualquer deploy |
+| Logs | JSON: `ts`, `level`, `service`, `version`, `request_id`, `event`, fields | no P2P/SDP payload, no token, no cookie, no e-mail/name, no full IP; pseudonymous `account_id` |
+| Traces | one span per request, a child per port call, provider as an attribute | OIDC/ICE latency separable from the domain |
+| Metrics | `http_requests_total{route,status}`, `nodes_online`, `signals_relayed_total{outcome}`, `p2p_ice_failures_total`, `auth_failures_total{provider}`, `invalid_peer_ref_total`, `ip_bans_total`, `community_snapshot_p2p_total`, `community_snapshot_be_total`, `turn_credentials_total`, `ice_selected_pair_family_total{family}` | product signal: connected peers and active sessions, not content |
+| Health | `GET /health` → `{"status","version"}`; optional `services` map on the gateway | readiness = port open and stores open |
+| Acceptance | `artifacts/S1/*` | evidence before any deploy |
 
-### 3.8 Falha e degradação
+### 3.8 Failure and degradation
 
-| Falha | Detectada por | Comportamento | Motorista vê |
+| Failure | Detected by | Behavior | Driver sees |
 |---|---|---|---|
-| Sem rede | `NetworkPort`, erro de request | serve cache local; fila P2P espera; sem fallback de servidor | selo offline + "dados cacheados" |
-| Sem sessão | `AuthPort` | modo local (mapa, veículo, settings); não vira nó, não descobre peer | "entre para conectar" |
-| Provedor OIDC fora | 5xx/timeout no login | sessão existente continua; novo login `502 provider_error` | "não foi possível entrar agora" |
-| Sinalização fora | WS fechado | data channels existentes sobrevivem; sem novos peers | "sem novos peers" |
-| NAT/firewall bloqueia ICE | timeout de `peer_unreachable` | tenta TURN Cloudflare; se falhar, tenta outro peer/cache | "não foi possível conectar" |
-| TURN indisponível | `503 turn_unavailable` | direto IPv6/IPv4 continua; cache local; retry | "conexão segura limitada" |
-| IPv6 indisponível | ICE sem candidato IPv6 | prefere IPv4; TURN como fallback; sem erro fatal | silencioso |
-| Peer saiu | `peer_unavailable` | tenta outro peer da célula; senão local | silencioso / "peer indisponível" |
-| Nó expirado | `410 node_expired` | recria nó e reassina | silencioso |
-| Rate limit | `429` + `Retry-After` | backoff exponencial | silencioso; diagnóstico |
-| `peer_ref` inválido | tentativa em `to`/época/célula | 429 com backoff 1,2,4,8,16 s; 5 em 10 min → 403 `ip_banned` por 24 h | genérico |
-| IP banido | `ban:ip:<hmac>` no Redis | 403 `ip_banned` + `retry_after_s`; admin revoga | genérico |
-| Conta revogada | `401` | limpa sessão, volta ao modo local | "sessão encerrada" |
-| Envelope inválido | assinatura/forma | descarta e registra métrica local | nada muda |
-| Envelope duplicado | `(key,id)` | ignora | nada muda |
-| GPS sem fix | timeout de `GeolocationPort` | mantém última posição, marca stale | "aguardando GPS" |
-| S3 indisponível | erro do adapter S3 | proxy `502/503 seed_unavailable`; nativo usa cache | "seed indisponível" |
-| Credencial S3 escreve | boot `PutObject`/`DeleteObject` aceito | aborta com `s3_not_read_only`; não sobe | erro de operação |
-| Objeto de seed ausente | `404` do S3 | proxy `404`; cliente trata como ausente | estado vazio |
-| Store do pod indisponível | erro do adapter DB/Redis | o pod para de servir; os demais peers e o cache continuam | "comunidade indisponível" |
-| Fonte externa fora | timeout/5xx do provedor | mantém a última versão válida, marca `stale` e faz backoff | "dados podem estar atrasados" |
-| Ingestão inválida | schema/limite/licença | rejeita o lote inteiro, loga e mantém o anterior | nada muda |
-| Pod fora | heartbeat/health | rendezvous não o anuncia; os demais peers/cache assumem | "sem novos dados" |
-| Chave S3 nativa ausente | config de build | nativo usa cache/PWA proxy; sem escrita | "seed offline" |
+| No network | `NetworkPort`, request error | serves local cache; P2P queue waits; no server fallback | offline badge + "cached data" |
+| No session | `AuthPort` | local mode (map, vehicle, settings); does not become a node, does not discover peers | "sign in to connect" |
+| OIDC provider down | 5xx/timeout on login | existing session continues; new login `502 provider_error` | "could not sign in now" |
+| Signaling down | WS closed | existing data channels survive; no new peers | "no new peers" |
+| NAT/firewall blocks ICE | `peer_unreachable` timeout | tries Cloudflare TURN; if that fails, tries another peer/cache | "could not connect" |
+| TURN unavailable | `503 turn_unavailable` | direct IPv6/IPv4 continues; local cache; retry | "limited secure connection" |
+| IPv6 unavailable | ICE without an IPv6 candidate | prefers IPv4; TURN as fallback; no fatal error | silent |
+| Peer left | `peer_unavailable` | tries another peer in the cell; otherwise local | silent / "peer unavailable" |
+| Node expired | `410 node_expired` | recreates the node and resigns | silent |
+| Rate limit | `429` + `Retry-After` | exponential backoff | silent; diagnostics |
+| Invalid `peer_ref` | attempt on `to`/epoch/cell | 429 with backoff 1,2,4,8,16 s; 5 in 10 min → 403 `ip_banned` for 24 h | generic |
+| IP banned | `ban:ip:<hmac>` in Redis | 403 `ip_banned` + `retry_after_s`; admin revokes | generic |
+| Account revoked | `401` | clears the session, returns to local mode | "session ended" |
+| Invalid envelope | signature/shape | discards and records a local metric | nothing changes |
+| Duplicate envelope | `(key,id)` | ignores | nothing changes |
+| GPS without fix | `GeolocationPort` timeout | keeps the last position, marks stale | "waiting for GPS" |
+| S3 unavailable | S3 adapter error | proxy `502/503 seed_unavailable`; native uses cache | "seed unavailable" |
+| S3 credential writes | boot `PutObject`/`DeleteObject` accepted | aborts with `s3_not_read_only`; does not start | operational error |
+| Missing seed object | `404` from S3 | proxy `404`; client treats it as absent | empty state |
+| Pod store unavailable | DB/Redis adapter error | the pod stops serving; the other peers and the cache continue | "community unavailable" |
+| External source down | provider timeout/5xx | keeps the last valid version, marks `stale` and backs off | "data may be delayed" |
+| Invalid ingestion | schema/limit/license | rejects the whole batch, logs and keeps the previous one | nothing changes |
+| Pod down | heartbeat/health | rendezvous does not advertise it; the other peers/cache take over | "no new data" |
+| Missing native S3 key | build config | native uses cache/PWA proxy; no writes | "seed offline" |
 
-Degradação é explícita e tipada. Um domínio nunca devolve zero fabricado, sucesso vazio ou valor
-silenciosamente limitado.
+Degradation is explicit and typed. A domain never returns a fabricated zero, an empty success or a silently
+limited value.
 
-## 4. Contrato de comportamento
+## 4. Behavior contract
 
-### 4.1 O que é compartilhado
+### 4.1 What is shared
 
-`spec/` é a **fonte da verdade do comportamento**, não um runtime. Os runtimes do escopo implementam a regra
-no próprio domínio e rodam a mesma fixture. Não existe biblioteca de runtime compartilhada.
+`spec/` is the **source of truth for behavior**, not a runtime. The runtimes in scope implement the rule in
+their own domain and run the same fixture. There is no shared runtime library.
 
 ```text
-spec/behavior/requirements.md      o que o produto deve fazer (REQ-*)
-spec/behavior/rules.json           registry: escopo, autoridade, binding por runtime
-spec/behavior/fixture.schema.json  schema de toda fixture
-spec/behavior/tolerance.md         arredondamento e comparação de float
+spec/behavior/requirements.md      what the product must do (REQ-*)
+spec/behavior/rules.json           registry: scope, authority, binding per runtime
+spec/behavior/fixture.schema.json  schema of every fixture
+spec/behavior/tolerance.md         float rounding and comparison
 spec/fixtures/{shared,community,client,server}/<rule>/<case>.json
-spec/scenarios/*.feature           Gherkin dos fluxos visíveis
-spec/tools/{lint,verify}.ts        lint e orquestrador (sem rede, sem dependência de produto)
+spec/scenarios/*.feature           Gherkin for the visible flows
+spec/tools/{lint,verify}.ts        lint and orchestrator (no network, no product dependency)
 ```
 
-O registry completo, o schema, as tolerâncias e o formato de relatório estão em
-[`CONTRACT.md`](CONTRACT.md). Ele é normativo e deve ser lido antes de escrever qualquer regra.
+The complete registry, the schema, the tolerances and the report format are in
+[`CONTRACT.md`](CONTRACT.md). It is normative and must be read before writing any rule.
 
-### 4.2 Escopo e autoridade
+### 4.2 Scope and authority
 
-| Escopo | Quem implementa | Quem **não** implementa |
+| Scope | Who implements | Who does **not** implement |
 |---|---|---|
-| `shared` | os três clientes | regra de produto que precisa ser idêntica em PWA/Android/iOS |
-| `community` | pods comunitários + três clientes | perigo/semáforo/trânsito persistidos e servidos |
-| `client` | PWA, Android, iOS | backend não reimplementa |
-| `server` | só Rust | auth, nó, rendezvous e sinalização; clientes consomem a API |
+| `shared` | the three clients | product rule that must be identical on PWA/Android/iOS |
+| `community` | community pods + three clients | hazard/traffic signal/traffic persisted and served |
+| `client` | PWA, Android, iOS | backend does not reimplement |
+| `server` | Rust only | auth, node, rendezvous and signaling; clients consume the API |
 
-Autoridades possíveis: `shared-rule`, `server-rule`, `display-rule`. A linha divisória: **regra de catálogo,
-rota e POI é do cliente; perigo/semáforo/trânsito roda nos pods comunitários e nos clientes; regra de
-identidade, nó, descoberta e sinalização é do servidor. O servidor não tem API HTTP de feature.**
+Possible authorities: `shared-rule`, `server-rule`, `display-rule`. The dividing line: **catalog, route and
+POI rule belongs to the client; hazard/traffic signal/traffic runs in the community pods and in the clients;
+identity, node, discovery and signaling rule belongs to the server. The server has no feature HTTP API.**
 
-### 4.3 Regra de adição (obrigatória)
+### 4.3 Addition rule (mandatory)
 
-1. Escrever `REQ-<AREA>-<NNN>` em `spec/behavior/requirements.md` (uma frase + portas necessárias).
-2. Registrar em `spec/behavior/rules.json` com `scope`, `authority` e `bindings`.
-3. Escrever fixtures: um caminho feliz, um caso de borda (ausente/zero/limite) e, quando a regra falha,
-   um caso de erro.
-4. Adicionar cenário Gherkin se a regra for visível ao motorista.
-5. Implementar no domínio TypeScript com teste unitário por fake; rodar `bun run spec:ts` e `spec:lint`.
-6. **Parar para aprovação** do pacote spec + domínio (diff + evidência vermelho/verde).
-7. Após aprovação, implementar em Kotlin, Swift e (para `shared`/`server`) Rust; adicionar bindings.
-8. Ligar a UI: comando em `ui-domain` + método de porta se necessário. A ação de UI é traduzida **uma vez**.
-9. Provar paridade: `bun run spec:verify`, anexar `artifacts/spec/verify.json`, andar o checklist da §4.5.
+1. Write `REQ-<AREA>-<NNN>` in `spec/behavior/requirements.md` (one sentence + required ports).
+2. Register it in `spec/behavior/rules.json` with `scope`, `authority` and `bindings`.
+3. Write fixtures: one happy path, one edge case (absent/zero/limit) and, when the rule fails, an error case.
+4. Add a Gherkin scenario if the rule is visible to the driver.
+5. Implement in the TypeScript domain with a unit test per fake; run `bun run spec:ts` and `spec:lint`.
+6. **Stop for approval** of the spec + domain package (diff + red/green evidence).
+7. After approval, implement in Kotlin, Swift and (for `shared`/`server`) Rust; add bindings.
+8. Wire the UI: command in `ui-domain` + port method if needed. The UI action is translated **once**.
+9. Prove parity: `bun run spec:verify`, attach `artifacts/spec/verify.json`, walk the §4.5 checklist.
 
-### 4.4 Drift e CI
+### 4.4 Drift and CI
 
-- **Sem skip silencioso**: runtime que não reporta uma fixture do seu escopo falha o gate.
-- **Sem binding ausente**: `spec:lint` confere arquivo e símbolo declarado; stub que lança é `error`.
-- **Sem contrabando de escopo**: fixture `server` não pode ter binding de cliente.
-- **Sem mutação de fixture no mesmo commit da implementação** sem pacote de aprovação visível ao owner.
-- **Determinismo**: `now_ms`, IDs e permissões são entradas; runner que lê relógio/rede é corrigido, não
-  repetido.
-- **A matriz é a evidência**: `verify.json` + comentário no PR anexados ao relatório de QA.
+- **No silent skip**: a runtime that does not report a fixture in its scope fails the gate.
+- **No missing binding**: `spec:lint` checks the file and the declared symbol; a stub that throws is `error`.
+- **No scope smuggling**: a `server` fixture cannot have a client binding.
+- **No fixture mutation in the same commit as the implementation** without an approval package visible to the
+  owner.
+- **Determinism**: `now_ms`, IDs and permissions are inputs; a runner that reads the clock/network is
+  fixed, not rerun.
+- **The matrix is the evidence**: `verify.json` + a PR comment attached to the QA report.
 
-`bun run spec:verify` roda `spec:lint`, cada runner e mescla os relatórios em `artifacts/spec/verify.json`.
-Um hook pré-push roda o mesmo comando; o gate real é o CI.
+`bun run spec:verify` runs `spec:lint`, each runner and merges the reports into `artifacts/spec/verify.json`.
+A pre-push hook runs the same command; the real gate is CI.
 
-### 4.5 Paridade e exceções
+### 4.5 Parity and exceptions
 
-Checklist obrigatório antes de declarar mudança cross-platform pronta (versão completa em `CONTRACT.md`):
+Mandatory checklist before declaring a cross-platform change ready (full version in `CONTRACT.md`):
 
-- [ ] Regra registrada com escopo/autoridade corretos; fixtures válidas pelo schema.
-- [ ] Todo runtime do escopo reporta `pass`; nenhum `missing`/`error`.
-- [ ] Casos incluem borda e, quando aplicável, erro.
-- [ ] Dinheiro comparado como inteiro; nenhuma igualdade de float em dinheiro.
-- [ ] Floats dentro da tolerância; nenhuma tolerância alargada localmente.
-- [ ] Ordenação e desempate iguais (fila, alertas, paradas).
-- [ ] `unknown` tem a mesma forma (custo nulo, `price_source: "unknown"`), nunca zero.
-- [ ] Mesma validação produz a mesma **chave** de mensagem e o mesmo caminho de campo.
-- [ ] Unidades canônicas dentro; conversão de display só na borda.
-- [ ] ID do requisito no comentário/teste que implementa.
-- [ ] Tela, rótulos e estados vazio/erro/offline/permissão nos três clientes.
-- [ ] Chaves i18n em todos os locales; nenhuma cópia literal.
-- [ ] Ação de UI mapeia para o mesmo comando de negócio nos três clientes.
-- [ ] Android Auto/CarPlay expõem a superfície equivalente ou há exceção registrada.
-- [ ] Offline idêntico: ordem da fila, teto de tentativas, faixa de cache.
-- [ ] Telemetria e permissões degradam para os mesmos estados documentados.
-- [ ] Dia/noite, redução de movimento e mínimos de acessibilidade em todos.
-- [ ] Cenário de aceitação re-rodado quando o fluxo dirigido muda.
-- [ ] `bun run spec:verify` e gates por runtime verdes, com evidência anexada.
-- [ ] Owner aprovou o pacote spec + domínio antes de adapters e UI.
+- [ ] Rule registered with the correct scope/authority; fixtures valid against the schema.
+- [ ] Every runtime in scope reports `pass`; no `missing`/`error`.
+- [ ] Cases include an edge and, when applicable, an error.
+- [ ] Money compared as an integer; no float equality on money.
+- [ ] Floats within tolerance; no tolerance widened locally.
+- [ ] Ordering and tie-break identical (queue, alerts, stops).
+- [ ] `unknown` has the same shape (null cost, `price_source: "unknown"`), never zero.
+- [ ] The same validation produces the same message **key** and the same field path.
+- [ ] Canonical units inside; display conversion only at the edge.
+- [ ] Requirement ID in the comment/test that implements it.
+- [ ] Screen, labels and empty/error/offline/permission states in the three clients.
+- [ ] i18n keys in all locales; no literal copy.
+- [ ] UI action maps to the same business command in the three clients.
+- [ ] Android Auto/CarPlay expose the equivalent surface or there is a registered exception.
+- [ ] Offline identical: queue order, attempt cap, cache range.
+- [ ] Telemetry and permissions degrade to the same documented states.
+- [ ] Day/night, reduced motion and accessibility minimums in all.
+- [ ] Acceptance scenario re-run when the driven flow changes.
+- [ ] `bun run spec:verify` and per-runtime gates green, with evidence attached.
+- [ ] Owner approved the spec + domain package before adapters and UI.
 
-**Exceções de plataforma aceitas** (qualquer outra coisa é drift):
+**Accepted platform exceptions** (anything else is drift):
 
-| ID | Plataforma | Restrição real | Diferença permitida | Continua obrigatório |
+| ID | Platform | Real constraint | Permitted difference | Still mandatory |
 |---|---|---|---|---|
-| `PX-1` | Android Auto | template proíbe overlay de mapa e lista livre | lista de perigos limitada ao template; sem toggle de camada no carro | mesmos alertas, ordem e voz |
-| `PX-2` | CarPlay | sem digitação livre em movimento | destino por lista, recentes, salvos ou voz | mesmos resultados e validação |
-| `PX-3` | Web | sem localização em background com aba fechada | orientação pausa; sem keep-alive falso | estado "orientação pausada" |
-| `PX-4` | Web | reconhecimento de voz varia por browser | `speechAvailable: false` mostra caminho por texto/lista | mesma resolução após o texto |
-| `PX-5` | iOS | limites de execução em background | posição pode ficar esparsa | stale marcado, nunca ao vivo |
-| `PX-6` | Todos | hardware OBD-II pode faltar | porta reporta `unsupported` | entrada manual de nível sempre disponível |
+| `PX-1` | Android Auto | template forbids map overlay and free list | hazard list limited to the template; no layer toggle in the car | same alerts, order and voice |
+| `PX-2` | CarPlay | no free typing while moving | destination by list, recents, saved or voice | same results and validation |
+| `PX-3` | Web | no background location with the tab closed | guidance pauses; no fake keep-alive | "guidance paused" state |
+| `PX-4` | Web | speech recognition varies per browser | `speechAvailable: false` shows a text/list path | same resolution after the text |
+| `PX-5` | iOS | background execution limits | position may be sparse | stale marked, never live |
+| `PX-6` | All | OBD-II hardware may be missing | port reports `unsupported` | manual level entry always available |
 
-### 4.6 Protótipo não é runtime (D9)
+### 4.6 Prototype is not a runtime (D9)
 
-O protótipo de requirements:
+The requirements prototype:
 
-- fica em `prototypes/<work-id>/`, **nunca** entra em `apps/web`;
-- não é a quarta implementação do comportamento e não recebe binding no `spec/`;
-- valida interação, estados e critérios antes de programar;
-- produz testes Playwright que viram o contrato de UI para PWA, Android e iOS.
+- lives in `prototypes/<work-id>/`, **never** enters `apps/web`;
+- is not the fourth implementation of the behavior and receives no binding in `spec/`;
+- validates interaction, states and criteria before coding;
+- produces Playwright tests that become the UI contract for PWA, Android and iOS.
 
-Se o protótipo revelar mudança de regra, a regra volta ao ciclo spec + fixture + aprovação. O protótipo
-nunca vira fonte da verdade.
+If the prototype reveals a rule change, the rule goes back to the spec + fixture + approval cycle. The
+prototype never becomes the source of truth.
 
 ---
 
-## 5. Features por marco
+## 5. Features per milestone
 
-Os nove marcos são **fatias verticais**, não fases de um desenho grande. Cada um segue o mesmo ciclo de
-entrega (§11.2) e a mesma definição de pronto (§12.4).
+The nine milestones are **vertical slices**, not phases of a big design. Each one follows the same delivery
+cycle (§11.2) and the same definition of done (§12.4).
 
-### 5.1 Marco 1 — Mapa e posição
+### 5.1 Milestone 1 — Map and position
 
-**Objetivo.** Provar que a árvore nova renderiza o mapa, segue uma posição roteirizada, troca de tema e
-persiste as configurações de que os marcos seguintes dependem. **Não** inclui busca, rota ou navegação.
+**Goal.** Prove that the new tree renders the map, follows a scripted position, switches theme and
+persists the settings that the following milestones depend on. It does **not** include search, route or
+navigation.
 
-**Pré-requisitos.** Portas + fakes; `PoiProvider` real lendo extract/provider local (D8/D16); Settings com
-veículos/unidades/POI; tema auto/dia/noite (D12); visibilidade em mapa e Settings (D11).
+**Prerequisites.** Ports + fakes; real `PoiProvider` reading a local extract/provider (D8/D16); Settings with
+vehicles/units/POI; auto/day/night theme (D12); visibility on the map and in Settings (D11).
 
 #### Features
 
-| ID | Feature | Entrega |
+| ID | Feature | Delivery |
 |---|---|---|
-| `F1-01` | Mapa fullscreen | mapa preenche o viewport, sem barra de título, respeita safe areas; câmera guarda centro/zoom/bearing; pan, pinça, rotação e reset norte |
-| `F1-02` | Marcador do veículo | ícone do veículo ativo, rumo, círculo de precisão; vem de `LocationPort`, nunca de chamada direta ao GPS; interpola entre leituras; sem fix = oculto/cinza |
-| `F1-03` | Recentralizar | aparece só após pan; retorna ao veículo e retoma follow; no-op se já seguindo; reduced motion = transição instantânea |
-| `F1-04` | Dia/noite | segue pôr do sol local; escolha Auto/Dia/Noite; troca de tokens, não de layout; transição respeita reduced motion |
-| `F1-05` | Camadas de POI | registry de categorias (posto, carregador, estacionamento, comida, semáforo, perigo…), toggle por categoria; só camadas ligadas desenham; vazio ≠ erro |
-| `F1-06` | Fonte de POI | `PoiProvider` real lê extract/provider local no cliente; fake nos testes; servidor não serve POI |
-| `F1-07` | Settings — Geral | idioma (primeiro passo), unidades de distância e consumo, moeda de referência, tema, corredor offline |
-| `F1-08` | Settings — Veículos | listar, selecionar ativo, adicionar, editar, remover; Save explícito + validação + toast (D10) |
-| `F1-09` | Settings — Mapa e POI | uma linha por categoria com toggle; mesmo estado do sheet do mapa (D11) |
-| `F1-10` | Permissão de localização | pré-pergunta explicativa, negação recuperável, "abrir configurações", nunca botão desabilitado sem explicação |
-| `F1-11` | Estados degradados | aguardando GPS, offline, camada stale, storage cheio — todos com faixa e timestamp |
-| `F1-12` | Acessibilidade base | alvos ≥ 44×44, foco visível, nome acessível, contraste dia/noite, ordem de foco |
+| `F1-01` | Fullscreen map | map fills the viewport, no title bar, respects safe areas; camera keeps center/zoom/bearing; pan, pinch, rotation and reset north |
+| `F1-02` | Vehicle marker | active vehicle icon, heading, accuracy circle; comes from `LocationPort`, never a direct GPS call; interpolates between readings; no fix = hidden/grey |
+| `F1-03` | Recenter | appears only after pan; returns to the vehicle and resumes follow; no-op if already following; reduced motion = instant transition |
+| `F1-04` | Day/night | follows local sunset; Auto/Day/Night choice; swaps tokens, not layout; transition respects reduced motion |
+| `F1-05` | POI layers | category registry (station, charger, parking, food, traffic signal, hazard…), toggle per category; only enabled layers draw; empty ≠ error |
+| `F1-06` | POI source | real `PoiProvider` reads a local extract/provider on the client; fake in tests; the server does not serve POI |
+| `F1-07` | Settings — General | language (first step), distance and consumption units, reference currency, theme, offline corridor |
+| `F1-08` | Settings — Vehicles | list, select active, add, edit, remove; explicit Save + validation + toast (D10) |
+| `F1-09` | Settings — Map and POI | one row per category with a toggle; same state as the map sheet (D11) |
+| `F1-10` | Location permission | explanatory pre-prompt, recoverable denial, "open settings", never a disabled button without explanation |
+| `F1-11` | Degraded states | waiting for GPS, offline, stale layer, storage full — all with a bar and timestamp |
+| `F1-12` | Base accessibility | targets ≥ 44×44, visible focus, accessible name, day/night contrast, focus order |
 
-#### Comportamento e estados
+#### Behavior and states
 
-Máquina de estados do Marco 1 (detalhe em `CONTRACT.md` §7):
+Milestone 1 state machine (detail in `CONTRACT.md` §7):
 
 ```text
 BOOT
@@ -667,959 +674,974 @@ BOOT
  └─ permission denied ───────────────────────────► HOME_NO_PERMISSION ─► PERMISSION_RECOVERY ─► HOME_READY
 ```
 
-Sobre `HOME_READY` existem **flags ortogonais** (não novas telas): `position` (fresh/stale/none),
+On top of `HOME_READY` there are **orthogonal flags** (not new screens): `position` (fresh/stale/none),
 `network` (online/offline), `theme` (day/night), `garage` (empty/active), `layers`, `camera`
-(following/free). Overlays possíveis: `LAYERS_SHEET`, `VEHICLE_PICKER`, `SETTINGS_SHEET` (painéis
+(following/free). Possible overlays: `LAYERS_SHEET`, `VEHICLE_PICKER`, `SETTINGS_SHEET` (sheets
 `GENERAL`, `VEHICLES`, `VEHICLE_EDIT`, `POI_VISIBILITY`), `PERMISSION_SHEET`, `CONFIRM`.
 
-Invariantes (valem em todo estado):
+Invariants (hold in every state):
 
-1. No máximo **um veículo ativo**, ou nenhum. Remover o ativo escolhe substituto na mesma transação.
-2. Frescor de posição é explícito; nada renderiza stale como vivo.
-3. O mapa nunca é bloqueado; nenhum overlay remove pan, zoom ou recentralizar.
-4. Preferência persiste ao mudar; só formulários (veículo, idioma) têm commit explícito.
-5. Unidade é display; valor canônico é armazenado.
-6. Camada oculta continua conhecida; religar restaura exatamente o estado anterior.
-7. Todo modo degradado é recuperável sem reiniciar.
-8. Tema é derivado; `AUTO` resolve no render, `DAY`/`NIGHT` são override.
-9. Nenhuma transição depende de toast ou animação terminar.
-10. "Voltar" tem significado definido em todo estado; ação destrutiva nunca acontece com um único back.
+1. At most **one active vehicle**, or none. Removing the active one picks a replacement in the same transaction.
+2. Position freshness is explicit; nothing renders stale as live.
+3. The map is never blocked; no overlay removes pan, zoom or recenter.
+4. A preference persists on change; only forms (vehicle, language) have an explicit commit.
+5. Unit is display; the canonical value is stored.
+6. A hidden layer remains known; re-enabling restores exactly the previous state.
+7. Every degraded mode is recoverable without a restart.
+8. Theme is derived; `AUTO` resolves at render, `DAY`/`NIGHT` are overrides.
+9. No transition depends on a toast or animation finishing.
+10. "Back" has a defined meaning in every state; a destructive action never happens with a single back.
 
-Estados de tela obrigatórios (todos desenhados, não improvisados): vazio, carregando, erro, offline,
-permissão negada, sem GPS, cache stale, storage cheio.
+Mandatory screen states (all designed, not improvised): empty, loading, error, offline, permission denied, no
+GPS, stale cache, storage full.
 
-#### Regras e fixtures (escopo `client`, salvo indicado)
+#### Rules and fixtures (`client` scope, unless stated)
 
-| Regra | O que fixa |
+| Rule | What it specifies |
 |---|---|
-| `M1-THEME-001` | escolha dia/noite por hora local, pôr do sol e histerese; override manual |
-| `M1-UNITS-001` | conversão de distância canônica para display (km/mi/auto) |
-| `M1-UNITS-002` | conversão de consumo para display (L/100 km, L/km, km/L, mi/100 mi) |
-| `M1-POI-001` | retornar só POIs de camada habilitada dentro de bbox/zoom |
-| `M1-POI-002` | declutter determinístico por zoom, prioridade de camada e id estável |
-| `M1-POI-003` | query de POI exige bbox/zoom/limite; vazio devolve cobertura, não ponto fabricado (`client`) |
-| `M1-VEHICLE-001` | validar perfil: ≥ 1 fonte, consumo ≥ 0, nível 0–100, capacidades e conectores (`shared`, 3 clientes) |
-| `M1-VEHICLE-002` | tanque compartilhado (flex): capacidade do grupo e divisão por uso (`shared`) |
-| `M1-CAMERA-001` | recentralizar retoma follow; no-op se já seguindo |
-| `M1-LOC-001` | classificação fresh/stale/absent com limiares explícitos |
-| `M1-SETTINGS-001` | normalização de settings (corredor 1–50, enums, fallback de idioma) |
+| `M1-THEME-001` | day/night choice by local time, sunset and hysteresis; manual override |
+| `M1-UNITS-001` | conversion of canonical distance to display (km/mi/auto) |
+| `M1-UNITS-002` | conversion of consumption to display (L/100 km, L/km, km/L, mi/100 mi) |
+| `M1-POI-001` | return only POIs from an enabled layer inside bbox/zoom |
+| `M1-POI-002` | deterministic declutter by zoom, layer priority and stable id |
+| `M1-POI-003` | POI query requires bbox/zoom/limit; empty returns coverage, not a fabricated point (`client`) |
+| `M1-VEHICLE-001` | validate profile: ≥ 1 source, consumption ≥ 0, level 0–100, capabilities and connectors (`shared`, 3 clients) |
+| `M1-VEHICLE-002` | shared tank (flex-fuel): group capacity and split by use (`shared`) |
+| `M1-CAMERA-001` | recenter resumes follow; no-op if already following |
+| `M1-LOC-001` | fresh/stale/absent classification with explicit thresholds |
+| `M1-SETTINGS-001` | settings normalization (corridor 1–50, enums, language fallback) |
 
-#### Critérios de aceite
+#### Acceptance criteria
 
-- [ ] Fixtures de conversão de unidade, visibilidade de POI, decisão dia/noite e validação de veículo passam.
-- [ ] Contrato de `PoiProvider` passa no fake **e** no extract local semeado (pequeno).
-- [ ] Testes de UI com fake cobrem regra de recentralizar, transição de tema, permissão negada, GPS ausente
-      e dado offline cacheado.
-- [ ] Demo mock mostra marcador andando em trilha roteirizada, recentralizar aparecendo após pan, dia e
-      noite, cada toggle de POI e adicionar/editar/selecionar veículo.
-- [ ] Nenhum deploy antes de S1 ser executável (§10).
-- [ ] Nenhuma coordenada crua na UI normal.
+- [ ] Unit conversion, POI visibility, day/night decision and vehicle validation fixtures pass.
+- [ ] `PoiProvider` contract passes on the fake **and** on the seeded local extract (small).
+- [ ] UI tests with the fake cover the recenter rule, theme transition, denied permission, missing GPS
+      and cached offline data.
+- [ ] Mock demo shows the marker moving on a scripted track, recenter appearing after a pan, day and
+      night, every POI toggle, and adding/editing/selecting a vehicle.
+- [ ] No deploy before S1 is executable (§10).
+- [ ] No raw coordinate in the normal UI.
 
-#### Testes obrigatórios
+#### Mandatory tests
 
-| Nível | O que |
+| Level | What |
 |---|---|
-| Domínio (fake) | tema, unidades, validação de veículo, frescor, declutter, settings |
-| Contrato de porta | `PoiProvider` (fake + extract local), `StorageStore`, `GeolocationPort`, `Clock`, `NetworkProbe` |
-| `ui-domain` | transições de estado, ordem de efeitos, view models |
-| `ui-web` | nomes acessíveis, fluxo de teclado, estados vazio/erro/offline, tema sem mudança de layout |
-| Fixtures | `M1-*` nos 3 clientes (e Rust nos `shared`) |
-| Manual/demo | protótipo Playwright aprovado (D9) + demo de 3 linhas |
+| Domain (fake) | theme, units, vehicle validation, freshness, declutter, settings |
+| Port contract | `PoiProvider` (fake + local extract), `StorageStore`, `GeolocationPort`, `Clock`, `NetworkProbe` |
+| `ui-domain` | state transitions, order of effects, view models |
+| `ui-web` | accessible names, keyboard flow, empty/error/offline states, theme without layout change |
+| Fixtures | `M1-*` on the 3 clients (and Rust on the `shared` ones) |
+| Manual/demo | approved Playwright prototype (D9) + 3-line demo |
 
-#### Riscos do marco
+#### Milestone risks
 
-- Extract local grande demais pode atrasar o esqueleto; mitigar com extract mínimo e contrato antes do
-  adapter.
-- Declutter pode virar regra de UI; mantê-lo no domínio com fixture.
-- Mapa/WebGL pode quebrar em device antigo; detectar e cair para raster atrás da mesma `MapPort`.
+- A local extract that is too large can delay the skeleton; mitigate with a minimal extract and the
+  contract before the adapter.
+- Declutter can become a UI rule; keep it in the domain with a fixture.
+- Map/WebGL can break on an old device; detect it and fall back to raster behind the same `MapPort`.
 
 ---
 
-### 5.2 Marco 2 — Busca
+### 5.2 Milestone 2 — Search
 
-**Objetivo.** Encontrar um destino **por nome**, sem coordenada, com Casa/Trabalho, recentes, favoritos,
-categorias e "escolher no mapa".
+**Objective.** Find a destination **by name**, without a coordinate, with Home/Work, recents, favorites,
+categories and "choose on the map".
 
-**Pré-requisitos.** Marco 1 verde; provider de busca no cliente (Nominatim/índice local) atrás de
+**Prerequisites.** Milestone 1 green; search provider on the client (Nominatim/local index) behind
 `PlaceSearchProvider`.
 
 #### Features
 
-| ID | Feature | Entrega |
+| ID | Feature | Delivery |
 |---|---|---|
-| `F2-01` | Tela de busca | fullscreen, campo com foco automático, limpar, teclado com ação Buscar |
-| `F2-02` | Casa e Trabalho | linhas fixas; "Definir" quando vazio; salvar com toast; toque vai direto à prévia |
-| `F2-03` | Recentes | últimos 20, deduplicados, swipe para apagar, long-press para favoritar |
-| `F2-04` | Favoritos | lista com nome e endereço; editar/remover |
-| `F2-05` | Categorias rápidas | chips (posto, comida, café, estacionamento, mercado, farmácia, hospital, hotel, banco, shopping) |
-| `F2-06` | Autocomplete | debounce 250 ms, mínimo 2 caracteres, cancela request antigo, ordena por relevância × proximidade × histórico |
-| `F2-07` | Escolher no mapa | mapa com mira central e botão Selecionar |
-| `F2-08` | Estados | vazio, carregando (skeleton), sem resultado, erro de rede, offline limitado a salvos/recentes |
-| `F2-09` | Entrada rica | aceita endereço, nome, CEP, `lat, lng` e Plus Code (coordenada só como entrada explícita de busca, nunca exibida) |
+| `F2-01` | Search screen | fullscreen, field with automatic focus, clear, keyboard with a Search action |
+| `F2-02` | Home and Work | fixed rows; "Set" when empty; save with toast; tap goes straight to the preview |
+| `F2-03` | Recents | last 20, deduplicated, swipe to delete, long-press to add to favorites |
+| `F2-04` | Favorites | list with name and address; edit/remove |
+| `F2-05` | Quick categories | chips (station, food, cafe, parking, grocery store, pharmacy, hospital, hotel, bank, shopping mall) |
+| `F2-06` | Autocomplete | 250 ms debounce, minimum 2 characters, cancels the old request, sorts by relevance × proximity × history |
+| `F2-07` | Choose on the map | map with a central crosshair and a Select button |
+| `F2-08` | States | empty, loading (skeleton), no result, network error, offline limited to saved/recents |
+| `F2-09` | Rich input | accepts address, name, ZIP code, `lat, lng` and Plus Code (coordinate only as an explicit search input, never displayed) |
 
-**Fora do Marco 2:** voz (Marco 7), rota (Marco 3), paradas (Marco 4).
+**Out of Milestone 2:** voice (Milestone 7), route (Milestone 3), stops (Milestone 4).
 
-#### Regras
+#### Rules
 
-| Regra | Escopo | O que fixa |
+| Rule | Scope | What it specifies |
 |---|---|---|
-| `M2-SEARCH-001` | `shared` | `q` 2–120, `limit` 1–20, bbox opcional lon-first; ranking relevância × proximidade × histórico; resultado vazio é vazio, nunca lugar fabricado |
-| `M2-SEARCH-002` | `shared` | normalização de query (trim, caixa, acentos) e aceitação de coordenada/Plus Code |
-| `M2-RECENT-001` | `client` | ordenação por `used_at_ms` desc, dedupe por lugar, poda em 20 |
-| `M2-SAVED-001` | `client` | rótulo 1–40, `kind` home/work/custom, ponto válido, soft delete |
+| `M2-SEARCH-001` | `shared` | `q` 2–120, `limit` 1–20, optional lon-first bbox; ranking by relevance × proximity × history; an empty result is empty, never a fabricated place |
+| `M2-SEARCH-002` | `shared` | query normalization (trim, case, accents) and acceptance of coordinate/Plus Code |
+| `M2-RECENT-001` | `client` | ordering by `used_at_ms` desc, dedupe by place, prune at 20 |
+| `M2-SAVED-001` | `client` | label 1–40, `kind` home/work/custom, valid point, soft delete |
 
-#### Critérios de aceite
+#### Acceptance criteria
 
-- [ ] Busca por nome de cidade, rua e posto retorna resultados ordenados e localizados.
-- [ ] Casa/Trabalho persistem e aparecem na home; sem cadastro, mostram "Definir".
-- [ ] Recentes sobrevivem a restart, deduplicam e podam em 20.
-- [ ] Autocomplete cancela resposta obsoleta (teste com resposta atrasada fora de ordem).
-- [ ] Nenhum resultado inventado quando o provedor falha; estado de erro com "tentar de novo".
-- [ ] Nenhuma coordenada crua exibida no fluxo normal.
-- [ ] Playwright do protótipo cobre busca feliz, sem resultado, offline e teclado.
+- [ ] Search by city, street and station name returns ordered, located results.
+- [ ] Home/Work persist and appear on the home screen; with no entry, they show "Set".
+- [ ] Recents survive a restart, deduplicate and prune at 20.
+- [ ] Autocomplete cancels an obsolete response (test with a delayed, out-of-order response).
+- [ ] No invented result when the provider fails; error state with "try again".
+- [ ] No raw coordinate displayed in the normal flow.
+- [ ] The prototype's Playwright covers happy-path search, no result, offline and keyboard.
 
-#### Testes
+#### Tests
 
-| Nível | O que |
+| Level | What |
 |---|---|
-| Domínio | normalização, ranking (fixture), recentes, validação de salvo |
-| Contrato | `PlaceSearchProvider` (fake + real), `StorageStore` de `places`/`recents` |
-| Provider | `PlaceSearchProvider` (fake + real): ranking, vazio, erro/timeout, sem coordenada |
-| UI | foco, teclado, aria, lista, swipe, estados |
+| Domain | normalization, ranking (fixture), recents, saved-place validation |
+| Contract | `PlaceSearchProvider` (fake + real), `StorageStore` for `places`/`recents` |
+| Provider | `PlaceSearchProvider` (fake + real): ranking, empty, error/timeout, no coordinate |
+| UI | focus, keyboard, aria, list, swipe, states |
 | Fixtures | `M2-*` |
 
 ---
 
-### 5.3 Marco 3 — Pré-visualização de rota
+### 5.3 Milestone 3 — Route preview
 
-**Objetivo.** Escolher destino e ver **alternativas com tempo, distância, energia por fonte e custo
-aproximado**, com botão Ir e opções de rota reais.
+**Objective.** Choose a destination and see **alternatives with time, distance, energy per source and
+approximate cost**, with a Go button and real route options.
 
-**Pré-requisitos.** Marco 2 verde; `RoutingProvider` no cliente (OSRM/provider licenciado ou local);
-catálogo de postos/preços no cliente; elevação local/provider.
+**Prerequisites.** Milestone 2 green; `RoutingProvider` on the client (OSRM/licensed or local provider);
+station/price catalog on the client; local/provider elevation.
 
 #### Features
 
-| ID | Feature | Entrega |
+| ID | Feature | Delivery |
 |---|---|---|
-| `F3-01` | Cálculo de rota | origem = posição atual, destino, até 3 alternativas, trânsito atual, preferências |
-| `F3-02` | Mapa da prévia | câmera enquadra origem+destino com padding (80 topo, 280 base); linhas desenham animadas |
-| `F3-03` | Bolhas de tempo | pílula no ponto médio de cada rota; selecionada azul; outras com delta "+4 min" |
-| `F3-04` | Cartão inferior | 3 alturas (colapsado/médio/expandido); tempo grande, distância, hora de chegada, lista de alternativas |
-| `F3-05` | Seleção de alternativa | tocar linha ou bolha troca seleção em 200 ms sem mover câmera |
-| `F3-06` | Opções de rota | evitar pedágio/rodovia/balsa/estrada de terra; recálculo imediato; só oferecer o que o adapter honra |
-| `F3-07` | Previsão | uma linha por fonte: quantidade, unidade, preço unitário, custo, `price_source` |
-| `F3-08` | Custo e moeda | custo total na moeda de referência via taxa manual; desconhecido quando faltar dado |
-| `F3-09` | Mapa offline da rota | opção que cacheia a área de cobertura (bbox + corredor) e informa o tamanho |
-| `F3-10` | Ir | inicia navegação (Marco 5); até lá, botão presente e gate explícito |
-| `F3-11` | Estados de erro | sem rota, destino distante, sem internet, GPS fraco, parada fora da malha |
-| `F3-12` | Sair depois / chegar às | seletor de horário + gráfico de duração por horário; salva viagem planejada |
+| `F3-01` | Route calculation | origin = current position, destination, up to 3 alternatives, current traffic, preferences |
+| `F3-02` | Preview map | camera frames origin+destination with padding (80 top, 280 bottom); lines draw animated |
+| `F3-03` | Time bubbles | pill at the midpoint of each route; selected one blue; others with a delta "+4 min" |
+| `F3-04` | Bottom card | 3 heights (collapsed/medium/expanded); large time, distance, arrival time, list of alternatives |
+| `F3-05` | Alternative selection | tapping a line or bubble switches the selection in 200 ms without moving the camera |
+| `F3-06` | Route options | avoid toll/highway/ferry/dirt road; immediate recalculation; only offer what the adapter honors |
+| `F3-07` | Forecast | one line per source: amount, unit, unit price, cost, `price_source` |
+| `F3-08` | Cost and currency | total cost in the reference currency via a manual rate; unknown when data is missing |
+| `F3-09` | Offline route map | option that caches the coverage area (bbox + corridor) and reports the size |
+| `F3-10` | Go | starts navigation (Milestone 5); until then, the button is present with an explicit gate |
+| `F3-11` | Error states | no route, distant destination, no internet, weak GPS, stop off the road network |
+| `F3-12` | Leave later / arrive by | time picker + duration-by-time chart; saves a planned trip |
 
-#### Regras
+#### Rules
 
-| Regra | Escopo | O que fixa |
+| Rule | Scope | What it specifies |
 |---|---|---|
-| `M3-ROUTE-001` | `shared` | waypoints válidos e normalizados; rota tem distância/duração ≥ 0, bounds e provider |
-| `M3-ALT-001` | `client` | rótulos e diferenças de alternativa (mais rápida, mais curta, sem pedágio, delta) |
-| `M3-ENERGY-001` | `shared` | energia por perna/fonte com ganho e perda de altitude (road-load + grade) |
-| `M3-PRICE-001` | `shared` | posto na rota → média regional → `unknown`; moeda conhecida; nunca zero |
-| `M3-FORECAST-001` | `shared` | monta linhas por fonte, conjunto `unknown`, custo total; distância/tempo independentes de preço |
-| `M3-CURRENCY-001` | `shared` | conversão para moeda de referência; ausente/stale = desconhecido |
-| `M3-COST-001` | `shared` | custo = quantidade × preço em micros, arredondamento único half-away-from-zero |
-| `M3-TRAFFIC-001` | `client` | razão trânsito/livre → leve (<1,15), moderado (1,15–1,40), pesado (>1,40) e cor |
-| `M3-ETA-001` | `client` | ETA = agora + duração restante (com trânsito) + dwell de paradas futuras |
-| `M3-COVERAGE-001` | `shared` | bbox da rota + corredor de 3 km (configurável 1–50) |
-| `M3-PLANNED-001` | `client` | validação de "sair às"/"chegar às" e janela de partida |
+| `M3-ROUTE-001` | `shared` | valid, normalized waypoints; a route has distance/duration ≥ 0, bounds and provider |
+| `M3-ALT-001` | `client` | alternative labels and differences (fastest, shortest, no toll, delta) |
+| `M3-ENERGY-001` | `shared` | energy per leg/source with altitude gain and loss (road-load + grade) |
+| `M3-PRICE-001` | `shared` | station on the route → regional average → `unknown`; known currency; never zero |
+| `M3-FORECAST-001` | `shared` | builds lines per source, an `unknown` set, total cost; distance/time independent of price |
+| `M3-CURRENCY-001` | `shared` | conversion to the reference currency; missing/stale = unknown |
+| `M3-COST-001` | `shared` | cost = amount × price in micros, single half-away-from-zero rounding |
+| `M3-TRAFFIC-001` | `client` | traffic/free-flow ratio → light (<1.15), moderate (1.15–1.40), heavy (>1.40) and color |
+| `M3-ETA-001` | `client` | ETA = now + remaining duration (with traffic) + dwell of future stops |
+| `M3-COVERAGE-001` | `shared` | route bbox + 3 km corridor (configurable 1–50) |
+| `M3-PLANNED-001` | `client` | validation of "leave at"/"arrive by" and departure window |
 
-#### Critérios de aceite
+#### Acceptance criteria
 
-- [ ] Prévia mostra 1–3 alternativas; trocar seleção atualiza cartão sem mover câmera.
-- [ ] Previsão tem **uma linha por fonte**; custo desconhecido aparece como "desconhecido", nunca `0`.
-- [ ] Preço de posto vence média regional; sem ambos, desconhecido.
-- [ ] Moeda estrangeira sem taxa não é convertida a 1,0 nem somada com BRL.
-- [ ] Opções só aparecem quando o adapter as honra; "evitar estrada de terra" desabilitada com tooltip.
-- [ ] Nenhuma coordenada crua no cabeçalho; origem e destino por nome.
-- [ ] Estados de erro cobrem as 5 situações da tabela e oferecem ação.
-- [ ] Fixtures de energia/altitude e custo passam nos 3 clientes.
+- [ ] The preview shows 1–3 alternatives; switching the selection updates the card without moving the camera.
+- [ ] The forecast has **one line per source**; an unknown cost appears as "unknown", never `0`.
+- [ ] Station price wins over the regional average; with neither, unknown.
+- [ ] A foreign currency with no rate is not converted at 1.0 nor summed with BRL.
+- [ ] Options appear only when the adapter honors them; "avoid dirt road" is disabled with a tooltip.
+- [ ] No raw coordinate in the header; origin and destination by name.
+- [ ] Error states cover the 5 situations of the table and offer an action.
+- [ ] Energy/altitude and cost fixtures pass on the 3 clients.
 
-#### Testes
+#### Tests
 
-| Nível | O que |
+| Level | What |
 |---|---|
-| Domínio | energia com grade, precedência de preço, conversão, arredondamento, ETA, cobertura |
-| Contrato | `RoutingProvider`, `StationCatalog`, `RegionPriceCatalog`, `ElevationProvider` |
-| Provider | `RoutingProvider`/`StationCatalog`/`ElevationProvider` (fake + real): alternativas, erro, timeout, sem rota fabricada |
-| UI | bolhas, sheet 3 alturas, seleção, erro, offline, números tabulares |
-| Fixtures | `M3-*`; `FX-*` de energia e câmbio |
+| Domain | energy with grade, price precedence, conversion, rounding, ETA, coverage |
+| Contract | `RoutingProvider`, `StationCatalog`, `RegionPriceCatalog`, `ElevationProvider` |
+| Provider | `RoutingProvider`/`StationCatalog`/`ElevationProvider` (fake + real): alternatives, error, timeout, no fabricated route |
+| UI | bubbles, 3-height sheet, selection, error, offline, tabular figures |
+| Fixtures | `M3-*`; `FX-*` for energy and exchange rate |
 
 ---
 
-### 5.4 Marco 4 — Paradas
+### 5.4 Milestone 4 — Stops
 
-**Objetivo.** Adicionar, reordenar e remover paradas durante a prévia e durante a viagem, recomputando
-pernas sem perder a rota principal.
+**Objective.** Add, reorder and remove stops during the preview and during the trip, recomputing legs
+without losing the main route.
 
-**Pré-requisitos.** Marco 3 verde; `RouteSession` no domínio do cliente; recálculo por perna.
+**Prerequisites.** Milestone 3 green; `RouteSession` in the client domain; recalculation per leg.
 
 #### Features
 
-| ID | Feature | Entrega |
+| ID | Feature | Delivery |
 |---|---|---|
-| `F4-01` | Adicionar parada | busca em modo parada; "ao longo da rota" com desvio em min/km; cartão com Adicionar |
-| `F4-02` | Lista ordenada | origem fixa, paradas numeradas na ordem de visita, destino fixo |
-| `F4-03` | Reordenar | alça ≡, arrastar com feedback háptico, recálculo ao soltar |
-| `F4-04` | Remover | ✕ ou swipe; remover a última parada não cancela a rota |
-| `F4-05` | Pernas e totais | total em destaque (tempo, distância, chegada); cada perna calculada separadamente |
-| `F4-06` | Dwell | tempo de parada 0/5/10/15/30 min entra no ETA |
-| `F4-07` | Otimizar ordem | vizinho mais próximo + 2-opt até 5 pontos; mostra "economiza X min" antes de aplicar |
-| `F4-08` | Parada atingida | ~40 m ou parado ≥ 20 s dentro de 100 m; cartão Continuar/Encerrar; auto-continua em 15 s |
-| `F4-09` | Inserir durante a viagem | insere após a parada atual, recalcula sem sair da navegação |
-| `F4-10` | Limite | máximo de 5 paradas; toast ao atingir |
-| `F4-11` | Próximas paradas | até 4 recomendações por distância na categoria do veículo (carga ou combustível), hospedagem, comida e banheiro; a parada planejada é sempre mantida |
+| `F4-01` | Add stop | search in stop mode; "along the route" with deviation in min/km; card with Add |
+| `F4-02` | Ordered list | fixed origin, stops numbered in visit order, fixed destination |
+| `F4-03` | Reorder | ≡ handle, drag with haptic feedback, recalculation on release |
+| `F4-04` | Remove | ✕ or swipe; removing the last stop does not cancel the route |
+| `F4-05` | Legs and totals | total highlighted (time, distance, arrival); each leg computed separately |
+| `F4-06` | Dwell | stop time 0/5/10/15/30 min enters the ETA |
+| `F4-07` | Optimize order | nearest neighbor + 2-opt up to 5 points; shows "saves X min" before applying |
+| `F4-08` | Stop reached | ~40 m or stopped ≥ 20 s within 100 m; Continue/End card; auto-continues in 15 s |
+| `F4-09` | Insert during the trip | inserts after the current stop, recalculates without leaving navigation |
+| `F4-10` | Limit | maximum of 5 stops; toast when reached |
+| `F4-11` | Nearby stops | up to 4 recommendations by distance in the vehicle category (cargo or fuel), lodging, food and restroom; the planned stop is always kept |
 
-#### Regras
+#### Rules
 
-| Regra | Escopo | O que fixa |
+| Rule | Scope | What it specifies |
 |---|---|---|
-| `M4-STOPS-001` | `shared` | origem/destino fixos; ordem estável; máximo; mover/remover não corrompe índices |
-| `M4-STOPS-002` | `client` | adicionar insere após a parada atual e preserva a rota principal |
-| `M4-DWELL-001` | `client` | dwell soma no ETA e no total; ETA por perna não antecipa parada futura |
-| `M4-OPTIMIZE-001` | `client` | 2-opt determinístico com desempate por id; só até 5 pontos |
-| `M4-REACH-001` | `client` | detecta parada atingida e aplica auto-continue de 15 s |
+| `M4-STOPS-001` | `shared` | fixed origin/destination; stable order; maximum; moving/removing does not corrupt indices |
+| `M4-STOPS-002` | `client` | adding inserts after the current stop and preserves the main route |
+| `M4-DWELL-001` | `client` | dwell adds to the ETA and to the total; per-leg ETA does not anticipate a future stop |
+| `M4-OPTIMIZE-001` | `client` | deterministic 2-opt with tie-break by id; only up to 5 points |
+| `M4-REACH-001` | `client` | detects a reached stop and applies a 15 s auto-continue |
 
-#### Critérios de aceite
+#### Acceptance criteria
 
-- [ ] Adicionar parada recalcula a rota passando por ela e mantém o destino.
-- [ ] Reordenar recalcula as pernas afetadas, não a rota inteira a partir do zero.
-- [ ] Remover todas as paradas mantém origem→destino.
-- [ ] Dwell muda o ETA final; teste com 3 dwells diferentes.
-- [ ] Otimização é determinística (mesma entrada → mesma ordem) e mostra a economia antes de aplicar.
-- [ ] Parada atingida: 40 m dispara; 20 s parado dentro de 100 m dispara; ignorar continua em 15 s.
-- [ ] Limite de 5 com mensagem clara.
-- [ ] Inserir durante a navegação não encerra a sessão.
+- [ ] Adding a stop recalculates the route through it and keeps the destination.
+- [ ] Reordering recalculates the affected legs, not the entire route from scratch.
+- [ ] Removing all stops keeps origin→destination.
+- [ ] Dwell changes the final ETA; test with 3 different dwells.
+- [ ] Optimization is deterministic (same input → same order) and shows the saving before applying.
+- [ ] Stop reached: 40 m triggers; 20 s stopped within 100 m triggers; ignoring continues in 15 s.
+- [ ] Limit of 5 with a clear message.
+- [ ] Inserting during navigation does not end the session.
 
-#### Testes
+#### Tests
 
-| Nível | O que |
+| Level | What |
 |---|---|
-| Domínio | invariantes de ordem, legs, dwell, optimizador, detecção de parada |
-| Contrato | `RoutingProvider` para replanejamento; `Clock` para os 15 s |
-| UI | arrastar, háptico, lista, cartão de parada, confirmação |
+| Domain | order invariants, legs, dwell, optimizer, stop detection |
+| Contract | `RoutingProvider` for replanning; `Clock` for the 15 s |
+| UI | drag, haptics, list, stop card, confirmation |
 | Fixtures | `M4-*` |
-| E2E | fluxo completo da prévia até a inserção em navegação (protótipo) |
+| E2E | full flow from the preview to the insertion during navigation (prototype) |
 
-### 5.5 Marco 5 — Navegação
+### 5.5 Milestone 5 — Navigation
 
-**Objetivo.** Dirigir a rota ativa com banner de manobra, faixas, barra de ETA, câmera em direção de
-movimento e recálculo ao desviar. É o marco em que **S1 se torna executável**.
+**Objective.** Drive the active route with a maneuver banner, lanes, ETA bar, a camera in the direction
+of travel and recalculation on deviation. It is the milestone in which **S1 becomes executable**.
 
-**Pré-requisitos.** Marco 4 verde; `RouteSession`; progresso e map-matching no domínio; `AutomationPort`
-para o simulador alpha.
+**Prerequisites.** Milestone 4 green; `RouteSession`; progress and map-matching in the domain;
+`AutomationPort` for the alpha simulator.
 
 #### Features
 
-| ID | Feature | Entrega |
+| ID | Feature | Delivery |
 |---|---|---|
-| `F5-01` | Banner de manobra | seta 48 dp, distância grande, nome da via, barra de progresso; pulso < 100 m; troca animada |
-| `F5-02` | Mini-banner | "Depois: ↰ 1,2 km" quando a próxima manobra está a < 500 m |
-| `F5-03` | Faixas e saída | faixas corretas em branco, demais a 40%; placa verde de saída quando houver dado |
-| `F5-04` | Barra de ETA | X encerrar protegido, hora de chegada, tempo/distância, próxima parada |
-| `F5-05` | Painel expandido | visão geral, compartilhar, adicionar parada, alternativas, evitar trecho, detalhes, som, reportar, encerrar |
-| `F5-06` | Câmera | direção para cima com rotação suavizada, pitch 45–60°, veículo a ~35% da base, zoom por velocidade |
-| `F5-07` | Linha de rota | azul sobre a frente, trecho percorrido some, trânsito pintado dentro da linha |
-| `F5-08` | Seguir e recentralizar | arrastar pausa follow e mostra recentralizar; volta automático em 10 s durante navegação |
-| `F5-09` | Progresso | encaixe na polilinha quando erro < 25 m; interpolação a 60 fps; nunca "pula" |
-| `F5-10` | Recálculo | desvio > 40 m por > 3 s (ou 60 m de corredor); alvo = próxima parada; cadência 3 min / 3 h (ADR 0006) |
-| `F5-11` | Wake lock | mantém tela acesa enquanto navega; libera ao encerrar/chegar |
-| `F5-12` | Chegada próxima | a ~300 m banner vira "Destino à direita" com bandeira |
+| `F5-01` | Maneuver banner | 48 dp arrow, large distance, road name, progress bar; pulse < 100 m; animated switch |
+| `F5-02` | Mini-banner | "Then: ↰ 1.2 km" when the next maneuver is < 500 m |
+| `F5-03` | Lanes and exit | correct lanes in white, the others at 40%; green exit sign when data exists |
+| `F5-04` | ETA bar | protected X to end, arrival time, time/distance, next stop |
+| `F5-05` | Expanded sheet | overview, share, add stop, alternatives, avoid segment, details, sound, report, end |
+| `F5-06` | Camera | heading up with smoothed rotation, pitch 45–60°, vehicle at ~35% from the bottom, zoom by speed |
+| `F5-07` | Route line | blue over the front, the traveled segment fades, traffic painted inside the line |
+| `F5-08` | Follow and recenter | dragging pauses follow and shows recenter; returns automatically in 10 s during navigation |
+| `F5-09` | Progress | snap to the polyline when the error is < 25 m; interpolation at 60 fps; never "jumps" |
+| `F5-10` | Recalculation | deviation > 40 m for > 3 s (or 60 m of corridor); target = next stop; cadence 3 min / 3 h (ADR 0006) |
+| `F5-11` | Wake lock | keeps the screen on while navigating; releases on end/arrival |
+| `F5-12` | Approaching arrival | at ~300 m the banner becomes "Destination on the right" with a flag |
 
-#### Regras
+#### Rules
 
-| Regra | Escopo | O que fixa |
+| Rule | Scope | What it specifies |
 |---|---|---|
-| `M5-PROGRESS-001` | `shared` | progresso na rota, distância restante, limiar de off-route e map-matching |
-| `M5-REROUTE-001` | `shared` | alvo (próxima parada vs. rota principal), cadência 3 min/3 h e bypass manual |
-| `M5-MANEUVER-001` | `shared` | escolha da próxima manobra e da instrução (sem texto de UI) |
-| `M5-ARRIVE-001` | `shared` | chegada a < 50 m ou parado dentro de 100 m |
-| `M5-CAMERA-001` | `client` | zoom por faixa de velocidade (0–20→18, 20–60→17, 60–90→16, >90→15) e aproximação de manobra |
-| `M5-ETA-002` | `client` | ETA restante com trânsito e dwell, atualizado a cada 60 s e em evento |
+| `M5-PROGRESS-001` | `shared` | progress on the route, remaining distance, off-route threshold and map-matching |
+| `M5-REROUTE-001` | `shared` | target (next stop vs. main route), cadence 3 min/3 h and manual bypass |
+| `M5-MANEUVER-001` | `shared` | choice of the next maneuver and instruction (no UI text) |
+| `M5-ARRIVE-001` | `shared` | arrival at < 50 m or stopped within 100 m |
+| `M5-CAMERA-001` | `client` | zoom by speed band (0–20→18, 20–60→17, 60–90→16, >90→15) and maneuver zoom-in |
+| `M5-ETA-002` | `client` | remaining ETA with traffic and dwell, updated every 60 s and on event |
 
-#### Critérios de aceite
+#### Acceptance criteria
 
-- [ ] Banner mostra manobra, distância e via; mini-banner aparece no momento certo.
-- [ ] Faixas e placa de saída só aparecem quando há dado; sem dado, nada de placeholder inventado.
-- [ ] Câmera acompanha em heading-up sem tremer; pan pausa follow; recentralizar retoma.
-- [ ] Desvio de 40 m por 3 s dispara recálculo; antes disso, não.
-- [ ] Recálculo para a próxima parada mantém a rota principal para depois.
-- [ ] Wake lock é adquirido e liberado nos momentos certos.
-- [ ] Fixtures de progresso/off-route/manobra passam; primeira execução de S1 registrada.
-- [ ] Trilha roteirizada move o marcador e o progresso sem pular.
+- [ ] The banner shows the maneuver, distance and road; the mini-banner appears at the right moment.
+- [ ] Lanes and the exit sign appear only when there is data; with no data, no invented placeholder.
+- [ ] The camera follows heading-up without shaking; pan pauses follow; recenter resumes.
+- [ ] A deviation of 40 m for 3 s triggers recalculation; before that, it does not.
+- [ ] Recalculation to the next stop keeps the main route for later.
+- [ ] Wake lock is acquired and released at the right moments.
+- [ ] Progress/off-route/maneuver fixtures pass; the first S1 run is recorded.
+- [ ] The scripted track moves the marker and the progress without jumping.
 
-#### Testes
+#### Tests
 
-| Nível | O que |
+| Level | What |
 |---|---|
-| Domínio | progresso, off-route, seleção de manobra, ETA, chegada, cadência |
-| Contrato | `MapPort` (camera/overlay), `GeolocationPort`, `AutomationPort`, `Clock`, `WakeLock` |
-| `ui-domain` | estado `Navigating`, efeitos de câmera/áudio/wake lock em ordem |
-| E2E | S1 com simulador; vídeo mostra a jornada (ver §10.4) |
+| Domain | progress, off-route, maneuver selection, ETA, arrival, cadence |
+| Contract | `MapPort` (camera/overlay), `GeolocationPort`, `AutomationPort`, `Clock`, `WakeLock` |
+| `ui-domain` | `Navigating` state, camera/audio/wake lock effects in order |
+| E2E | S1 with the simulator; the video shows the journey (see §10.4) |
 | Fixtures | `M5-*` |
 
-#### Riscos
+#### Risks
 
-- Map-matching ingênuo gera falso off-route; fixture com ruído de GPS.
-- Risco P0: o recorder de vídeo pode capturar só a primeira tela; o harness deve filmar a jornada.
-- Provedor demo de rota não pode ser apresentado como estrada real (`is_demo`).
+- Naive map-matching produces a false off-route; fixture with GPS noise.
+- P0 risk: the video recorder may capture only the first screen; the harness must film the journey.
+- A demo route provider cannot be presented as a real road (`is_demo`).
 
 ---
 
-### 5.6 Marco 6 — Velocímetro e limite
+### 5.6 Milestone 6 — Speedometer and limit
 
-**Objetivo.** Mostrar velocidade e limite com estados de excesso corretos, tolerância configurável e
-som/háptico — sem nunca inventar limite.
+**Objective.** Show speed and limit with correct speeding states, configurable tolerance and
+sound/haptics — without ever inventing a limit.
 
-**Pré-requisitos.** Marco 5 verde; fonte de limite (`maxspeed`) no provider/extract local.
+**Prerequisites.** Milestone 5 green; limit source (`maxspeed`) in the provider/local extract.
 
 #### Features
 
-| ID | Feature | Entrega |
+| ID | Feature | Delivery |
 |---|---|---|
-| `F6-01` | Velocímetro | velocidade do GPS com média móvel de 3 leituras, inteiro, 0 abaixo de 3 km/h; fonte tabular |
-| `F6-02` | Placa de limite | estilo BR/EU (círculo branco, aro vermelho) ou US; desconhecido = oculta |
-| `F6-03` | Estados | normal, atenção (L < v ≤ L+T), excesso (v > L+T), excesso severo (v > L+20), sem limite |
-| `F6-04` | Tolerância | 0, 5, 10 km/h ou 10%; padrão 5 km/h |
-| `F6-05` | Transições | entra após 2 s acima; sai após 1 s abaixo; carência de 5 s quando o limite cai |
-| `F6-06` | Som | bip duplo ~1 kHz; repete a cada 10 s (severo: 3 s); para imediatamente ao voltar |
-| `F6-07` | Háptico | uma vibração média ao entrar em excesso |
-| `F6-08` | Radar + excesso | cartão de radar também fica vermelho e a voz avisa (com Marco 7) |
+| `F6-01` | Speedometer | GPS speed with a moving average of 3 readings, integer, 0 below 3 km/h; tabular figures |
+| `F6-02` | Limit sign | BR/EU style (white circle, red ring) or US; unknown = hidden |
+| `F6-03` | States | normal, warning (L < v ≤ L+T), speeding (v > L+T), severe speeding (v > L+20), no limit |
+| `F6-04` | Tolerance | 0, 5, 10 km/h or 10%; default 5 km/h |
+| `F6-05` | Transitions | enters after 2 s above; leaves after 1 s below; 5 s grace period when the limit drops |
+| `F6-06` | Sound | double beep ~1 kHz; repeats every 10 s (severe: 3 s); stops immediately on return |
+| `F6-07` | Haptics | one medium vibration when entering speeding |
+| `F6-08` | Speed camera + speeding | the speed camera card also turns red and the voice warns (with Milestone 7) |
 
-#### Regras
+#### Rules
 
-| Regra | Escopo | O que fixa |
+| Rule | Scope | What it specifies |
 |---|---|---|
-| `M6-SPEED-001` | `shared` | suavização, arredondamento e piso de 3 km/h |
-| `M6-SPEED-002` | `shared` | máquina de estados de excesso (2 s/1 s, tolerância, severo) |
-| `M6-SPEED-003` | `client` | limite desconhecido nunca fica vermelho nem toca som |
-| `M6-SPEED-004` | `shared` | carência de 5 s após redução de limite |
+| `M6-SPEED-001` | `shared` | smoothing, rounding and a 3 km/h floor |
+| `M6-SPEED-002` | `shared` | speeding state machine (2 s/1 s, tolerance, severe) |
+| `M6-SPEED-003` | `client` | an unknown limit never turns red and never plays a sound |
+| `M6-SPEED-004` | `shared` | 5 s grace period after a limit reduction |
 
-#### Critérios de aceite
+#### Acceptance criteria
 
-- [ ] Tabela de estados implementada e coberta por fixture, incluindo histerese.
-- [ ] Limite desconhecido: placa oculta, velocímetro branco, nenhum som.
-- [ ] Tolerância 0/5/10/10% muda o ponto de entrada como esperado.
-- [ ] Queda de limite não alerta nos primeiros 5 s.
-- [ ] Som respeita modo (mudo não toca; só alertas toca).
-- [ ] S1 re-rodado.
+- [ ] State table implemented and covered by fixture, including hysteresis.
+- [ ] Unknown limit: hidden sign, white speedometer, no sound.
+- [ ] Tolerance 0/5/10/10% changes the entry point as expected.
+- [ ] A limit drop does not alert in the first 5 s.
+- [ ] Sound respects the mode (mute plays nothing; alerts only plays).
+- [ ] S1 re-run.
 
-#### Testes
+#### Tests
 
-| Nível | O que |
+| Level | What |
 |---|---|
-| Domínio | estados, histerese, unidades mph, sem limite |
-| UI | placa, pulso, cor, acessibilidade (não depender só de cor) |
-| Áudio | padrão de bip e cancelamento |
+| Domain | states, hysteresis, mph units, no limit |
+| UI | sign, pulse, color, accessibility (not relying on color alone) |
+| Audio | beep pattern and cancellation |
 | Fixtures | `M6-*` |
 
 ---
 
-### 5.7 Marco 7 — Voz e sons
+### 5.7 Milestone 7 — Voice and sounds
 
-**Objetivo.** Instruções por distância/tempo, sons curtos, modos de som, ducking e busca por voz.
+**Objective.** Instructions by distance/time, short sounds, sound modes, ducking and voice search.
 
-**Pré-requisitos.** Marco 6 verde; `AudioPort`/`SpeechPort`; catálogo de frases localizado.
+**Prerequisites.** Milestone 6 green; `AudioPort`/`SpeechPort`; localized phrase catalog.
 
 #### Features
 
-| ID | Feature | Entrega |
+| ID | Feature | Delivery |
 |---|---|---|
-| `F7-01` | Instruções | gatilho por tempo (~30 s, 12 s, 4 s antes) convertido em distância pela velocidade |
-| `F7-02` | Frases | modelos curtos (≤ ~12 palavras) localizados; nome da via no 1º aviso, não no 2º |
-| `F7-03` | Fila de fala | uma voz por vez; prioridade recalculando > manobra > radar/perigo > excesso > rota rápida > informativo |
-| `F7-04` | Descarte | fala obsoleta (> 5 s e manobra já passou) é descartada |
-| `F7-05` | Sons | `go`, `ping`, `ping_up`, `ping_down`, `alert_soft`, `alert_radar`, `reroute`, `route_better`, `stop_reached`, `arrive`, `speeding`, `toggle` |
-| `F7-06` | Modos | Normal / Só alertas / Mudo com toast de 1,5 s |
-| `F7-07` | Ducking | abaixa música em 70% durante voz/alerta e restaura em 400 ms; sons < 300 ms não abaixam |
-| `F7-08` | Busca por voz | overlay com onda, "Pode falar…", transcrição, comandos ("ir para casa", "posto mais próximo") |
-| `F7-09` | Disponibilidade | sem reconhecimento, caminho por texto/lista (PX-4) |
+| `F7-01` | Instructions | time trigger (~30 s, 12 s, 4 s before) converted into distance by speed |
+| `F7-02` | Phrases | localized short templates (≤ ~12 words); road name in the 1st announcement, not in the 2nd |
+| `F7-03` | Speech queue | one voice at a time; priority recalculating > maneuver > speed camera/hazard > speeding > faster route > informational |
+| `F7-04` | Discard | obsolete speech (> 5 s and the maneuver has already passed) is discarded |
+| `F7-05` | Sounds | `go`, `ping`, `ping_up`, `ping_down`, `alert_soft`, `alert_radar`, `reroute`, `route_better`, `stop_reached`, `arrive`, `speeding`, `toggle` |
+| `F7-06` | Modes | Normal / Alerts only / Mute with a 1.5 s toast |
+| `F7-07` | Ducking | lowers music by 70% during voice/alert and restores in 400 ms; sounds < 300 ms do not duck |
+| `F7-08` | Voice search | overlay with a wave, "You can speak…", transcription, commands ("go home", "nearest station") |
+| `F7-09` | Availability | without recognition, a text/list path (PX-4) |
 
-#### Regras
+#### Rules
 
-| Regra | Escopo | O que fixa |
+| Rule | Scope | What it specifies |
 |---|---|---|
-| `M7-VOICE-001` | `shared` | seleção de instrução por tempo/distância e prioridade |
-| `M7-VOICE-002` | `shared` | filtragem por modo de som |
-| `M7-VOICE-003` | `client` | política de ducking e restauração |
-| `M7-VOICE-004` | `shared` | descarte de fala obsoleta |
+| `M7-VOICE-001` | `shared` | instruction selection by time/distance and priority |
+| `M7-VOICE-002` | `shared` | filtering by sound mode |
+| `M7-VOICE-003` | `client` | ducking and restore policy |
+| `M7-VOICE-004` | `shared` | discarding of obsolete speech |
 
-#### Critérios de aceite
+#### Acceptance criteria
 
-- [ ] Instrução dispara nos 3 pontos esperados para cada faixa de velocidade.
-- [ ] Duas falas nunca se sobrepõem; prioridade maior interrompe menor.
-- [ ] Mudo silencia voz e sons; Só alertas mantém radar/perigo/excesso.
-- [ ] Ducking abaixa e restaura no tempo; som curto não abaixa.
-- [ ] Busca por voz resolve "casa", "trabalho" e "posto mais próximo" em pt-BR.
-- [ ] Sem `speechAvailable`, o microfone some e o caminho alternativo funciona.
-- [ ] S1 re-rodado.
+- [ ] The instruction triggers at the 3 expected points for each speed band.
+- [ ] Two utterances never overlap; higher priority interrupts lower.
+- [ ] Mute silences voice and sounds; Alerts only keeps speed camera/hazard/speeding.
+- [ ] Ducking lowers and restores on time; a short sound does not duck.
+- [ ] Voice search resolves "home", "work" and "nearest station" in pt-BR.
+- [ ] Without `speechAvailable`, the microphone disappears and the alternative path works.
+- [ ] S1 re-run.
 
-#### Testes
+#### Tests
 
-| Nível | O que |
+| Level | What |
 |---|---|
-| Domínio | seleção de instrução, prioridade, descarte, modo |
-| Contrato | `AudioPort` (uma instrução por vez; mute não perde a fila), `SpeechPort` |
-| UI | overlay, transcrição, permissão de microfone |
+| Domain | instruction selection, priority, discard, mode |
+| Contract | `AudioPort` (one instruction at a time; mute does not lose the queue), `SpeechPort` |
+| UI | overlay, transcription, microphone permission |
 | Fixtures | `M7-*` |
 
 ---
 
-### 5.8 Marco 8 — Perigos e popups
+### 5.8 Milestone 8 — Hazards and popups
 
-**Objetivo.** Reportar perigos, alertar por proximidade, confirmar "ainda está lá?", priorizar popups e
-capturar offline com upload idempotente.
+**Objective.** Report hazards, alert by proximity, confirm "still there?", prioritize popups and capture
+offline with an idempotent upload.
 
-**Pré-requisitos.** Marco 7 verde; sessão + nó; contrato P2P de perigos; fila offline; política de popups.
+**Prerequisites.** Milestone 7 green; session + node; hazards P2P contract; offline queue; popup policy.
 
 #### Features
 
-| ID | Feature | Entrega |
+| ID | Feature | Delivery |
 |---|---|---|
-| `F8-01` | Grade de reporte | 3×3 (trânsito, polícia, acidente, perigo, radar, via fechada, problema no mapa, posto/preço, clima) |
-| `F8-02` | Subtipos | segunda grade por categoria (ex.: perigo → objeto, buraco, animal, carro parado, pista escorregadia, semáforo quebrado) |
-| `F8-03` | Captura | grava tipo + posição + rumo + hora; fecha com animação; toast "Obrigado!"; desfazer 5 s |
-| `F8-04` | Alerta de proximidade | 800 m, cone de 60°, máximo 5, mais próximo primeiro; cartão com distância regressiva |
-| `F8-05` | "Ainda está lá?" | ao passar a < 300 m; 6 s; sim/não; voto atualiza confiança |
-| `F8-06` | Radar | 500/300/150 m; ícone pisca; cartão fica vermelho se acima do limite |
-| `F8-07` | Popups | um por vez, fila por prioridade, nunca cobre banner/velocímetro/limite, no máximo 3 em 30 s |
-| `F8-08` | Ação padrão segura | expirar mantém a rota atual; nunca confirma ação destrutiva sozinho |
-| `F8-09` | Offline | captura gera `Idempotency-Key` na hora; fila sobe do mais antigo; máx. 5 tentativas; retry/descartar manual |
-| `F8-10` | Rota mais rápida | oferta quando economiza ≥ 2 min ou ≥ 5%; expira mantendo a rota |
-| `F8-11` | Trânsito pesado | entrada em trecho vermelho à frente com "+X min" e "ver alternativas" |
+| `F8-01` | Report grid | 3×3 (traffic, police, accident, hazard, speed camera, road closure, map problem, station/price, weather) |
+| `F8-02` | Subtypes | second grid per category (e.g.: hazard → object, pothole, animal, stopped vehicle, slippery road, broken traffic signal) |
+| `F8-03` | Capture | records type + position + heading + time; closes with an animation; toast "Thank you!"; 5 s undo |
+| `F8-04` | Proximity alert | 800 m, 60° cone, maximum 5, nearest first; card with a countdown distance |
+| `F8-05` | "Still there?" | when passing at < 300 m; 6 s; yes/no; the vote updates confidence |
+| `F8-06` | Speed camera | 500/300/150 m; icon blinks; card turns red if above the limit |
+| `F8-07` | Popups | one at a time, priority queue, never covers the banner/speedometer/limit, at most 3 in 30 s |
+| `F8-08` | Safe default action | expiry keeps the current route; never confirms a destructive action on its own |
+| `F8-09` | Offline | the capture generates an `Idempotency-Key` at that moment; the queue uploads from the oldest; max. 5 attempts; manual retry/discard |
+| `F8-10` | Faster route | offer when it saves ≥ 2 min or ≥ 5%; expires keeping the route |
+| `F8-11` | Heavy traffic | entry into a red segment ahead with "+X min" and "see alternatives" |
 
-#### Taxonomia de reporte na v0.0.1
+#### Report taxonomy in v0.0.1
 
-O domínio só representa o que o contrato P2P consegue criar de forma idempotente. A grade da UI mapeia para
-estes tipos:
+The domain represents only what the P2P contract can create idempotently. The UI grid maps to these
+types:
 
-| Item da grade | Tipo de domínio | Observação |
+| Grid item | Domain type | Note |
 |---|---|---|
-| Polícia (visível/escondida/do outro lado) | `police` | subtipo é atributo de UI; o tipo enviado é `police` |
-| Acidente (leve/grave/do outro lado) | `accident` | — |
-| Perigo: objeto, buraco, animal, carro parado, pista escorregadia, semáforo quebrado | `pothole`, `animal`, `stopped_vehicle`, `hazard` | os subtipos mapeiam para o tipo mais próximo |
-| Radar (fixo/móvel/lombada/sinal vermelho) | `speed_camera` | alerta e ícone de câmera |
-| Via fechada | `road_closure` | — |
-| Obra | `construction` | — |
-| Alagamento, detritos | `flooding`, `debris` | — |
-| Trânsito (moderado/pesado/parado) | **não cria `Hazard`** | trânsito é `TrafficIncident` do provedor; reporte de trânsito fica **fora da v0.0.1** |
-| Problema no mapa, posto/preço, chuva/clima | **fora da v0.0.1** | a UI mostra o item desabilitado com explicação; não finge sucesso |
+| Police (visible/hidden/on the other side) | `police` | subtype is a UI attribute; the type sent is `police` |
+| Accident (minor/severe/on the other side) | `accident` | — |
+| Hazard: object, pothole, animal, stopped vehicle, slippery road, broken traffic signal | `pothole`, `animal`, `stopped_vehicle`, `hazard` | the subtypes map to the closest type |
+| Speed camera (fixed/mobile/speed bump/red light) | `speed_camera` | alert and camera icon |
+| Road closure | `road_closure` | — |
+| Construction | `construction` | — |
+| Flooding, debris | `flooding`, `debris` | — |
+| Traffic (moderate/heavy/stopped) | **does not create a `Hazard`** | traffic is the provider's `TrafficIncident`; traffic reports are **out of v0.0.1** |
+| Map problem, station/price, rain/weather | **out of v0.0.1** | the UI shows the item disabled with an explanation; it does not fake success |
 
-Essa tabela é a fonte da verdade da taxonomia. Um item não suportado aparece desabilitado, com motivo — nunca
-cria um registro genérico que o peer não sabe interpretar.
+This table is the source of truth for the taxonomy. An unsupported item appears disabled, with a reason
+— it never creates a generic record that the peer cannot interpret.
 
-#### Regras
+#### Rules
 
-| Regra | Escopo | O que fixa |
+| Rule | Scope | What it specifies |
 |---|---|---|
-| `M8-HAZARD-001` | `community` | TTL por tipo (tabela em `DATA_MODEL.md`) |
-| `M8-HAZARD-002` | `community` | duplicata: mesmo tipo, ≤ 50 m, ativo, criado há ≤ 10 min → vira confirmação |
-| `M8-HAZARD-003` | `community` | confiança e remoção (desempate e limites) |
-| `M8-ALERT-001` | `shared` | geometria do alerta, look-ahead, cone, máximo 5, ordem |
-| `M8-QUEUE-001` | `shared` | ordenação por `captured_at_ms`, desempate por id, tentativas, teto, retry manual |
-| `M8-IDEMPOTENCY-001` | `community` | mesmo envelope (`key,id`) não cria segundo perigo nem soma confirmação |
-| `M8-VOTE-001` | `community` | confirmar/negar atualiza contadores e confiança |
-| `M8-POPUP-001` | `client` | prioridade, fila, expiração, ação padrão e teto de 3/30 s |
-| `M8-STILL-001` | `client` | gatilho de passagem e janela de 6 s |
-| `M8-RADAR-001` | `client` | distâncias de aviso e acoplamento com excesso |
-| `M8-FASTER-001` | `client` | limiar de oferta e ação padrão ao expirar |
-| `M8-REPORT-001` | `shared` | validação do reporte (tipo, ponto, rumo, hora, tamanho de nota) |
+| `M8-HAZARD-001` | `community` | TTL per type (table in `DATA_MODEL.md`) |
+| `M8-HAZARD-002` | `community` | duplicate: same type, ≤ 50 m, active, created ≤ 10 min ago → becomes a confirmation |
+| `M8-HAZARD-003` | `community` | confidence and removal (tie-break and limits) |
+| `M8-ALERT-001` | `shared` | alert geometry, look-ahead, cone, maximum 5, order |
+| `M8-QUEUE-001` | `shared` | ordering by `captured_at_ms`, tie-break by id, attempts, cap, manual retry |
+| `M8-IDEMPOTENCY-001` | `community` | the same envelope (`key,id`) does not create a second hazard nor add a confirmation |
+| `M8-VOTE-001` | `community` | confirm/deny updates counters and confidence |
+| `M8-POPUP-001` | `client` | priority, queue, expiration, default action and a cap of 3/30 s |
+| `M8-STILL-001` | `client` | passing trigger and 6 s window |
+| `M8-RADAR-001` | `client` | warning distances and coupling with speeding |
+| `M8-FASTER-001` | `client` | offer threshold and default action on expiry |
+| `M8-REPORT-001` | `shared` | report validation (type, point, heading, time, note size) |
 
-#### Critérios de aceite
+#### Acceptance criteria
 
-- [ ] Reporte online publica envelope assinado; peers recebem; offline enfileira e publica depois, sem duplicar.
-- [ ] Replay do mesmo envelope (`key,id`) é ignorado e não conta confirmação.
-- [ ] Duplicata a ≤ 50 m em 10 min vira confirmação; a 60 m cria novo.
-- [ ] Alerta respeita 800 m/60°/5 e ordena por distância.
-- [ ] Popups nunca cobrem banner/velocímetro/limite; prioridade maior interrompe menor.
-- [ ] "Ainda está lá?" aparece ao passar e expira em 6 s sem votar.
-- [ ] Radar avisa em 3 distâncias e fica vermelho quando em excesso.
-- [ ] Rota mais rápida expira mantendo a rota; aceitar redesenha e atualiza ETA.
-- [ ] Fila para após 5 falhas e oferece retry/descartar.
-- [ ] S1 re-rodado.
+- [ ] An online report publishes a signed envelope; peers receive it; offline it queues and publishes later,
+  without duplicating.
+- [ ] Replay of the same envelope (`key,id`) is ignored and does not count as a confirmation.
+- [ ] A duplicate at ≤ 50 m within 10 min becomes a confirmation; at 60 m it creates a new one.
+- [ ] The alert respects 800 m/60°/5 and sorts by distance.
+- [ ] Popups never cover the banner/speedometer/speed limit; a higher priority interrupts a lower one.
+- [ ] "Is it still there?" appears when passing and expires after 6 s without voting.
+- [ ] The speed camera warns at 3 distances and turns red when speeding.
+- [ ] The faster route expires while keeping the route; accepting redraws it and updates the ETA.
+- [ ] The queue stops after 5 failures and offers retry/discard.
+- [ ] S1 re-run.
 
-#### Testes
+#### Tests
 
-| Nível | O que |
+| Level | What |
 |---|---|
-| Domínio | TTL, dedupe, confiança, cone, fila, popups |
-| Contrato | `HazardSource`, `StorageStore` de fila, `P2PTransport` com erros/assinatura |
-| P2P | envelope assinado, dedupe `(key,id)`, rate, peer offline, conexão direta |
-| UI | grade, subtipos, toast/undo, banner de alerta, popup |
-| Fixtures | `M8-*`, incluindo erro e replay |
-| E2E | dois dispositivos: reporte em A, alerta em B (alpha/beta conforme §10) |
+| Domain | TTL, dedupe, confidence, cone, queue, popups |
+| Contract | `HazardSource`, queue `StorageStore`, `P2PTransport` with errors/signature |
+| P2P | signed envelope, `(key,id)` dedupe, rate, offline peer, direct connection |
+| UI | grid, subtypes, toast/undo, alert banner, popup |
+| Fixtures | `M8-*`, including error and replay |
+| E2E | two devices: report on A, alert on B (alpha/beta per §10) |
 
 ---
 
-### 5.9 Marco 9 — Chegada, compartilhar, viagens planejadas e Settings
+### 5.9 Milestone 9 — Arrival, share, planned trips and Settings
 
-**Objetivo.** Encerrar a navegação com dignidade, compartilhar ETA, planejar saída e consolidar Settings —
-fechando o pacote de validação do owner.
+**Objective.** End navigation with dignity, share the ETA, plan the departure and consolidate Settings —
+closing the owner's validation package.
 
-**Pré-requisitos.** Marcos 1–8 verdes; notificações; deep link/URL de compartilhamento.
+**Prerequisites.** Milestones 1–8 green; notifications; share deep link/URL.
 
 #### Features
 
-| ID | Feature | Entrega |
+| ID | Feature | Delivery |
 |---|---|---|
-| `F9-01` | Chegada | banner "Você chegou!", bandeira animada, cartão Concluir / Procurar estacionamento / Compartilhar |
-| `F9-02` | Retorno | concluir volta ao mapa, norte para cima, zoom 16, estado `HOME` |
-| `F9-03` | Resumo | 3 linhas: tempo, distância, velocidade média/máxima |
-| `F9-04` | Compartilhar ETA | link/texto com destino e ETA ao vivo |
-| `F9-05` | Viagens planejadas | "sair às" / "chegar às"; lista; notificação "hora de sair" |
-| `F9-06` | Settings expandido | som, tolerância, corredor offline, privacidade, diagnóstico avançado |
-| `F9-07` | Encerrar | confirmação destrutiva, sem timeout, exige toque |
-| `F9-08` | Pacote do owner | evidência de demo nos 3 clientes + S1 aprovado + checklist de 1.0.0 |
+| `F9-01` | Arrival | "You have arrived!" banner, animated flag, Finish / Find parking / Share card |
+| `F9-02` | Return | finishing returns to the map, north up, zoom 16, `HOME` state |
+| `F9-03` | Summary | 3 lines: time, distance, average/maximum speed |
+| `F9-04` | Share ETA | link/text with destination and live ETA |
+| `F9-05` | Planned trips | "leave at" / "arrive at"; list; "time to leave" notification |
+| `F9-06` | Expanded Settings | sound, tolerance, offline corridor, privacy, advanced diagnostics |
+| `F9-07` | End | destructive confirmation, no timeout, requires a tap |
+| `F9-08` | Owner package | demo evidence on the 3 clients + S1 approved + 1.0.0 checklist |
 
-#### Regras
+#### Rules
 
-| Regra | Escopo | O que fixa |
+| Rule | Scope | What it fixes |
 |---|---|---|
-| `M9-ARRIVAL-001` | `client` | transição para `Arrived` e encerramento limpo |
-| `M9-SHARE-001` | `client` | conteúdo e validade do link de ETA |
-| `M9-PLANNED-002` | `client` | antecedência da notificação = duração atualizada + margem (padrão 10 min) |
-| `M9-SUMMARY-001` | `client` | métricas do resumo e arredondamento |
+| `M9-ARRIVAL-001` | `client` | transition to `Arrived` and clean shutdown |
+| `M9-SHARE-001` | `client` | content and validity of the ETA link |
+| `M9-PLANNED-002` | `client` | notification lead time = updated duration + margin (default 10 min) |
+| `M9-SUMMARY-001` | `client` | summary metrics and rounding |
 
-#### Critérios de aceite
+#### Acceptance criteria
 
-- [ ] Chegada muda o banner, mostra cartão e encerra sem deixar timers/wake lock.
-- [ ] Compartilhar gera link válido com ETA; abrir o link mostra o destino e a chegada.
-- [ ] Viagem planejada salva, aparece na lista e notifica no horário.
-- [ ] Settings expandido persiste tudo; diagnóstico só em superfície explícita.
-- [ ] Encerrar exige confirmação; back uma vez não encerra.
-- [ ] Demo end-to-end nos 3 clientes gravada; S1 aprovado pelo owner.
+- [ ] Arrival changes the banner, shows the card and ends without leaving timers/wake lock.
+- [ ] Share generates a valid link with the ETA; opening the link shows the destination and the arrival.
+- [ ] A planned trip is saved, appears in the list and notifies at the scheduled time.
+- [ ] Expanded Settings persists everything; diagnostics only on an explicit surface.
+- [ ] End requires confirmation; one back press does not end.
+- [ ] End-to-end demo on the 3 clients recorded; S1 approved by the owner.
 
-#### Testes
+#### Tests
 
-| Nível | O que |
+| Level | What |
 |---|---|
-| Domínio | chegada, resumo, janela de partida |
-| Contrato | `NavigationPort`, `AudioPort`, `NotificationPort` |
-| UI | cartão de chegada, share sheet, settings |
+| Domain | arrival, summary, departure window |
+| Contract | `NavigationPort`, `AudioPort`, `NotificationPort` |
+| UI | arrival card, share sheet, settings |
 | Fixtures | `M9-*` |
-| E2E | demo cross-client + S1 |
+| E2E | cross-client demo + S1 |
 
 ---
 
-### 5.10 Marcos e dependências
+### 5.10 Milestones and dependencies
 
 ```text
-M1 Mapa/posição
- └─► M2 Busca
-      └─► M3 Prévia + previsão
-           └─► M4 Paradas
-                └─► M5 Navegação  ◄── S1 executável
-                     ├─► M6 Velocidade/limite
-                     ├─► M7 Voz/sons
-                     └─► M8 Perigos/popups
-                          └─► M9 Chegada/share/planejadas/Settings ◄── 1.0
+M1 Map/position
+ └─► M2 Search
+      └─► M3 Preview + forecast
+           └─► M4 Stops
+                └─► M5 Navigation  ◄── S1 runnable
+                     ├─► M6 Speed/speed limit
+                     ├─► M7 Voice/sounds
+                     └─► M8 Hazards/popups
+                          └─► M9 Arrival/share/planned/Settings ◄── 1.0
 ```
 
-Dependências técnicas transversais: providers no cliente (M1–M3), auth/sinalização/ICE (M8), fila P2P
-(M8), notificações (M9). Um marco pode ter partes adiantadas, mas **não pode ser declarado pronto** antes do anterior.
+Cross-cutting technical dependencies: providers on the client (M1–M3), auth/signaling/ICE (M8), P2P queue
+(M8), notifications (M9). A milestone can have parts brought forward, but **it cannot be declared done**
+before the previous one.
 
-## 6. Features transversais
+## 6. Cross-cutting features
 
-Estas capacidades atravessam marcos e **não podem ser tratadas como "depois"**. Cada uma tem regra,
-fixture e testes próprios.
+These capabilities cut across milestones and **cannot be treated as "later"**. Each one has its own rule,
+fixture and tests.
 
-### 6.1 Veículos
+### 6.1 Vehicles
 
-**Modelo.** Um perfil tem `id`, `name` (1–40), `carriers` (1–4 fontes únicas), `connectors`, `mass_kg`
-(100 < x ≤ 40.000), `drag_area_m2` (0,2 < x ≤ 3,0), `icon` (car/truck/bus/motorcycle), `colour` (token,
-não hex cru), `toll_category`, timestamps.
+**Model.** A profile has `id`, `name` (1–40), `carriers` (1–4 unique sources), `connectors`, `mass_kg`
+(100 < x ≤ 40,000), `drag_area_m2` (0.2 < x ≤ 3.0), `icon` (car/truck/bus/motorcycle), `color` (token,
+not raw hex), `toll_category`, timestamps.
 
-**Fonte de energia (`carrier`).** `source` (electric, gasoline, ethanol, diesel, cng), `capacity`,
-`level`, `consumption_per_100km` (0 < x < 100), `tank_group` opcional. `kind`
-(electric/combustion/hybrid) é **derivado**, nunca armazenado.
+**Energy source (`carrier`).** `source` (electric, gasoline, ethanol, diesel, cng), `capacity`,
+`level`, `consumption_per_100km` (0 < x < 100), optional `tank_group`. `kind`
+(electric/combustion/hybrid) is **derived**, never stored.
 
-**Regras.**
-- Energia é calculada por fonte e **nunca somada entre fontes**.
-- Tanque compartilhado (flex): a capacidade é do grupo; a divisão por fonte é por uso.
-- Telemetria define `level = percent × capacity / 100`, arredondado na resolução canônica.
-- Validação roda no cliente antes de persistir/publicar; inválido retorna `Validation`, nunca valor
-  limitado silenciosamente. O servidor não grava perfil de veículo.
-- Um veículo ativo por sessão; remover o ativo escolhe substituto na mesma transação.
-- Formulário: modelo escolhido permanece visível, nome editável, glifos SVG gratuitos, nível por fonte,
-  rótulos distinguem consumo de nível atual. Save explícito (D10).
+**Rules.**
+- Energy is computed per source and **never summed across sources**.
+- Shared tank (flex-fuel): the capacity belongs to the group; the split per source follows usage.
+- Telemetry sets `level = percent × capacity / 100`, rounded at the canonical resolution.
+- Validation runs on the client before persisting/publishing; an invalid value returns `Validation`, never a
+  silently clamped value. The server does not store vehicle profiles.
+- One active vehicle per session; removing the active one picks a replacement in the same transaction.
+- Form: the chosen model stays visible, editable name, free SVG glyphs, level per source, labels distinguish
+  consumption from current level. Explicit save (D10).
 
-**Catálogo de referência.** JSON com `id`, `make`, `model`, `year`, `kind`, `battery_kwh`, `wh_per_km`,
-`l_per_100km`, `tank_l`, `mass_kg`, `cda`, `connectors`, nota de proveniência ("figuras de referência").
-Dados de referência não são promessa de consumo real.
+**Reference catalog.** JSON with `id`, `make`, `model`, `year`, `kind`, `battery_kwh`, `wh_per_km`,
+`l_per_100km`, `tank_l`, `mass_kg`, `cda`, `connectors`, provenance note ("reference figures").
+Reference data is not a promise of real consumption.
 
 **Fixtures.** `M1-VEHICLE-001`, `M1-VEHICLE-002`, `X-TELEMETRY-001`.
 
-### 6.2 Unidades e dinheiro
+### 6.2 Units and money
 
-| Quantidade | Canônico | Wire | Display (só cliente) |
+| Quantity | Canonical | Wire | Display (client only) |
 |---|---|---|---|
-| Posição | graus WGS84 | `lat`, `lon` (7 casas) | nome/endereço |
-| Distância | metro (`f64`) | `distance_m` (0,1 m) | km/mi/auto |
-| Duração | segundo (`f64`) | `duration_s` (0,1 s) | min/h |
-| Velocidade | m/s (`f64`) | `speed_mps` | km/h, mph |
-| Energia elétrica | kWh (`f64`, 0,001) | `kwh` | kWh, Wh |
-| Combustível | litro (`f64`, 0,01) | `l` | L, gal |
-| GNV | kg (`f64`, 0,01) | `kg` | kg |
-| Consumo | por 100 km (`f64`) | `per_100km` | L/100 km, L/km, km/L, mi/100 mi |
-| Dinheiro | unidade menor inteira (`i64`) | `amount_minor` | moeda local |
-| Preço unitário | micros da unidade maior (`i64`) | `unit_price_micros` | moeda por kWh/L/kg |
-| Câmbio | unidades destino por 1 origem × 1e6 | `rate_micros` | razão |
-| Confiança | pontos-base 0–10000 | `confidence_bp` | — |
-| Tempo | ms desde epoch UTC (`i64`) | `*_ms` | local |
-| Moeda | ISO 4217 maiúsculo | `currency` | símbolo/locale |
+| Position | WGS84 degrees | `lat`, `lon` (7 decimals) | name/address |
+| Distance | meter (`f64`) | `distance_m` (0.1 m) | km/mi/auto |
+| Duration | second (`f64`) | `duration_s` (0.1 s) | min/h |
+| Speed | m/s (`f64`) | `speed_mps` | km/h, mph |
+| Electrical energy | kWh (`f64`, 0.001) | `kwh` | kWh, Wh |
+| Fuel | liter (`f64`, 0.01) | `l` | L, gal |
+| CNG | kg (`f64`, 0.01) | `kg` | kg |
+| Consumption | per 100 km (`f64`) | `per_100km` | L/100 km, L/km, km/L, mi/100 mi |
+| Money | integer minor unit (`i64`) | `amount_minor` | local currency |
+| Unit price | micros of the major unit (`i64`) | `unit_price_micros` | currency per kWh/L/kg |
+| Exchange rate | target units per 1 source × 1e6 | `rate_micros` | ratio |
+| Confidence | basis points 0–10000 | `confidence_bp` | — |
+| Time | ms since UTC epoch (`i64`) | `*_ms` | local |
+| Currency | uppercase ISO 4217 | `currency` | symbol/locale |
 
-**Regras de dinheiro.**
-- `Money = { amount_minor: i64, currency }`. Sem float; sem soma entre moedas.
-- Preço unitário em micros para representar BRL 0,679/kWh exatamente.
-- Custo = `round_half_away(quantity × price_micros / (1e6 × minor_per_major))`, com multiplicação inteira
-  antes da divisão.
-- Câmbio = `round_half_away(amount_minor × rate_micros / 1e6)`.
-- Só o domínio arredonda. Adapter passa; componente formata e **nunca re-arredonda para storage**.
-- Moedas de referência alpha: BRL + USD, EUR, GBP, ARS, CLP, PYG, UYU, BOB, PEN, COP. Adicionar código é
-  dado, não código.
-- Taxa ausente/velha = custo desconhecido. Custo convertido zero é defeito.
+**Money rules.**
+- `Money = { amount_minor: i64, currency }`. No float; no summing across currencies.
+- Unit price in micros to represent BRL 0.679/kWh exactly.
+- Cost = `round_half_away(quantity × price_micros / (1e6 × minor_per_major))`, with integer multiplication
+  before the division.
+- Exchange rate = `round_half_away(amount_minor × rate_micros / 1e6)`.
+- Only the domain rounds. The adapter passes through; the component formats and **never re-rounds for
+  storage**.
+- Alpha reference currencies: BRL + USD, EUR, GBP, ARS, CLP, PYG, UYU, BOB, PEN, COP. Adding a code is
+  data, not code.
+- Missing/stale rate = unknown cost. A converted cost of zero is a defect.
 
-**Unidades de display.** Distância (auto, km, mi) e consumo (L/100 km, L/km, km/L) em Settings; o mesmo
-conjunto em Android e iOS. Conversão só na borda.
+**Display units.** Distance (auto, km, mi) and consumption (L/100 km, L/km, km/L) in Settings; the same
+set on Android and iOS. Conversion only at the edge.
 
-### 6.3 Offline e sincronização
+### 6.3 Offline and synchronization
 
-1. Todo reporte recebe `id` de envelope e chave de assinatura **na captura**, antes de qualquer rede; nunca
-   são regerados no retry.
-2. Pendentes publicam do mais antigo para o mais novo; sucesso sai da fila; falha incrementa `attempts`;
-   após `MAX_UPLOAD_ATTEMPTS = 5` para o retry automático e a UI oferece retry/descartar.
-3. Antes de uma rota, o cliente cacheia a cobertura (bbox da rota + corredor de 3 km, configurável 1–50)
-   mais o último snapshot P2P recebido, e mostra o timestamp. Tiles/catálogos vêm do cache P2P ou do seed
-   S3 versionado; o manifesto valida `sha256`/assinatura antes do uso.
-4. Toda tela offline diz que está mostrando dado cacheado; stale nunca é apresentado como vivo.
-5. Janelas de frescor: perigos 60 s, trânsito 120 s, tiles até evicção.
-6. Nenhuma escrita some em silêncio: o que não alcança um peer fica na fila ou marcado como pendente.
-7. Storage expõe `fetched_at_ms`; cache sem timestamp é inválido.
-8. Soft delete em dado do usuário (`deleted_at_ms`), purga após 30 dias; item de fila é hard delete em
-   sucesso/descarte. O servidor não tem cache de feature para limpar.
+1. Every report receives an envelope `id` and a signing key **at capture time**, before any network; they are
+   never regenerated on retry.
+2. Pending items publish from oldest to newest; success leaves the queue; failure increments `attempts`;
+   after `MAX_UPLOAD_ATTEMPTS = 5` automatic retry stops and the UI offers retry/discard.
+3. Before a route, the client caches the coverage (route bbox + 3 km corridor, configurable 1–50) plus the
+   last P2P snapshot received, and shows the timestamp. Tiles/catalogs come from the P2P cache or from the
+   versioned S3 seed; the manifest validates `sha256`/signature before use.
+4. Every offline screen says it is showing cached data; stale is never presented as live.
+5. Freshness windows: hazards 60 s, traffic 120 s, tiles until eviction.
+6. No write disappears silently: what does not reach a peer stays in the queue or is marked as pending.
+7. Storage exposes `fetched_at_ms`; a cache without a timestamp is invalid.
+8. Soft delete on user data (`deleted_at_ms`), purge after 30 days; a queue item is hard-deleted on
+   success/discard. The server has no feature cache to clear.
 
-#### 6.3.1 Gerenciador offline (R13)
+#### 6.3.1 Offline manager (R13)
 
-A biblioteca de downloads mostra, por pack:
+The downloads library shows, per pack:
 
-| Campo | Regra |
+| Field | Rule |
 |---|---|
-| Nome/área | rótulo legível (rota, região), nunca coordenada |
-| Descrição | o que está incluído: mapa, perigos, trânsito |
-| Tamanho | bytes baixados e total; progresso visível |
-| Último uso | timestamp local |
-| Dependências | o que o pack cobre e quais rotas/recursos dependem dele |
+| Name/area | readable label (route, region), never a coordinate |
+| Description | what is included: map, hazards, traffic |
+| Size | downloaded bytes and total; visible progress |
+| Last use | local timestamp |
+| Dependencies | what the pack covers and which routes/resources depend on it |
 | Status | planned, downloading, ready, stale, failed |
-| Total | soma de bytes de todos os packs e quota disponível |
+| Total | sum of bytes of all packs and available quota |
 
-Regras:
+Rules:
 
-- Remover exige confirmação que nomeia o que será perdido e as rotas afetadas.
-- Pack nunca é removido em silêncio por falta de espaço; o app avisa e oferece escolha.
-- Offline "stale" aparece com a idade e a ação de atualizar.
-- Estados vazio, carregando, erro e offline são desenhados.
-- O mesmo conjunto de campos e rótulos nos três clientes (apps entram junto com a paridade, §11.4).
-- O gerenciador lê de `StoragePort`/`CoverageRegion`; a regra de cobertura é `M3-COVERAGE-001`.
+- Removing requires a confirmation that names what will be lost and the affected routes.
+- A pack is never removed silently for lack of space; the app warns and offers a choice.
+- Offline "stale" appears with its age and the refresh action.
+- Empty, loading, error and offline states are designed.
+- The same set of fields and labels on the three clients (apps ship together with parity, §11.4).
+- The manager reads from `StoragePort`/`CoverageRegion`; the coverage rule is `M3-COVERAGE-001`.
 
-### 6.4 Localização e GPS
+### 6.4 Location and GPS
 
-- `GeolocationPort` entrega fix com `lat`, `lon`, `accuracy`, `heading`, `speed`, `altitude`, `atMs`.
-- Frescor: `fresh` dentro da janela, `stale` depois, `absent` sem fix. A janela é regra com fixture
-  (`M1-LOC-001`), não constante de componente.
-- Sem permissão: explicação acionável + recuperação; sem fix: faixa "aguardando GPS"; posição nunca é
-  inventada.
-- Precisão é desenhada como círculo; sem precisão informada, círculo ausente (não zero).
-- Dead reckoning do Waze é opcional; se implementado, é estado explícito e expira (≤ 30 s).
-- Coordenada só aparece em superfície explícita de debug/simulador — nunca no fluxo normal (P0).
+- `GeolocationPort` delivers a fix with `lat`, `lon`, `accuracy`, `heading`, `speed`, `altitude`, `atMs`.
+- Freshness: `fresh` inside the window, `stale` after it, `absent` without a fix. The window is a rule with a
+  fixture (`M1-LOC-001`), not a component constant.
+- Without permission: an actionable explanation + recovery; without a fix: a "waiting for GPS" strip; the
+  position is never invented.
+- Accuracy is drawn as a circle; when accuracy is not reported, the circle is absent (not zero).
+- Waze-style dead reckoning is optional; if implemented, it is explicit state and expires (≤ 30 s).
+- A coordinate only appears on an explicit debug/simulator surface — never in the normal flow (P0).
 
-### 6.5 Localização (i18n) e acessibilidade
+### 6.5 Localization (i18n) and accessibility
 
-**Idiomas alpha:** pt-BR (referência de produto), en (referência de catálogo), es, fr, de, nl, ru, zh.
-O idioma inicial segue o sistema/browser com fallback para inglês; a escolha é a **primeira ação** de um
-novo motorista, antes do onboarding de veículo.
+**Alpha languages:** pt-BR (product reference), en (catalog reference), es, fr, de, nl, ru, zh.
+The initial language follows the system/browser with a fallback to English; the choice is the **first
+action** of a new driver, before vehicle onboarding.
 
-**Seletor:** mostra só bandeira; o menu mostra bandeira + endônimo + nome no idioma atual.
+**Selector:** shows only the flag; the menu shows flag + endonym + name in the current language.
 
-**Regras.**
-- Toda string de interface vive no catálogo da plataforma (`en.json`, `pt-BR.json`, …); chave semântica
-  (`route.preview.go`, `hazard.alert.pothole`). Chave faltante falha `bun run lint`.
-- Números, durações, distâncias e dinheiro usam `Intl` com locale e time zone explícitos; `toLocaleString()`
-  nu é proibido.
-- Texto nunca é comparado em fixture; compara-se chave e código.
+**Rules.**
+- Every interface string lives in the platform catalog (`en.json`, `pt-BR.json`, …); semantic key
+  (`route.preview.go`, `hazard.alert.pothole`). A missing key fails `bun run lint`.
+- Numbers, durations, distances and money use `Intl` with explicit locale and time zone; bare
+  `toLocaleString()` is forbidden.
+- Text is never compared in a fixture; the key and the code are compared.
 
-**Acessibilidade mínima.**
+**Minimum accessibility.**
 
-- Alvo ≥ 44×44 CSS px, com 56 dp recomendado em navegação.
-- Nome acessível em todo elemento interativo; foco visível; ordem de foco coerente.
-- Contraste ≥ 4,5:1 para texto e ≥ 3:1 para elemento semântico sobre o mapa.
-- Cor nunca é o único código (categoria de POI e estado de excesso usam forma/pulso/rótulo).
-- `prefers-reduced-motion`: pulsos e loops viram mudança estática; transições instantâneas.
-- `aria-live` só para alerta relevante à direção.
-- O mapa nunca bloqueia leitor de tela: controles têm equivalentes acessíveis.
+- Touch target ≥ 44×44 CSS px, with 56 dp recommended in navigation.
+- Accessible name on every interactive element; visible focus; coherent focus order.
+- Contrast ≥ 4.5:1 for text and ≥ 3:1 for a semantic element over the map.
+- Color is never the only code (POI category and speeding state use shape/pulse/label).
+- `prefers-reduced-motion`: pulses and loops become a static change; instant transitions.
+- `aria-live` only for alerts relevant to direction.
+- The map never blocks the screen reader: controls have accessible equivalents.
 
-**Atenção do motorista.**
+**Driver attention.**
 
-- Uma ação primária por superfície, dentro da zona alcançável com uma mão.
-- Nenhuma digitação em movimento: o caminho é voz ou lista de recentes/salvos.
-- Se o motorista tentar digitar acima de ~15 km/h, perguntar "Você é o passageiro?" com
-  **[Sou passageiro]** / **[Cancelar]**; só depois liberar o teclado. A resposta vale para a sessão.
-- Ação destrutiva sempre exige confirmação e nunca acontece com um único back.
-- Nenhum popup cobre banner de manobra, velocímetro ou placa de limite.
+- One primary action per surface, inside the zone reachable with one hand.
+- No typing while moving: the path is voice or a list of recents/saved places.
+- If the driver tries to type above ~15 km/h, ask "Are you the passenger?" with
+  **[I am the passenger]** / **[Cancel]**; only then unlock the keyboard. The answer holds for the session.
+- A destructive action always requires confirmation and never happens with a single back.
+- No popup covers the maneuver banner, the speedometer or the speed limit sign.
 
-### 6.6 Áudio, voz e hápticos
+### 6.6 Audio, voice and haptics
 
-- Dois canais lógicos: **voz** (TTS) e **efeitos** (sons curtos), com volume próprio.
-- Modos: Normal, Só alertas, Mudo (toast de 1,5 s ao trocar).
-- Uma fala por vez; prioridade: recalculando > manobra iminente > radar/perigo > excesso > rota rápida >
-  informativo. Fala em andamento só é interrompida por prioridade maior; fala velha é descartada.
-- Frases curtas (≤ ~12 palavras), pt-BR, velocidade 1,0–1,1×.
-- Gatilhos por tempo (~30 s, 12 s, 4 s), convertidos em distância pela velocidade atual.
-- Ducking: música −70% durante voz/alerta; restaura em 400 ms; sons < 300 ms não abaixam.
-- Hápticos: manobra iminente, excesso (80 ms), radar (2 pulsos), reporte (1 toque), arrastar parada
-  (tique), chegada (padrão ascendente). Desligável em Settings.
-- Sons são gerados (Web Audio ou WAV mono 44,1 kHz, ≤ 600 ms, pico −3 dB); não copiar assets de terceiros.
+- Two logical channels: **voice** (TTS) and **effects** (short sounds), with their own volume.
+- Modes: Normal, Alerts only, Mute (1.5 s toast on change).
+- One utterance at a time; priority: recalculating > imminent maneuver > speed camera/hazard > speeding >
+  faster route > informational. An utterance in progress is only interrupted by a higher priority; a stale
+  utterance is discarded.
+- Short phrases (≤ ~12 words), pt-BR, speed 1.0–1.1×.
+- Time-based triggers (~30 s, 12 s, 4 s), converted into distance by the current speed.
+- Ducking: music −70% during voice/alert; restores in 400 ms; sounds < 300 ms do not duck.
+- Haptics: imminent maneuver, speeding (80 ms), speed camera (2 pulses), report (1 tap), dragging a stop
+  (tick), arrival (ascending pattern). Can be turned off in Settings.
+- Sounds are generated (Web Audio or mono 44.1 kHz WAV, ≤ 600 ms, peak −3 dB); do not copy third-party
+  assets.
 
-### 6.7 Telemetria OBD-II
+### 6.7 OBD-II telemetry
 
-- `TelemetryPort` entrega amostra (`speed`, `level_percent`, `rpm`, `voltage`, `atMs`, `source`).
-- Só o último sample é mantido em memória; o nível atual do veículo é persistido; **sem histórico de
-  localização** e **nada de telemetria sai do device na v0.0.1**.
-- Amostra inválida é rejeitada com erro tipado e **não** muta o último valor válido.
-- Bluetooth pode faltar (PX-6): entrada manual de nível sempre disponível.
-- Parsing ELM327/PID é regra compartilhada com fixture; PIDs de SoC específicos são dado do perfil.
-- OBD-II informa energia e rastreio; **não** é ferramenta de oficina nem console de frota.
+- `TelemetryPort` delivers a sample (`speed`, `level_percent`, `rpm`, `voltage`, `atMs`, `source`).
+- Only the last sample is kept in memory; the vehicle's current level is persisted; **no location history**
+  and **no telemetry leaves the device in v0.0.1**.
+- An invalid sample is rejected with a typed error and **does not** mutate the last valid value.
+- Bluetooth may be missing (PX-6): manual level entry is always available.
+- ELM327/PID parsing is a shared rule with a fixture; SoC-specific PIDs are profile data.
+- OBD-II informs energy and tracking; it is **not** a workshop tool nor a fleet console.
 
-### 6.8 Configuração local e experimentos
+### 6.8 Local configuration and experiments
 
-Não há flags nem KV no servidor. O servidor só conhece conta, sessão, nó e sinalização.
+There are no flags or KV on the server. The server only knows account, session, node and signaling.
 
-- **Feature flags** são build-time (variável de build) ou locais por device; não dependem de rede e não
-  são usadas para autorização.
-- **KV pessoal** é storage local (IndexedDB/DataStore/arquivos), atrás de `StoragePort`, com quota local
-  definida no adapter. Não há sync de KV na v0.0.1.
-- Configuração que precisa variar por conta (ex.: idioma, unidades) vive no device; se um dia precisar de
-  sync, entra como envelope P2P assinado, não como endpoint de KV.
-- Painel/admin de flags sai da v0.0.1. O admin do servidor cobre só abuso/revogação.
+- **Feature flags** are build-time (build variable) or local per device; they do not depend on the network and
+  are not used for authorization.
+- **Personal KV** is local storage (IndexedDB/DataStore/files), behind `StoragePort`, with a local quota
+  defined in the adapter. There is no KV sync in v0.0.1.
+- Configuration that must vary per account (e.g., language, units) lives on the device; if it ever needs
+  sync, it enters as a signed P2P envelope, not as a KV endpoint.
+- A flags panel/admin is out of v0.0.1. The server admin covers only abuse/revocation.
 
-### 6.9 P2P (transporte principal)
+### 6.9 P2P (primary transport)
 
-Decisão: D14 + D15 + D17 + D19 + D20 + D24 + ADR 0002. O servidor é seed de rede/rendezvous, origem S3
-estática e **pods comunitários independentes**; dados e seed cacheado viajam em data channels WebRTC.
+Decision: D14 + D15 + D17 + D19 + D20 + D24 + ADR 0002. The server is the network seed/rendezvous, a static
+S3 origin and **independent community pods**; data and cached seed travel over WebRTC data channels.
 
-- **Descoberta:** `GET /v1/rendezvous` por `cell` geohash 5–6 e `topic` (`hazard`, `traffic`, `signal`,
-  `route`, `seed`); resposta só com `peer_ref`, chave pública, capacidades e TTL. Sem conta, `node_id` ou
-  coordenada; o IP aparece no ICE da conexão direta.
-- **Sinalização SDP:** WebSocket self-hosted encaminha offer/answer e candidatos; não guarda payload, não faz fila offline, não retransmite. Cloudflare não participa.
-- **Transporte:** WebRTC data channels; um canal por tópico; DTLS; SDP self-hosted, ICE com `host`/`srflx`/`relay` Cloudflare e preferência IPv6.
-- **Autenticidade:** envelope JSON canônico assinado com Ed25519; o receptor verifica contra a chave do
-  `peer_ref` recebida na sinalização; assinatura inválida é descartada.
-- **Anonimato de conta:** `peer_ref` e chave pública rotacionam por época (10 min) e por célula; peers
-  nunca veem conta, e-mail, nome ou `node_id`. Em conexão direta veem o IP; em TURN veem o relay. Só nó
-  autenticado entra no rendezvous/sinalização; não há lista anônima de peers.
-- **Pods comunitários:** `hazard`, `traffic` e `traffic_signal` são peers `seed: true` always-on; cada pod
-  cobre todas as `cell` do seu `topic`, valida, deduplica e persiste no próprio store. São apenas mais nós: clientes
-  pedem `snapshot`/`delta` a qualquer peer elegível, sem líder ou prioridade. Sem o seu store, o pod para de
-  servir e os clientes continuam no P2P/cache; não há réplica entre pods.
-- **Ingestão externa:** cada pod baixa/valida a fonte, grava no próprio DB ou S3 + índice e publica
-  `delta`/`snapshot` via WebRTC; falha preserva a versão anterior e marca `stale`.
-- **Sem peers e sem BE:** o cliente usa dado local/cacheado; o servidor não tem API HTTP de feature.
-- **Seed P2P estático:** objetos de seed (tiles, catálogo, assets) são content-addressed (`sha256`), transferidos
-  em chunks de 16 KiB, verificados contra manifesto assinado e cacheados; o cliente tenta peers antes do
-  S3 e cai para o S3 após 2 falhas/timeout de 2 s. Servir fora de Wi-Fi é opt-in.
-- **Nativos:** WebRTC (não libp2p); mesma descoberta/sinalização.
-- **Abuso:** rate limit, bloqueio local por peer e `POST /v1/abuse` com hash de evidência. `peer_ref`
-  inválido repetido sofre backoff exponencial e ban de IP por 24 h; sem moderação central de conteúdo.
-- **Limites conhecidos:** Sybil/análise de tráfego; reputação é local e não global.
+- **Discovery:** `GET /v1/rendezvous` by geohash 5–6 `cell` and `topic` (`hazard`, `traffic`, `signal`,
+  `route`, `seed`); the response carries only `peer_ref`, public key, capabilities and TTL. No account,
+  `node_id` or coordinate; the IP appears in the ICE of the direct connection.
+- **SDP signaling:** a self-hosted WebSocket forwards offer/answer and candidates; it does not store payload,
+  does not queue offline, does not retransmit. Cloudflare does not take part.
+- **Transport:** WebRTC data channels; one channel per topic; DTLS; self-hosted SDP, ICE with Cloudflare
+  `host`/`srflx`/`relay` and IPv6 preference.
+- **Authenticity:** canonical JSON envelope signed with Ed25519; the receiver verifies it against the
+  `peer_ref` key received in signaling; an invalid signature is discarded.
+- **Account anonymity:** `peer_ref` and public key rotate per epoch (10 min) and per cell; peers never see
+  account, e-mail, name or `node_id`. On a direct connection they see the IP; on TURN they see the relay.
+  Only an authenticated node enters rendezvous/signaling; there is no anonymous peer list.
+- **Community pods:** `hazard`, `traffic` and `traffic_signal` are always-on `seed: true` peers; each pod
+  covers every `cell` of its `topic`, validates, deduplicates and persists in its own store. They are just
+  more nodes: clients request `snapshot`/`delta` from any eligible peer, with no leader or priority. Without
+  its store, the pod stops serving and clients continue on P2P/cache; there is no replication between pods.
+- **External ingestion:** each pod downloads/validates the source, writes to its own DB or S3 + index and
+  publishes `delta`/`snapshot` over WebRTC; a failure preserves the previous version and marks it `stale`.
+- **No peers and no BE:** the client uses local/cached data; the server has no feature HTTP API.
+- **Static P2P seed:** seed objects (tiles, catalog, assets) are content-addressed (`sha256`), transferred
+  in 16 KiB chunks, verified against a signed manifest and cached; the client tries peers before S3 and falls
+  back to S3 after 2 failures/a 2 s timeout. Serving outside Wi-Fi is opt-in.
+- **Natives:** WebRTC (not libp2p); same discovery/signaling.
+- **Abuse:** rate limit, local per-peer blocking and `POST /v1/abuse` with an evidence hash. A repeated
+  invalid `peer_ref` suffers exponential backoff and a 24 h IP ban; no central content moderation.
+- **Known limits:** Sybil/traffic analysis; reputation is local, not global.
 
-### 6.10 Trânsito, sinais e pedágios
+### 6.10 Traffic, signals and tolls
 
-**Trânsito (v0.0.1, exibição).** `TrafficIncident` com `kind` (jam, accident, construction,
-road_closure, hazard, weather), `severity` 1–3, `delay_s`, timestamps, `source`. O snapshot chega por
-P2P (`traffic.snapshot`) e é persistido pelo pod `traffic`; provider local também pode alimentar.
-Expirado nunca é retornado.
-`source` viaja no envelope/payload para atribuição/licença. Trânsito classificado por razão
+**Traffic (v0.0.1, display).** `TrafficIncident` with `kind` (jam, accident, construction,
+road_closure, hazard, weather), `severity` 1–3, `delay_s`, timestamps, `source`. The snapshot arrives over
+P2P (`traffic.snapshot`) and is persisted by the `traffic` pod; a local provider can also feed it.
+Expired data is never returned.
+`source` travels in the envelope/payload for attribution/license. Traffic is classified by the ratio
 `duracao_com_transito / duracao_livre` (`M3-TRAFFIC-001`).
 
-**Sinais.** `SignalCatalog` (ponto/URL/timing) no Postgres e `SignalState` (cor atual) no Redis do pod
-`traffic_signal`; próximos semáforos e status dentro de corredor (ex.: 80 m) quando houver dado; sem dado, nada.
+**Signals.** `SignalCatalog` (point/URL/timing) in Postgres and `SignalState` (current color) in Redis on the
+`traffic_signal` pod; upcoming traffic signals and status within a corridor (e.g., 80 m) when there is data;
+without data, nothing.
 
-**Pedágios (fora da v0.0.1, ADR 0005).** `TollPlaza` com tabela por categoria de veículo e moeda do país;
-base própria editável, sincronização P2P assinada, adapters pagos opcionais. Custo de pedágio desconhecido
-é `unknown`, nunca zero.
+**Tolls (out of v0.0.1, ADR 0005).** `TollPlaza` with a table per vehicle category and country currency;
+editable own database, signed P2P synchronization, optional paid adapters. An unknown toll cost
+is `unknown`, never zero.
 
-### 6.11 Android Auto e CarPlay
+### 6.11 Android Auto and CarPlay
 
-Superfícies de primeira classe, não espelho. O contrato de comportamento é o mesmo; o template nativo
-manda no layout.
+First-class surfaces, not a mirror. The behavior contract is the same; the native template dictates the
+layout.
 
-- Navegação: banner de manobra, próxima manobra, ETA, alerta e voz.
-- Destino: lista, recentes, salvos ou voz (sem digitação livre em CarPlay, PX-2).
-- Perigos: lista limitada ao template (PX-1), mesma ordem e mesmos alertas.
-- Sem toggle de camada no carro; Settings é no telefone.
-- Entitlements: CarPlay Maps exige aprovação Apple e provisioning correspondente; Play automotive tem
-  revisão própria.
-- Teste: template scriptado via `CarSurfacePort` fake + checklist manual em device quando disponível.
+- Navigation: maneuver banner, next maneuver, ETA, alert and voice.
+- Destination: list, recents, saved places or voice (no free typing in CarPlay, PX-2).
+- Hazards: list limited to the template (PX-1), same order and same alerts.
+- No layer toggle in the car; Settings is on the phone.
+- Entitlements: CarPlay Maps requires Apple approval and the corresponding provisioning; Play automotive has
+  its own review.
+- Test: scripted template via a fake `CarSurfacePort` + manual checklist on device when available.
 
-### 6.12 Simulador (alpha)
+### 6.12 Simulator (alpha)
 
-`AutomationPort` com `mode` (real/simulated), `scenarioId`, `simulatedSpeedKmh`, `simulatedNowMs`,
-`isPaused`, `isFastForwardAvailable`. Ações: avançar tempo, definir velocidade, pausar/retomar, rodar,
-resetar.
+`AutomationPort` with `mode` (real/simulated), `scenarioId`, `simulatedSpeedKmh`, `simulatedNowMs`,
+`isPaused`, `isFastForwardAvailable`. Actions: advance time, set speed, pause/resume, run, reset.
 
-- "Avançar +1 h" **para** em parada, destino ou controle de trânsito (ADR 0007).
-- Ao parar numa parada, velocidade = 0.
-- Simulador só aparece em alpha; **nunca** em beta/produção.
-- É a base do harness de aceitação; o vídeo precisa mostrar a jornada, não só a tela de planejamento.
-- Sem aceleração/frenagem modeladas na v1; documentar como limitação.
+- "Advance +1 h" **stops** at a stop, destination or traffic control (ADR 0007).
+- When stopping at a stop, speed = 0.
+- The simulator only appears in alpha; **never** in beta/production.
+- It is the basis of the acceptance harness; the video must show the journey, not just the planning screen.
+- No acceleration/braking modeled in v1; document it as a limitation.
 
-### 6.13 Segurança e privacidade (v0.0.1)
+### 6.13 Security and privacy (v0.0.1)
 
-- **Conta só no servidor.** OIDC Google/Apple/Microsoft; `account_id` opaco; sem e-mail, nome ou foto.
-  O servidor é o único que liga conta ↔ nó.
-- **Sem identidade de conta no peer.** `peer_ref` rotativo + chave de sessão; nenhum identificador de
-  conta, e-mail, nome, provedor ou `node_id` no wire P2P. O IP é visível por design na conexão direta.
-- **SDP self-hosted + ICE Cloudflare.** Offer/answer e candidatos ficam no `signal` próprio; Cloudflare só
-  STUN/TURN. IPv6 primeiro, IPv4 e TURN como fallback; se o TURN falhar, resta o cache local.
-- **Acesso autenticado.** Só nó com sessão vê `peer_ref`/IP de peers; o rendezvous não devolve IP; o IP
-  aparece no ICE da conexão. Visitante não enumera peers.
-- **Defesa de enumeração.** `peer_ref` inválido (formato/época/célula/inexistente): backoff 1,2,4,8,16 s;
-  5 violações em 10 min → `403 ip_banned` por 24 h, chave `HMAC(IP_HASH_SECRET, ip)`, revogável no admin.
-  Peer válido offline é `peer_unavailable` e não conta para ban.
-- Dado pessoal no dispositivo: settings, veículo, fila, salvos, amostras de telemetria. Rótulo digitado é
-  dado do usuário e fica local.
-- Sem histórico de localização do motorista; cada pod guarda o **ponto do evento comunitário** (perigo/semáforo/trânsito) e a `cell` grosseira, com TTL.
-- Cada pod guarda o seu tópico e o envelope assinado no próprio store; rota privada, telemetria, settings e fila não vão ao BE. Logs sem payload, SDP, token, e-mail ou IP completo.
-- Retenção: conta/sessão/nó enquanto ativos; IP por 24 h para rate limit/abuso; depois agregado.
-- Exclusão: `DELETE /v1/auth/account` apaga conta, sessões, nós e chave pública; relatos comunitários não são ligados à conta e seguem o TTL.
-- Retenção comunitária: perigo 30 min–7 dias, semáforo 10 min (estado) e 24 h (histórico curto), trânsito 5–60 min; job de expiração no pod.
-- Segredos só em ambiente; provedor sem credencial fica desabilitado, não degradado em silêncio.
-- Limites conhecidos: servidor confiável para disponibilidade, mapping conta↔nó e dados comunitários; não decifra DTLS. Sybil, timing e análise de tráfego continuam possíveis e são documentados.
+- **Account only on the server.** OIDC Google/Apple/Microsoft; opaque `account_id`; no e-mail, name or photo.
+  The server is the only one that links account ↔ node.
+- **No account identity on the peer.** Rotating `peer_ref` + session key; no account, e-mail, name, provider
+  or `node_id` identifier on the P2P wire. The IP is visible by design on the direct connection.
+- **Self-hosted SDP + Cloudflare ICE.** Offer/answer and candidates stay on our own `signal`; Cloudflare only
+  STUN/TURN. IPv6 first, IPv4 and TURN as fallback; if the TURN fails, the local cache remains.
+- **Authenticated access.** Only a node with a session sees the `peer_ref`/IP of peers; the rendezvous does
+  not return an IP; the IP appears in the connection's ICE. A visitor cannot enumerate peers.
+- **Enumeration defense.** Invalid `peer_ref` (format/epoch/cell/nonexistent): backoff 1,2,4,8,16 s;
+  5 violations in 10 min → `403 ip_banned` for 24 h, key `HMAC(IP_HASH_SECRET, ip)`, revocable in the admin.
+  A valid peer that is offline is `peer_unavailable` and does not count toward the ban.
+- Personal data on the device: settings, vehicle, queue, saved places, telemetry samples. A typed label is
+  user data and stays local.
+- No location history of the driver; each pod keeps the **community event point** (hazard/traffic
+  signal/traffic) and the coarse `cell`, with a TTL.
+- Each pod keeps its topic and the signed envelope in its own store; private route, telemetry, settings and
+  queue do not go to the BE. Logs without payload, SDP, token, e-mail or full IP.
+- Retention: account/session/node while active; IP for 24 h for rate limiting/abuse; then aggregated.
+- Deletion: `DELETE /v1/auth/account` deletes account, sessions, nodes and public key; community reports are
+  not linked to the account and follow the TTL.
+- Community retention: hazard 30 min–7 days, traffic signal 10 min (state) and 24 h (short history), traffic
+  5–60 min; expiration job on the pod.
+- Secrets only in the environment; a provider without a credential is disabled, not degraded silently.
+- Known limits: the server is trusted for availability, account↔node mapping and community data; it does not
+  decrypt DTLS. Sybil, timing and traffic analysis remain possible and are documented.
 
 ---
 
-## 7. Modelo de dados
+## 7. Data model
 
-O detalhe normativo está em [`DATA_MODEL.md`](DATA_MODEL.md). Resumo das entidades:
+The normative detail is in [`DATA_MODEL.md`](DATA_MODEL.md). Summary of the entities:
 
-| Entidade | Papel | Autoridade |
+| Entity | Role | Authority |
 |---|---|---|
-| `Account` / `Session` | identidade OIDC e sessão do servidor | servidor |
-| `SeedDataset` / `SeedObject` | objeto estático publicado em S3 (tiles, catálogo, assets) e manifesto | S3 read-only (pipeline) |
-| `SeedCacheEntry` | objeto verificado no cache local e peers que o anunciam | cliente (local) |
-| `InterestRegion` | célula/tópico que o motorista acompanha | cliente (local) |
-| `Node` / `PeerRef` | instância online, identificador efêmero e chave de sessão | servidor (privado) |
-| `IceServer` | STUN/TURN Cloudflare com credencial efêmera e URLs IPv6/IPv4 | broker do servidor |
-| `CommunityNode` | pod WebRTC always-on de `hazard`/`traffic`/`traffic_signal`, com store próprio | servidor |
-| `P2PEnvelope` | mensagem assinada entre peers | peer (autor) / receptor |
-| `Source` | provedor externo, licença, URL, intervalo e último sucesso | pod que ingere |
-| `IngestRun` | fonte, início/fim, status, contagens, erro | pod que ingere |
-| `ObjectIndex` | `dataset`, `key`, `sha256`, `bytes`, `version`, `bbox/cell`, `source`, `license`, `fetched_at`, `expires_at` | Postgres do serviço `seed` |
-| `Vehicle` / `EnergyCarrier` | perfil de planejamento, fontes, consumo, nível, conectores | cliente (local-first) |
-| `Station` / `StationPrice` | posto e preço por unidade/moeda | cliente (provedor local) |
-| `Place` / `SavedPlace` | resultado de busca; Casa/Trabalho/favorito | cliente (provedor local) / cliente (salvo) |
-| `Route` / `Step` | geometria, pernas, manobras, distância, duração | cliente (provedor local) |
-| `RouteSession` / `Stop` | rota principal + ativa, paradas ordenadas, alternativas | cliente |
-| `Hazard` / `HazardVote` | perigo comunitário, votos e confiança | Postgres do pod `hazard` + autor assinado |
-| `SignalCatalog` | ponto/URL/timing do semáforo | Postgres do pod `traffic_signal` |
-| `SignalState` | cor atual, fonte, confiança e validade | Redis do pod `traffic_signal` (TTL 10 min) |
-| `TrafficIncident` | incidente com severidade, atraso e expiração | store do pod `traffic` + autor assinado |
-| `OfflineReport` | fila local de publicação P2P | cliente |
-| `TripForecast` / `EnergyEstimate` | previsão por fonte, custo, `unknown` | cliente |
-| `CoverageRegion` / `CacheEntry` | área offline e cache com timestamp | cliente |
-| `TelemetrySample` | última amostra OBD-II | cliente (memória) |
-| `FeatureFlag` / `KvEntry` | configuração local de build/device | cliente |
-| `Settings` | idioma, unidades, moeda, corredor, tema, visibilidade | cliente (local-first) |
+| `Account` / `Session` | OIDC identity and server session | server |
+| `SeedDataset` / `SeedObject` | static object published on S3 (tiles, catalog, assets) and manifest | S3 read-only (pipeline) |
+| `SeedCacheEntry` | verified object in the local cache and peers that announce it | client (local) |
+| `InterestRegion` | cell/topic the driver follows | client (local) |
+| `Node` / `PeerRef` | online instance, ephemeral identifier and session key | server (private) |
+| `IceServer` | Cloudflare STUN/TURN with ephemeral credential and IPv6/IPv4 URLs | server broker |
+| `CommunityNode` | always-on WebRTC pod of `hazard`/`traffic`/`traffic_signal`, with its own store | server |
+| `P2PEnvelope` | signed message between peers | peer (author) / receiver |
+| `Source` | external provider, license, URL, interval and last success | ingesting pod |
+| `IngestRun` | source, start/end, status, counts, error | ingesting pod |
+| `ObjectIndex` | `dataset`, `key`, `sha256`, `bytes`, `version`, `bbox/cell`, `source`, `license`, `fetched_at`, `expires_at` | Postgres of the `seed` service |
+| `Vehicle` / `EnergyCarrier` | planning profile, sources, consumption, level, connectors | client (local-first) |
+| `Station` / `StationPrice` | station and price per unit/currency | client (local provider) |
+| `Place` / `SavedPlace` | search result; Home/Work/favorite | client (local provider) / client (saved) |
+| `Route` / `Step` | geometry, legs, maneuvers, distance, duration | client (local provider) |
+| `RouteSession` / `Stop` | main + active route, ordered stops, alternatives | client |
+| `Hazard` / `HazardVote` | community hazard, votes and confidence | Postgres of the `hazard` pod + signed author |
+| `SignalCatalog` | traffic signal point/URL/timing | Postgres of the `traffic_signal` pod |
+| `SignalState` | current color, source, confidence and validity | Redis of the `traffic_signal` pod (TTL 10 min) |
+| `TrafficIncident` | incident with severity, delay and expiry | store of the `traffic` pod + signed author |
+| `OfflineReport` | local P2P publication queue | client |
+| `TripForecast` / `EnergyEstimate` | forecast per source, cost, `unknown` | client |
+| `CoverageRegion` / `CacheEntry` | offline area and cache with timestamp | client |
+| `TelemetrySample` | last OBD-II sample | client (memory) |
+| `FeatureFlag` / `KvEntry` | local build/device configuration | client |
+| `Settings` | language, units, currency, corridor, theme, visibility | client (local-first) |
 
-Princípios: domínio define a forma; unidade canônica dentro e display fora; ausente é estado; sem mistura
-de unidade/moeda; aritmética determinística; local-first onde o dado é do motorista; o servidor guarda identidade, nó, sinalização e **dados
-comunitários** (perigo/semáforo/trânsito) nos stores dos pods; alpha descartável.
+Principles: the domain defines the shape; canonical unit inside and display outside; absent is a state; no
+mixing of unit/currency; deterministic arithmetic; local-first where the data belongs to the driver; the
+server stores identity, node, signaling and **community data** (hazard/traffic signal/traffic) in the pods'
+stores; disposable alpha.
 
 ---
 
 ## 8. API
 
-O contrato detalhado está em [`API.md`](API.md). Superfície v0.0.1 (gateway `:8080`):
+The detailed contract is in [`API.md`](API.md). v0.0.1 surface (gateway `:8080`):
 
-| Método | Caminho | Papel |
+| Method | Path | Role |
 |---|---|---|
-| GET | `/health` | status + versão (público) |
-| GET | `/v1/auth/providers` | provedores OIDC habilitados (público) |
-| POST | `/v1/auth/start` | inicia login (PKCE/state) |
-| GET | `/v1/auth/callback/{provider}` | callback OIDC → `login_code` |
-| POST | `/v1/auth/exchange` | troca `login_code` por sessão |
-| GET | `/v1/auth/session` | conta, expiração e `csrf_token` |
-| POST | `/v1/auth/refresh` | rotaciona a sessão |
-| POST | `/v1/auth/logout` | revoga sessão e nós |
-| DELETE | `/v1/auth/account` | apaga conta e metadados |
-| POST | `/v1/nodes` | registra nó de usuário ou serviço (seed), `peer_ref` e chave |
-| PATCH | `/v1/nodes/{node_id}` | atualiza `cell`/capacidades |
-| POST | `/v1/nodes/{node_id}/heartbeat` | renova TTL e época |
-| DELETE | `/v1/nodes/{node_id}` | encerra o nó |
-| GET | `/v1/rendezvous` | peers da célula por `cell` + `topic` |
-| WS | `/v1/signal` | SDP self-hosted + candidatos ICE |
-| POST | `/v1/turn` | credenciais STUN/TURN Cloudflare |
-| POST | `/v1/abuse` | reporta peer por `peer_ref` + hash |
-| GET/HEAD | `/v1/seed/{dataset}/{key}` | proxy público read-only dos datasets S3 estáticos (PWA) |
+| GET | `/health` | status + version (public) |
+| GET | `/v1/auth/providers` | enabled OIDC providers (public) |
+| POST | `/v1/auth/start` | starts login (PKCE/state) |
+| GET | `/v1/auth/callback/{provider}` | OIDC callback → `login_code` |
+| POST | `/v1/auth/exchange` | exchanges `login_code` for a session |
+| GET | `/v1/auth/session` | account, expiry and `csrf_token` |
+| POST | `/v1/auth/refresh` | rotates the session |
+| POST | `/v1/auth/logout` | revokes session and nodes |
+| DELETE | `/v1/auth/account` | deletes account and metadata |
+| POST | `/v1/nodes` | registers a user or service node (seed), `peer_ref` and key |
+| PATCH | `/v1/nodes/{node_id}` | updates `cell`/capabilities |
+| POST | `/v1/nodes/{node_id}/heartbeat` | renews TTL and epoch |
+| DELETE | `/v1/nodes/{node_id}` | ends the node |
+| GET | `/v1/rendezvous` | cell peers by `cell` + `topic` |
+| WS | `/v1/signal` | self-hosted SDP + ICE candidates |
+| POST | `/v1/turn` | Cloudflare STUN/TURN credentials |
+| POST | `/v1/abuse` | reports a peer by `peer_ref` + hash |
+| GET/HEAD | `/v1/seed/{dataset}/{key}` | public read-only proxy of the static S3 datasets (PWA) |
 
-Os pods comunitários não expõem rota HTTP: entram no rendezvous como `kind=seed`, `seed: true`, cada um
-com sua capacidade, e servem `snapshot`/`delta` por data channel. A ingestão de fontes externas é job
-interno; não há endpoint HTTP de feature para disparar ou ler lote.
+Community pods expose no HTTP route: they join the rendezvous as `kind=seed`, `seed: true`, each with its
+own capacity, and serve `snapshot`/`delta` over a data channel. Ingestion of external sources is an
+internal job; there is no feature HTTP endpoint to trigger or read a batch.
 
-Regras gerais: JSON; erro `{"error": "...", "code": "...", "request_id": "..."}` (o `code` é aditivo);
-sessão OIDC obrigatória fora de `/health`, `/auth/providers` e `/v1/seed/*`; escrita por cookie exige CSRF; `peer_ref`
-rotativo e `node_id` nunca vão a peers; STUN/TURN Cloudflare; sem API HTTP de feature; os pods comunitários
-cada pod guarda o seu tópico e serve via P2P; payload efêmero de rota/telemetria não vai ao BE;
-ausência é estado (`404`/`410`/`peer_unavailable`), não erro genérico; 400 validação, 401 sessão, 403
-permissão, 409 conflito, 409 `peer_unreachable` (NAT/firewall), 429 rate limit, 502 provedor.
+General rules: JSON; error `{"error": "...", "code": "...", "request_id": "..."}` (the `code` is additive);
+OIDC session required outside `/health`, `/auth/providers` and `/v1/seed/*`; a write by cookie requires
+CSRF; rotating `peer_ref` and `node_id` never go to peers; Cloudflare STUN/TURN; no feature HTTP API;
+community pods each pod keeps its own topic and serves over P2P; ephemeral route/telemetry payload does
+not go to the BE; absence is a state (`404`/`410`/`peer_unavailable`), not a generic error; 400
+validation, 401 session, 403 permission, 409 conflict, 409 `peer_unreachable` (NAT/firewall), 429 rate
+limit, 502 provider.
 
 ---
 
-## 9. Estratégia de testes
+## 9. Test strategy
 
-### 9.1 Pirâmide
+### 9.1 Pyramid
 
-| Nível | Onde | Usa | Prova |
+| Level | Where | Uses | Proves |
 |---|---|---|---|
-| Unitário de domínio | `*/domain/**/*_test.*` | fakes | a regra, bordas e erros |
-| Contrato de porta | `domain/ports/contract` + `adapters/tests` | fake **e** adapter real | o adapter cumpre a porta |
-| `ui-domain` | `packages/ui-domain/**/*.test.ts` (e equivalentes) | UI ports fake | transições, view models, ordem de efeitos |
-| Serviço HTTP | `backend/crates/services/**` com `oneshot` | fakes de domínio, sem listener | mapeamento HTTP, DTO, status |
-| Fixtures compartilhadas | runners dos runtimes do escopo | JSON de `spec/` | acordo entre runtimes |
-| Componente/UI | `ui-web/**/*.test.tsx`, testes nativos | view model renderizado | aria, teclado, estados |
-| E2E | PWA + Playwright | browser real | protótipo e S1 |
-| Aceitação | harness + containers | imagens reais | a jornada inteira (S1) |
+| Domain unit | `*/domain/**/*_test.*` | fakes | the rule, edges and errors |
+| Port contract | `domain/ports/contract` + `adapters/tests` | fake **and** real adapter | the adapter fulfils the port |
+| `ui-domain` | `packages/ui-domain/**/*.test.ts` (and equivalents) | fake UI ports | transitions, view models, effect order |
+| HTTP service | `backend/crates/services/**` with `oneshot` | domain fakes, no listener | HTTP mapping, DTO, status |
+| Shared fixtures | scope runtime runners | JSON from `spec/` | agreement across runtimes |
+| Component/UI | `ui-web/**/*.test.tsx`, native tests | rendered view model | aria, keyboard, states |
+| E2E | PWA + Playwright | real browser | prototype and S1 |
+| Acceptance | harness + containers | real images | the whole journey (S1) |
 
-**Regra de ouro:** nenhum teste de UI prova uma regra; nenhuma regra é provada por teste de UI. Quando a
-regra importa, existe teste de domínio **e** fixture.
+**Golden rule:** no UI test proves a rule; no rule is proved by a UI test. When the rule matters, there
+is a domain test **and** a fixture.
 
-### 9.2 Testes de domínio
+### 9.2 Domain tests
 
-Receita:
+Recipe:
 
-1. Monte o use case com fakes.
-2. Arranje o estado do fake explicitamente (sem defaults que escondem o caso).
+1. Assemble the use case with fakes.
+2. Arrange the fake's state explicitly (no defaults that hide the case).
 3. Execute.
-4. Verifique o valor retornado **e** as chamadas registradas (ordem e argumentos), porque ordenação faz
-   parte do contrato.
-5. Um teste por modo de falha documentado na porta.
+4. Check the returned value **and** the recorded calls (order and arguments), because ordering is part
+   of the contract.
+5. One test per failure mode documented in the port.
 
-Proibido em teste unitário: ler relógio de parede, dormir/depender de timing, abrir socket/banco/env, usar
-aleatório sem seed, afirmar sobre ordem de `HashMap`, alargar tolerância para o float passar.
+Forbidden in a unit test: reading the wall clock, sleeping/depending on timing, opening a
+socket/database/env, using randomness without a seed, asserting on `HashMap` order, widening the
+tolerance so the float passes.
 
-Cobertura mínima por use case: caminho feliz + cada borda (ausente, zero, limite) + cada erro tipado.
-Foco especial nas cinco famílias historicamente propensas a drift: energia com altitude, compatibilidade de
-carregador, precedência de preço, TTL/dedupe/alerta de perigo e parsing OBD-II.
+Minimum coverage per use case: happy path + each edge (absent, zero, limit) + each typed error. Special
+focus on the five families historically prone to drift: energy with altitude, charger compatibility,
+price precedence, TTL/dedupe/hazard alert and OBD-II parsing.
 
 ### 9.3 Contract tests
 
-Uma função genérica por porta, escrita uma vez, chamada duas vezes:
+One generic function per port, written once, called twice:
 
 ```rust
 #[test]
@@ -1628,23 +1650,23 @@ fn sqlite_vehicle_repository_satisfies_the_contract() {
 }
 ```
 
-O contrato declara unidades, nulabilidade, ordenação e falha. Exemplos de asserção:
+The contract declares units, nullability, ordering and failure. Assertion examples:
 
-| Porta | Asserção |
+| Port | Assertion |
 |---|---|
-| `StorageStore` | write→read round-trip; erro de quota tipado, não `throw` genérico |
-| `GeolocationPort` | fix tem todos os campos com unidade; negação é estado, não exceção |
-| `MapPort` | visibilidade por camada sobrevive a mudança de câmera |
-| `PoiSourcePort` | query devolve só camada habilitada; cache stale marcado com timestamp |
-| `AudioPort` | uma instrução por vez; mute suprime sem perder a fila |
-| `AutomationPort` | fast-forward para em parada/destino/controle |
-| `TelemetryPort` | amostra inválida rejeitada e não muta o último valor |
-| `CarSurfacePort` | template não excede `maxListItems`; banner não bloqueia |
-| `ApiTransport` | erro HTTP vira `DomainError` tipado, sem vazar `fetch` |
+| `StorageStore` | write→read round-trip; quota error typed, not a generic `throw` |
+| `GeolocationPort` | fix has every field with a unit; denial is a state, not an exception |
+| `MapPort` | per-layer visibility survives a camera change |
+| `PoiSourcePort` | query returns only the enabled layer; stale cache marked with timestamp |
+| `AudioPort` | one instruction at a time; mute suppresses without losing the queue |
+| `AutomationPort` | fast-forward stops at stop/destination/control |
+| `TelemetryPort` | invalid sample rejected and does not mutate the last value |
+| `CarSurfacePort` | template does not exceed `maxListItems`; banner does not block |
+| `ApiTransport` | HTTP error becomes a typed `DomainError`, without leaking `fetch` |
 
-### 9.4 Fixtures compartilhadas
+### 9.4 Shared fixtures
 
-Formato (detalhe em `CONTRACT.md`):
+Format (detail in `CONTRACT.md`):
 
 ```json
 {
@@ -1659,128 +1681,133 @@ Formato (detalhe em `CONTRACT.md`):
   "expected": { "alerts": [ { "hazard_id": "h1", "distance_m": 222.4, "bearing_deg": 90.0, "eta_s": 17.1 } ] },
   "tolerance": { "distance_m": 0.5, "eta_s": 0.5, "bearing_deg": 0.2 },
   "unordered": ["alerts"],
-  "notes": "h2 atrás do cone não alerta."
+  "notes": "h2 behind the cone does not alert."
 }
 ```
 
-**Tolerâncias máximas:** distância 0,5 m; duração 0,5 s; velocidade 0,05 m/s; bearing 0,2°; energia
-0,001 kWh; combustível 0,01 L/kg; dinheiro e preço **exatos** (inteiros). Alargar tolerância dentro de um
-teste é defeito, não correção.
+**Maximum tolerances:** distance 0.5 m; duration 0.5 s; speed 0.05 m/s; bearing 0.2°; energy
+0.001 kWh; fuel 0.01 L/kg; money and price **exact** (integers). Widening a tolerance inside a test is
+a defect, not a correction.
 
-**Proibições:** fixture que lê relógio/rede/locale/aleatório; secret, dado pessoal ou coordenada privada;
-comparar texto formatado; renumerar caso existente.
+**Prohibitions:** a fixture that reads the clock/network/locale/randomness; a secret, personal data or
+private coordinate; comparing formatted text; renumbering an existing case.
 
-### 9.5 Testes de UI e `ui-domain`
+### 9.5 UI and `ui-domain` tests
 
-- `ui-domain`: máquina de estados, view model puro, ordem de efeitos, guards e mensagens de erro por chave.
-- `ui-web`/nativo: nome acessível, foco, teclado, alvos, estados vazio/carregando/erro/offline/permissão.
-- Snapshot asserta **estrutura e acessibilidade**, nunca pixel; mudança de token não quebra a suíte.
-- Teste de componente não calcula regra: recebe view model pronto.
-- Playwright do protótipo (D9) vira o contrato de UI e é reutilizado pelo QA.
+- `ui-domain`: state machine, pure view model, effect order, guards and error messages by key.
+- `ui-web`/native: accessible name, focus, keyboard, targets, empty/loading/error/offline/permission
+  states.
+- A snapshot asserts **structure and accessibility**, never a pixel; a token change does not break the
+  suite.
+- A component test does not compute a rule: it receives a ready view model.
+- The prototype's Playwright (D9) becomes the UI contract and is reused by QA.
 
-### 9.6 Testes de serviço HTTP
+### 9.6 HTTP service tests
 
-- `tower::ServiceExt::oneshot` com fakes de domínio, sem listener; cada pod usa repositório fake, sem Postgres/Redis real.
-- Cobrir: status, shape do DTO, `code` de erro, headers (`Idempotency-Key`, `X-Node-Id`, CSRF), rate
-  limit, callback OIDC (state/nonce/PKCE), expiração de nó, rendezvous e sinalização.
-- **Privacidade:** asserção explícita de que rendezvous/WS não devolvem `account_id`, `node_id`, e-mail,
-  IP ou coordenada; `signal` não é logado com payload.
-- **Seed S3 estático:** boot com credencial que escreve falha `s3_not_read_only`; proxy aceita só
-  `GET`/`HEAD`, range e allowlist de dataset; nenhum verbo de escrita; sem perigo/trânsito.
-- **Stores independentes:** nenhum pod lê o store do outro; semáforo catálogo no Postgres e estado no Redis;
-  sem réplica/failover; pod fora → cache P2P.
-- **Ingestão externa:** fonte válida grava DB/S3 + índice; lote inválido é rejeitado inteiro; falha preserva
-  a versão anterior e marca `stale`; `source`/`license` viajam com o dado.
-- **Pods comunitários:** envelope válido grava; assinatura inválida e duplicata `(key,id)` são rejeitadas;
-  TTL remove; `snapshot`/`delta` refletem o DB; sem peers o nó responde; DB fora → `community_unavailable`.
-- **Regiões:** o cliente calcula células; nenhum endpoint recebe lista de interesses.
-- **Seed P2P:** `announce`/`want`/`chunk`/`done`, chunk 16 KiB, verificação `sha256` e fallback S3.
-- **Abuso de `peer_ref`:** inválido não encaminha; backoff 1,2,4,8,16 s; 5/10 min → `ip_banned` 24 h;
-  válido offline é `peer_unavailable`; ban por HMAC do IP, revogável.
-- **SDP/ICE:** SDP só no `signal` self-hosted; Cloudflare só STUN/TURN; IPv6-first com fallback IPv4;
-  credencial Cloudflare com TTL/cache/rate limit e `503 turn_unavailable`; nenhum relay próprio.
-- Gateway: preserva método/path/query/status, remove hop-by-hop, recomputa `Host`/`Content-Length`, 502 em
-  erro de transporte, 404 em path desconhecido, CORS/Origin só na borda.
+- `tower::ServiceExt::oneshot` with domain fakes, no listener; each pod uses a fake repository, without
+  real Postgres/Redis.
+- Cover: status, DTO shape, error `code`, headers (`Idempotency-Key`, `X-Node-Id`, CSRF), rate limit,
+  OIDC callback (state/nonce/PKCE), node expiry, rendezvous and signaling.
+- **Privacy:** explicit assertion that rendezvous/WS do not return `account_id`, `node_id`, e-mail, IP
+  or coordinate; `signal` is not logged with payload.
+- **Static S3 seed:** boot with a writing credential fails `s3_not_read_only`; the proxy accepts only
+  `GET`/`HEAD`, range and dataset allowlist; no write verb; no hazard/traffic.
+- **Independent stores:** no pod reads another pod's store; traffic signal catalog in Postgres and
+  state in Redis; no replica/failover; pod down → P2P cache.
+- **External ingestion:** a valid source writes DB/S3 + index; an invalid batch is rejected whole;
+  failure preserves the previous version and marks `stale`; `source`/`license` travel with the data.
+- **Community pods:** a valid envelope writes; invalid signature and duplicate `(key,id)` are rejected;
+  TTL removes; `snapshot`/`delta` reflect the DB; with no peers the node still responds; DB down →
+  `community_unavailable`.
+- **Regions:** the client computes cells; no endpoint receives a list of interests.
+- **P2P seed:** `announce`/`want`/`chunk`/`done`, 16 KiB chunk, `sha256` verification and S3 fallback.
+- **`peer_ref` abuse:** invalid does not forward; backoff 1, 2, 4, 8, 16 s; 5/10 min → `ip_banned` 24 h;
+  a valid but offline peer is `peer_unavailable`; ban by IP HMAC, revocable.
+- **SDP/ICE:** SDP only in the self-hosted `signal`; Cloudflare only STUN/TURN; IPv6-first with IPv4
+  fallback; Cloudflare credential with TTL/cache/rate limit and `503 turn_unavailable`; no own relay.
+- Gateway: preserves method/path/query/status, removes hop-by-hop, recomputes `Host`/`Content-Length`,
+  502 on transport error, 404 on unknown path, CORS/Origin only at the edge.
 
-### 9.7 E2E e aceitação
+### 9.7 E2E and acceptance
 
-- **Protótipo (D9):** cada feature tem protótipo PWA descartável + Playwright, aprovado antes de programar.
-- **S1:** simulador dirige a rota real; vídeo + `.log` + `.txt` + `report.json` devem retratar a mesma
-  execução. Só S1 habilitado até aprovação.
-- **Cross-client:** demo manual/roteirizada nos 3 clientes para cada marco; evidência no pacote.
-- **Dois dispositivos:** reporte em A e alerta em B (alpha/beta), quando a infraestrutura permitir.
-- **Flaky:** teste que depende de tempo real é corrigido com relógio fake, não repetido.
+- **Prototype (D9):** every feature has a disposable PWA prototype + Playwright, approved before
+  programming.
+- **S1:** the simulator drives the real route; video + `.log` + `.txt` + `report.json` must depict the
+  same run. Only S1 enabled until approval.
+- **Cross-client:** manual/scripted demo in the 3 clients for each milestone; evidence in the package.
+- **Two devices:** report in A and alert in B (alpha/beta), when the infrastructure allows.
+- **Flaky:** a test that depends on real time is fixed with a fake clock, not retried.
 
-### 9.8 Acessibilidade
+### 9.8 Accessibility
 
-Checklist automatizado + manual por marco:
+Automated + manual checklist per milestone:
 
-- [ ] Todo controle tem nome acessível e papel correto.
-- [ ] Alvos ≥ 44×44; espaçamento não sobrepõe alvos.
-- [ ] Foco visível e ordem lógica; armadilha de foco inexistente.
-- [ ] Contraste de texto e de elemento semântico conforme tokens.
-- [ ] Cor não é o único canal (categoria, excesso, alerta).
-- [ ] Reduced motion respeitado em todas as animações/loops.
-- [ ] Leitor de tela anuncia alerta relevante sem interromper demais.
-- [ ] Zoom de texto sem quebra de layout nas telas críticas.
+- [ ] Every control has an accessible name and the correct role.
+- [ ] Targets ≥ 44×44; spacing does not overlap targets.
+- [ ] Visible focus and logical order; no focus trap.
+- [ ] Text and semantic element contrast per the tokens.
+- [ ] Color is not the only channel (category, speeding, alert).
+- [ ] Reduced motion respected in all animations/loops.
+- [ ] The screen reader announces a relevant alert without interrupting too much.
+- [ ] Text zoom without layout breakage on the critical screens.
 
-### 9.9 Orçamentos de performance
+### 9.9 Performance budgets
 
-| Item | Meta alpha | Observação |
+| Item | Alpha target | Note |
 |---|---|---|
-| Map frames | 60 fps em device médio; 30 fps no resto | loops limitados à tela ativa |
-| Interação | feedback < 100 ms | toque → mudança visível |
-| Cold start PWA | < 2,5 s em 4G médio | bundle + cache |
-| Previsão (cliente) | p95 ≤ 100 ms após a rota | §3.2 |
-| Rota (provider) | p95 ≤ 1,5 s com provider saudável | depende do provider |
-| Perigos P2P | p95 ≤ 150 ms do cache local | índice local por bbox/tipo |
-| Gateway | disponibilidade 99,5% alpha; 99,9% alvo 1.0 | medida, não alegada |
-| Bateria | sem loop de animação fora da tela ativa | reduzir a 30 fps fora do velocímetro |
+| Map frames | 60 fps on a mid-range device; 30 fps on the rest | loops limited to the active screen |
+| Interaction | feedback < 100 ms | touch → visible change |
+| PWA cold start | < 2.5 s on average 4G | bundle + cache |
+| Forecast (client) | p95 ≤ 100 ms after the route | §3.2 |
+| Route (provider) | p95 ≤ 1.5 s with a healthy provider | depends on the provider |
+| P2P hazards | p95 ≤ 150 ms from the local cache | local index by bbox/type |
+| Gateway | availability 99.5% alpha; 99.9% target 1.0 | measured, not claimed |
+| Battery | no animation loop outside the active screen | reduce to 30 fps outside the speedometer |
 
-### 9.10 Dados e proibições em teste
+### 9.10 Data and prohibitions in tests
 
-- Sem dado real de usuário, localização privada, token ou PII.
-- Coordenadas de teste são públicas e documentadas; usar as mesmas em todas as fixtures.
-- Fixtures são pequenas: 2–8 casos por regra, um comportamento por arquivo.
-- Relatórios de aceitação podem conter coordenadas de rota pública; logs de produto não.
-- Nenhum teste depende de ordem de `HashMap`/dicionário.
+- No real user data, private location, token or PII.
+- Test coordinates are public and documented; use the same ones in every fixture.
+- Fixtures are small: 2–8 cases per rule, one behavior per file.
+- Acceptance reports may contain public route coordinates; product logs may not.
+- No test depends on `HashMap`/dictionary order.
 
-### 9.11 Matriz de cobertura por feature
+### 9.11 Coverage matrix per feature
 
-| Área | Domínio | Contrato | Fixtures | UI | E2E/S1 |
+| Area | Domain | Contract | Fixtures | UI | E2E/S1 |
 |---|---|---|---|---|---|
-| Tema, unidades, settings | ✅ | — | ✅ | ✅ | demo |
-| Veículo | ✅ | ✅ storage | ✅ | ✅ | demo |
+| Theme, units, settings | ✅ | — | ✅ | ✅ | demo |
+| Vehicle | ✅ | ✅ storage | ✅ | ✅ | demo |
 | POI/layers | ✅ | ✅ `PoiSource` | ✅ | ✅ | demo |
-| Busca/salvos/recentes | ✅ | ✅ search/storage | ✅ | ✅ | demo |
-| Rota/alternativas | ✅ | ✅ routing | ✅ | ✅ | S1 |
-| Previsão/energia/preço | ✅ | ✅ catálogos | ✅ | ✅ | S1 |
-| Paradas/route session | ✅ | ✅ routing | ✅ | ✅ | M1/M4 |
-| Navegação/recálculo | ✅ | ✅ map/geo/clock | ✅ | ✅ | S1 |
-| Velocidade/limite | ✅ | ✅ clock | ✅ | ✅ | S1 |
-| Voz/sons | ✅ | ✅ audio/speech | ✅ | ✅ | S1 |
-| Perigos/fila/popups | ✅ | ✅ hazard/storage | ✅ | ✅ | S1 + 2 devices |
-| Chegada/share/planejadas | ✅ | ✅ nav/notify | ✅ | ✅ | demo |
+| Search/saved/recent | ✅ | ✅ search/storage | ✅ | ✅ | demo |
+| Route/alternatives | ✅ | ✅ routing | ✅ | ✅ | S1 |
+| Forecast/energy/price | ✅ | ✅ catalogs | ✅ | ✅ | S1 |
+| Stops/route session | ✅ | ✅ routing | ✅ | ✅ | M1/M4 |
+| Navigation/recalculation | ✅ | ✅ map/geo/clock | ✅ | ✅ | S1 |
+| Speed/limit | ✅ | ✅ clock | ✅ | ✅ | S1 |
+| Voice/sounds | ✅ | ✅ audio/speech | ✅ | ✅ | S1 |
+| Hazards/queue/popups | ✅ | ✅ hazard/storage | ✅ | ✅ | S1 + 2 devices |
+| Arrival/share/planned | ✅ | ✅ nav/notify | ✅ | ✅ | demo |
 | OBD-II | ✅ | ✅ telemetry | ✅ | ✅ | device/manual |
-| Flags/KV | ✅ | ✅ storage local | ✅ | ✅ | local |
-| P2P (auth/nó/sinalização) | ✅ | ✅ WebRTC direto | ✅ | ✅ | M8 |
-| Pedágios | adiado | adiado | adiado | adiado | adiado |
+| Flags/KV | ✅ | ✅ local storage | ✅ | ✅ | local |
+| P2P (auth/node/signaling) | ✅ | ✅ direct WebRTC | ✅ | ✅ | M8 |
+| Tolls | deferred | deferred | deferred | deferred | deferred |
 
-### 9.12 Gates de CI
+### 9.12 CI gates
 
 ```text
 job lint          cargo fmt --check · clippy -D warnings · bun run lint · spec:lint
 job test-rust     cargo test --workspace
 job test-ts       bun test
 job test-native   ./gradlew :domain:test · swift test
-job spec          os runtimes do escopo → artifacts/spec/<runtime>.json
-job spec-gate     bun run spec:verify --reports-only  (falha em fail/missing/error)
+job spec          scope runtimes → artifacts/spec/<runtime>.json
+job spec-gate     bun run spec:verify --reports-only  (fails on fail/missing/error)
 job build-web     bun run build
-job e2e           Playwright do protótipo; S1 antes de deploy
-job a11y          axe/checagens de aria + contratos de componente
+job e2e           prototype Playwright; S1 before deploy
+job a11y          axe/aria checks + component contracts
 ```
 
-### 9.13 Comandos de qualidade
+### 9.13 Quality commands
 
 ```bash
 # Backend
@@ -1794,64 +1821,64 @@ bun run lint
 bun test
 bun run build
 
-# Contrato compartilhado
+# Shared contract
 bun run spec:lint
 bun run spec:verify
 
-# Aceitação (antes de qualquer push/deploy)
+# Acceptance (before any push/deploy)
 bun run acceptance -- --scenario S1
 ```
 
 ---
 
-## 10. Aceitação e evidências
+## 10. Acceptance and evidence
 
-### 10.1 S1 — única habilitada
+### 10.1 S1 — the only enabled one
 
-| Item | Definição |
+| Item | Definition |
 |---|---|
-| Rota | Praia das Fontes → Morro Branco, Beberibe-CE, mesmo país |
-| Veículo | `car-mg4` (elétrico), bateria cheia, sem paradas |
-| Extensão de referência | ~2,6 km |
-| Prova | vídeo **da jornada**, `.log`, `.txt` e `report.json` coerentes |
-| Gate | nenhum push/deploy sem S1 verde |
+| Route | Praia das Fontes → Morro Branco, Beberibe-CE, same country |
+| Vehicle | `car-mg4` (electric), full battery, no stops |
+| Reference length | ~2.6 km |
+| Proof | video **of the journey**, `.log`, `.txt` and `report.json` consistent |
+| Gate | no push/deploy without a green S1 |
 
-S1 prova rota, previsão de energia e execução dirigida, incluindo comparação de GPS e velocidade.
-Limite histórico a não repetir: vídeo mostrando só a tela de planejamento. **Aceitação exige que os quatro
-artefatos contem a mesma execução.**
+S1 proves route, energy forecast and driven execution, including GPS and speed comparison. Historical
+limit not to repeat: a video showing only the planning screen. **Acceptance requires that the four
+artifacts tell the same run.**
 
-### 10.2 Escada de cenários
+### 10.2 Scenario ladder
 
-| ID | Cenário | Complexidade | O que prova |
+| ID | Scenario | Complexity | What it proves |
 |---|---|---|---|
-| **S1** | Praia das Fontes → Morro Branco, MG4 cheio, sem parada | simples | rota, energia, execução, GPS/velocidade |
-| S2 | mesmo corredor, uma parada de carga | simples | planejamento de carga e ETA com dwell |
-| S3 | carro a combustão, tanque cheio, sem parada | simples | energia em litros e consumo |
-| S4 | carro flex, checagem de consumo e preço | simples | tanque compartilhado, preço por fonte |
-| M1 | uma parada planejada | médio | inserção/ordenação de parada |
-| M2 | praça de pedágio na rota | médio | pedágio e custo adicional |
-| M3 | rota transfronteiriça com troca de moeda | médio | moeda por país, sem somar moedas |
-| M4 | bateria baixa + conector específico | médio | compatibilidade e plano de carga |
-| L1 | Umuarama → Parati → Niterói, elétrico + flex, dois carros | grande | múltiplos veículos e paradas |
-| L2 | múltiplas paradas, perigos, pedágios e moedas | grande | integração completa |
+| **S1** | Praia das Fontes → Morro Branco, full MG4, no stop | simple | route, energy, execution, GPS/speed |
+| S2 | same corridor, one charging stop | simple | charging planning and ETA with dwell |
+| S3 | combustion car, full tank, no stop | simple | energy in liters and consumption |
+| S4 | flex car, consumption and price check | simple | shared tank, price per source |
+| M1 | one planned stop | medium | stop insertion/ordering |
+| M2 | toll plaza on the route | medium | toll and additional cost |
+| M3 | cross-border route with currency exchange | medium | currency per country, without summing currencies |
+| M4 | low battery + specific connector | medium | compatibility and charging plan |
+| L1 | Umuarama → Parati → Niterói, electric + flex, two cars | large | multiple vehicles and stops |
+| L2 | multiple stops, hazards, tolls and currencies | large | full integration |
 
-S2–S4, M1–M4 e L1–L2 estão **planejados e desabilitados**. Só entram depois que o owner aprovar S1, um por
-vez. As rotas e veículos de S2–L2 ainda têm detalhes a definir; quando definidos, entram aqui e no harness
-antes de rodar.
+S2–S4, M1–M4 and L1–L2 are **planned and disabled**. They only come in after the owner approves S1,
+one at a time. The routes and vehicles of S2–L2 still have details to define; once defined, they come
+here and into the harness before running.
 
-### 10.3 Artefatos e `report.json`
+### 10.3 Artifacts and `report.json`
 
-Por execução, em `artifacts/<CENARIO>/` (arquivos achatados por carro):
+Per run, in `artifacts/<CENARIO>/` (files flattened per car):
 
 ```text
-artifacts/S1/car-mg4.webm      vídeo da jornada
-artifacts/S1/car-mg4.log       log estruturado (JSONL)
-artifacts/S1/car-mg4.txt       transcrição legível (texto)
-artifacts/S1/report.json       comparação GPS/velocidade e resultado
-artifacts/last-run/            execução anterior (apenas uma)
+artifacts/S1/car-mg4.webm      journey video
+artifacts/S1/car-mg4.log       structured log (JSONL)
+artifacts/S1/car-mg4.txt       readable transcript (text)
+artifacts/S1/report.json       GPS/speed comparison and result
+artifacts/last-run/            previous run (only one)
 ```
 
-Schema mínimo do relatório (chaves estáveis; adicionar é permitido, renomear não):
+Minimum report schema (stable keys; adding is allowed, renaming is not):
 
 ```json
 {
@@ -1886,391 +1913,398 @@ Schema mínimo do relatório (chaves estáveis; adicionar é permitido, renomear
 }
 ```
 
-Critérios de aprovação do relatório:
+Report approval criteria:
 
-- `ok: true` **somente** se vídeo, log, texto e números contarem a mesma história.
-- `off_route_samples` e desvio máximo dentro do tolerado; qualquer amostra off-route precisa explicação.
-- `simulated_duration_s` comparável a `planned_duration_s`; divergência grande é investigada, não escondida.
-- `progress_km` ≈ `route_km` ao final.
-- Vídeo cobre planejamento **e** execução (progresso, velocidade, comparação de GPS) ou um dashboard de
-  teste alimentado pelo controlador.
+- `ok: true` **only** if video, log, text and numbers tell the same story.
+- `off_route_samples` and maximum deviation within tolerance; any off-route sample needs an explanation.
+- `simulated_duration_s` comparable to `planned_duration_s`; a large divergence is investigated, not
+  hidden.
+- `progress_km` ≈ `route_km` at the end.
+- The video covers planning **and** execution (progress, speed, GPS comparison) or a test dashboard fed
+  by the controller.
 
-### 10.4 Regras do harness
+### 10.4 Harness rules
 
-- Um comando roda um cenário e produz os quatro artefatos.
-- Antes de novo run, move o anterior para `artifacts/last-run/`; mantém **apenas um**.
-- Carros são `car-mg4` e `car-kwid`; o container do carro só sobe quando o cenário precisa.
-- O harness tem portas próprias: `SimulatorPort`, `RecorderPort`, `MetricsPort` — testável sem Docker.
-- Falha do harness sai non-zero e não publica relatório `ok: true`.
-- Golden schema do relatório + um relatório de falha vivem em `spec/fixtures/` como fixture do harness.
-- Nunca habilitar S2–L2 no mesmo change que declara S1 pronto.
+- One command runs one scenario and produces the four artifacts.
+- Before a new run, move the previous one to `artifacts/last-run/`; keep **only one**.
+- Cars are `car-mg4` and `car-kwid`; the car container only starts when the scenario needs it.
+- The harness has its own ports: `SimulatorPort`, `RecorderPort`, `MetricsPort` — testable without
+  Docker.
+- A harness failure exits non-zero and does not publish an `ok: true` report.
+- The report golden schema + a failure report live in `spec/fixtures/` as harness fixtures.
+- Never enable S2–L2 in the same change that declares S1 ready.
 
-### 10.5 Aprovação do owner
+### 10.5 Owner approval
 
-O owner aprova a evidência S1 antes de habilitar qualquer outro cenário. O pacote de aprovação contém:
-vídeo, `.log`, `.txt`, `report.json`, diff do harness e confirmação de que os runtimes do escopo concordam. A aprovação
-é registrada em `docs/approvals/<id>.md` com o token exato `approved`.
+The owner approves the S1 evidence before enabling any other scenario. The approval package contains:
+video, `.log`, `.txt`, `report.json`, harness diff and confirmation that the scope runtimes agree. The
+approval is recorded in `docs/approvals/<id>.md` with the exact token `approved`.
 
 ---
 
-## 11. Plano de entrega
+## 11. Delivery plan
 
-### 11.1 Fases de infraestrutura
+### 11.1 Infrastructure phases
 
-| ID | Fase | Conteúdo do marco | Infra necessária |
+| ID | Phase | Milestone content | Infrastructure needed |
 |---|---|---|---|
-| `PH-1` | Esqueleto | Marco 1 | local: Bun + Rust workspaces, `spec/`, auth/directory/signaling/turn local (ICE Cloudflare stub), pods hazard/traffic/traffic_signal + stores próprios + ingestão fake, seed S3 read-only + índice + proxy, providers no cliente, tiles dev. Sem OSRM/Nominatim no servidor. |
-| `PH-2` | Busca e prévia | Marcos 2–3 | providers de busca/rota no cliente (fake + real) + fixtures; nenhum serviço `search`/`routing` no backend. |
-| `PH-3` | Paradas e navegação | Marcos 4–5 | primeiro deploy real: alpha, TLS, ingress, PWA hosting, gateway + auth + directory + signaling + turn + hazard + traffic + traffic_signal + seed, stores por pod, health probe, logs, dashboard. |
-| `PH-4` | Velocidade, voz, perigos | Marcos 6–8 | P2P hardening: rate limits, STUN/TURN/NAT, pods comunitários, TTL/vacuum, abuso, job de aceitação S1/S2, alerta de 5xx. |
-| `PH-5` | Chegada e settings | Marco 9 | buckets de objeto (tiles/packs), backup + primeiro restore drill, beta, TLS beta, builds nativos. |
-| `PH-6` | Offline maps | PMTiles/route packs em 3 clientes | pipeline de tiles, CDN com CORS/Range, versionamento, orçamento de egress, UX de download. |
-| `PH-7` | 1.0 | validação do owner | produção, dados persistentes, **primeira migração**, alertas/on-call, drill com RPO/RTO medidos, revisão de capacidade/custo. |
+| `PH-1` | Skeleton | Milestone 1 | local: Bun + Rust workspaces, `spec/`, local auth/directory/signaling/turn (Cloudflare ICE stub), hazard/traffic/traffic_signal pods + own stores + fake ingestion, read-only S3 seed + index + proxy, client-side providers, dev tiles. No OSRM/Nominatim on the server. |
+| `PH-2` | Search and preview | Milestones 2–3 | client-side search/route providers (fake + real) + fixtures; no `search`/`routing` service in the backend. |
+| `PH-3` | Stops and navigation | Milestones 4–5 | first real deploy: alpha, TLS, ingress, PWA hosting, gateway + auth + directory + signaling + turn + hazard + traffic + traffic_signal + seed, stores per pod, health probe, logs, dashboard. |
+| `PH-4` | Speed, voice, hazards | Milestones 6–8 | P2P hardening: rate limits, STUN/TURN/NAT, community pods, TTL/vacuum, abuse, S1/S2 acceptance job, 5xx alert. |
+| `PH-5` | Arrival and settings | Milestone 9 | object buckets (tiles/packs), backup + first restore drill, beta, beta TLS, native builds. |
+| `PH-6` | Offline maps | PMTiles/route packs on 3 clients | tile pipeline, CDN with CORS/Range, versioning, egress budget, download UX. |
+| `PH-7` | 1.0 | owner validation | production, persistent data, **first migration**, alerts/on-call, drill with measured RPO/RTO, capacity/cost review. |
 
-Gates: nenhum deploy antes de QA + S1 + `approved`; nenhum histórico/dump no git; nenhum dado/custo de
-produção antes de PH-7; status `implemented` só com evidência.
+Gates: no deploy before QA + S1 + `approved`; no history/dump in git; no production data/cost before
+PH-7; `implemented` status only with evidence.
 
-### 11.2 Ciclo de entrega de um marco
+### 11.2 Milestone delivery cycle
 
-1. **Spec:** requisitos, regras e fixtures (`spec/`), aprovados pelo owner.
-2. **Protótipo:** requirements cria PWA descartável + Playwright; owner aprova o comportamento (D9).
-3. **Contratos:** portas com doc comment + fakes + contract tests.
-4. **Domínio:** use cases em TS (primeiro), testes verdes.
-5. **Servidor:** auth, nó, rendezvous, sinalização, TURN Cloudflare, pods comunitários com stores próprios e
-   ingestão de fontes externas com testes
-   de contrato/serviço — só quando o marco toca o servidor; nenhuma API HTTP de feature.
-6. **Nativo:** Kotlin e Swift implementam as mesmas fixtures.
-7. **UI:** PWA, Android, iOS; estados completos; a11y.
-8. **Demo:** gravação de 3 linhas + evidência; QA assina.
-9. **Aceitação:** S1 verde quando o marco afeta fluxo dirigido.
-10. **Aprovação e commit:** pacote coerente, owner faz stage, token `approved`.
+1. **Spec:** requirements, rules and fixtures (`spec/`), approved by the owner.
+2. **Prototype:** requirements creates a disposable PWA + Playwright; the owner approves the behavior
+   (D9).
+3. **Contracts:** ports with doc comment + fakes + contract tests.
+4. **Domain:** use cases in TS (first), green tests.
+5. **Server:** auth, node, rendezvous, signaling, Cloudflare TURN, community pods with their own stores
+   and external source ingestion with contract/service tests — only when the milestone touches the
+   server; no feature HTTP API.
+6. **Native:** Kotlin and Swift implement the same fixtures.
+7. **UI:** PWA, Android, iOS; complete states; a11y.
+8. **Demo:** 3-line recording + evidence; QA signs off.
+9. **Acceptance:** green S1 when the milestone affects a driven flow.
+10. **Approval and commit:** consistent package, owner stages, token `approved`.
 
-### 11.3 Bootstrap do branch novo
+### 11.3 Bootstrap of the new branch
 
-O branch novo começa **vazio de código** e com este plano. Ordem recomendada:
+The new branch starts **empty of code** and with this plan. Recommended order:
 
 ```bash
-# 1. Criar o branch sem histórico anterior
+# 1. Create the branch without previous history
 git switch --orphan rebuild/0.0.1
 git rm -r --cached . 2>/dev/null || true
 
-# 2. Copiar o plano para a raiz do repositório
-cp -R /caminho/para/plan ./plan
+# 2. Copy the plan to the repository root
+cp -R /path/to/plan ./plan
 git add plan
 git commit -m "docs(plan): add unified SPECs for the 0.0.1 rebuild"
 
-# 3. Criar a estrutura mínima
+# 3. Create the minimal structure
 mkdir -p backend/crates packages apps/web native/android native/ios spec/{behavior,fixtures,scenarios,tools} docs/approvals
 ```
 
-Sequência de construção:
+Build sequence:
 
-1. `backend/` (workspace Rust) com auth, directory, signaling, turn, hazard, traffic, traffic_signal,
-   ingest e seed (S3 + índice) + stores por pod + `spec/` com as fixtures do Marco 1.
-2. `packages/domain` (TS), `packages/adapters-fake`, `packages/ui-domain`, `packages/ui-web`, `apps/web`;
-   transporte P2P WebRTC atrás de porta, com fake e contract test.
-3. `native/android/domain` e `native/ios/Domain` com o mesmo runner de fixtures e WebRTC nativo.
-4. `backend/crates/{domain,adapters,services,app}` para auth, nó, rendezvous, sinalização e comunidade —
-   **sem** regra de feature de rota/POI/telemetria.
-5. Marco 1 completo: mapa, marcador, recentralizar, dia/noite, POI, Settings.
-6. Login + nó + rendezvous + pods comunitários antes de qualquer feature comunitária (Marco 8).
-7. Só então a escada S1.
+1. `backend/` (Rust workspace) with auth, directory, signaling, turn, hazard, traffic, traffic_signal,
+   ingest and seed (S3 + index) + stores per pod + `spec/` with the Milestone 1 fixtures.
+2. `packages/domain` (TS), `packages/adapters-fake`, `packages/ui-domain`, `packages/ui-web`,
+   `apps/web`; WebRTC P2P transport behind a port, with a fake and a contract test.
+3. `native/android/domain` and `native/ios/Domain` with the same fixture runner and native WebRTC.
+4. `backend/crates/{domain,adapters,services,app}` for auth, node, rendezvous, signaling and community —
+   **without** any route/POI/telemetry feature rule.
+5. Complete Milestone 1: map, marker, recenter, day/night, POI, Settings.
+6. Login + node + rendezvous + community pods before any community feature (Milestone 8).
+7. Only then the S1 ladder.
 
-Regra de ouro do bootstrap: **spec e domínio antes de adapter e UI; fixture antes de implementação.**
+Bootstrap golden rule: **spec and domain before adapter and UI; fixture before implementation.**
 
-### 11.4 Backlog priorizado
+### 11.4 Prioritized backlog
 
-**P0 — bloqueia validação ou correção**
+**P0 — blocks validation or correction**
 
-1. Vídeo S1 cobre só a primeira página → recorder/orquestrador deve filmar a jornada.
-2. Latitude/longitude cruas na UI normal → remover; tudo por nome; coordenada só em debug/simulador.
-3. S1 precisa de aprovação do owner antes de habilitar qualquer outro cenário.
-4. Moeda correta na previsão → converter pela `currency` retornada ou marcar desconhecido; nunca somar.
-5. Preço de combustível ainda regional → importar `fuel:*`/preço por posto com moeda; posto antes da média.
+1. S1 video covers only the first page → the recorder/orchestrator must film the journey.
+2. Raw latitude/longitude in the normal UI → remove; everything by name; coordinate only in
+   debug/simulator.
+3. S1 needs owner approval before enabling any other scenario.
+4. Correct currency in the forecast → convert by the returned `currency` or mark unknown; never sum.
+5. Fuel price still regional → import `fuel:*`/price per station with currency; station before the
+   average.
 
-**P1 — escopo v0.0.1**
+**P1 — v0.0.1 scope**
 
-- Escada S2, S3, S4, M1, M2, M3, M4, L1, L2 (uma por vez, após S1).
-- Opções de rota "evitar rodovia/pedágio/balsa" honradas pelo adapter; "evitar estrada de terra"
-  desabilitada até existir dataset de superfície.
-- Estado de combustível por fonte no HUD e em todo planejamento; flex compartilha um tanque.
-- Unidades configuradas aplicadas a todo rótulo e apresentação de API.
-- Largura de corredor configurada; "mapa offline da rota" ligado a PMTiles/route pack real.
-- Busca durante a viagem (voz/toque, ordenação por desvio, sem obstruir mapa).
-- PMTiles/route packs: geração, download progressivo, janela móvel, limites, CDN.
-- Tiles/packs vêm de objeto versionado (S3-compatível) com cache-busting, nunca de um mirror fixo.
-- Importar pedágios reais e preços editáveis; troca P2P assinada.
-- P2P: WebRTC nos três clientes, envelopes Ed25519, STUN/TURN Cloudflare, sem fallback de conteúdo no backend.
-- Validar o provedor de objeto escolhido (ex.: S3/MEGA S4) quanto a CORS, Range e CDN para mapas.
-- Backup/restore e evidência de agendamento do importer no alpha.
-- Paridade Android/iOS de todo fluxo do Marco 1–9: idioma primeiro, seletor por bandeira, planner
-  compacto por nome, paradas, opções, settings em abas, veículo, moeda/unidades, cartão de previsão,
-  badge de conexão, remoção de coordenadas, estados de carregamento/vazio/erro.
-- Android Auto/CarPlay com superfícies equivalentes de rota/voz.
-- Builds/testes Android/iOS no gate regular + teste de paridade cross-client.
-- Artefatos de loja (APK/AAB, archive iOS), tag de imagem, rollout e releases assinados.
-- Política de privacidade/metadados de loja e validação final de 0.0.1.
+- S2, S3, S4, M1, M2, M3, M4, L1, L2 ladder (one at a time, after S1).
+- Route options "avoid highway/toll/ferry" honored by the adapter; "avoid dirt road" disabled until a
+  surface dataset exists.
+- Fuel state per source in the HUD and throughout planning; flex-fuel shares one tank.
+- Configured units applied to every label and API presentation.
+- Configured corridor width; "offline route map" wired to a real PMTiles/route pack.
+- Search during the trip (voice/touch, sorted by deviation, without obstructing the map).
+- PMTiles/route packs: generation, progressive download, moving window, limits, CDN.
+- Tiles/packs come from a versioned object (S3-compatible) with cache-busting, never from a fixed
+  mirror.
+- Import real tolls and editable prices; signed P2P exchange.
+- P2P: WebRTC on the three clients, Ed25519 envelopes, Cloudflare STUN/TURN, no content fallback in the
+  backend.
+- Validate the chosen object provider (e.g. S3/MEGA S4) for CORS, Range and CDN for maps.
+- Backup/restore and evidence of importer scheduling on alpha.
+- Android/iOS parity of every Milestone 1–9 flow: language first, flag selector, compact planner by
+  name, stops, options, settings in tabs, vehicle, currency/units, forecast card, connection badge,
+  coordinate removal, loading/empty/error states.
+- Android Auto/CarPlay with equivalent route/voice surfaces.
+- Android/iOS builds/tests in the regular gate + cross-client parity test.
+- Store artifacts (APK/AAB, iOS archive), image tag, rollout and signed releases.
+- Privacy policy/store metadata and final 0.0.1 validation.
 
-**P2 — depois**
+**P2 — later**
 
-- Tracker/telemetria em aba de viagem dedicada (PWA/Android/iOS).
-- Foto/URL de veículo → ícone gerado por LLM, mantendo a foto local por padrão.
-- Expandir catálogo de veículos e dados de modelo.
-- Painéis de analytics/KPI adicionais e ferramentas de admin.
+- Tracker/telemetry in a dedicated trip tab (PWA/Android/iOS).
+- Vehicle photo/URL → LLM-generated icon, keeping the photo local by default.
+- Expand the vehicle catalog and model data.
+- Additional analytics/KPI dashboards and admin tools.
 
-### 11.5 Riscos
+### 11.5 Risks
 
-| Risco | Impacto | Mitigação |
+| Risk | Impact | Mitigation |
 |---|---|---|
-| Provider de feature no cliente (chave/limite) | atrasa o esqueleto ou quebra offline | extract/provider mínimo, contrato antes do adapter, chave restrita |
-| Chave S3 nativa extraída | leitura indevida de seed | chave read-only, bucket policy, rotação por plataforma, rate limit |
-| Boot probe S3 inconclusivo | servidor sobe com escrita | probe `PutObject`/`DeleteObject` obrigatório; abortar em dúvida |
-| P2P de seed sobrecarregar upload/rede | consumo de dados do motorista | cache local, limites de upload, opt-in fora de Wi-Fi e medição de bytes |
-| Objeto de seed envenenado | dado inválido | `sha256` + manifesto assinado; descartar e cair no S3 |
-| Drift entre clientes/servidor | produto inconsistente | fixtures + `spec:verify` no CI + paridade obrigatória |
-| Map-matching/GPS ruidoso | falso off-route | fixture com ruído; histerese; E2E com trilha realista |
-| Provedor de rota demo confundido com real | confiança quebrada | `is_demo` no payload e aviso na UI |
-| Vídeo de aceitação fraco | validação sem prova | harness com dashboard; gate que compara artefatos |
-| Custo de tiles/egress | surpresa financeira | CDN, orçamento, packs pequenos, cache |
-| Complexidade nativa (Auto/CarPlay) | atraso de paridade | exceções PX documentadas; portas e fakes |
-| Migração adiada virar dívida | dor no 1.0 | fingerprints e recriação alpha explícitos; plano de migração só no PH-7 |
-| Dados de preço esparsos | custo desconhecido demais | importar por posto; média regional como fallback honesto |
-| NAT/firewall bloquear P2P | conexão direta falha | TURN Cloudflare como fallback; se falhar, cache local/seed S3 |
-| TURN Cloudflare indisponível | conexão relay falha | direto IPv6/IPv4 continua; cache local; alerta e retry |
-| IPv6 quebrado no cliente/rede | ICE falha ou cai para IPv4 | detecção, fallback IPv4 e métrica por família |
-| Fonte externa muda schema/limite | ingestão falha ou corrompe | validação por schema, rejeição do lote inteiro, última versão válida |
-| Ingestão escrever no S3 errado | dado inconsistente | credencial de escrita separada, prefixo/dataset allowlist e índice transacional |
-| Store de um pod crescer/ficar lento | perda de atualidade naquele tópico | TTL/vacuum, índices, volume/backup do pod e alerta de tamanho |
-| Pod cair e seus dados ficarem indisponíveis | região sem aquele tópico | sem réplica por design; cache P2P cobre e o pod recupera do volume ao voltar |
-| Localização comunitária no DB | privacidade | só ponto do evento, `reporter_ref`, TTL; sem histórico do motorista |
-| Banimento por IP afetar NAT compartilhado | usuários legítimos bloqueados | contador por IP + conta, janela curta, revisão/revogação admin e métrica de falso positivo |
-| Falso positivo de `peer_ref` inválido | ban indevido | peer válido offline é `peer_unavailable`; só formato/época/célula/inexistente conta; revisão admin |
+| Feature provider on the client (key/limit) | delays the skeleton or breaks offline | minimal extract/provider, contract before the adapter, restricted key |
+| Native S3 key extracted | improper reading of seed | read-only key, bucket policy, per-platform rotation, rate limit |
+| Inconclusive S3 boot probe | server comes up with write access | mandatory `PutObject`/`DeleteObject` probe; abort when in doubt |
+| Seed P2P overloading upload/network | driver data consumption | local cache, upload limits, opt-in outside Wi-Fi and byte metering |
+| Poisoned seed object | invalid data | `sha256` + signed manifest; discard and fall back to S3 |
+| Drift between clients/server | inconsistent product | fixtures + `spec:verify` in CI + mandatory parity |
+| Noisy map-matching/GPS | false off-route | noisy fixture; hysteresis; E2E with a realistic track |
+| Demo route provider mistaken for real | broken confidence | `is_demo` in the payload and a warning in the UI |
+| Weak acceptance video | validation without proof | harness with dashboard; gate that compares artifacts |
+| Tile/egress cost | financial surprise | CDN, budget, small packs, cache |
+| Native complexity (Auto/CarPlay) | parity delay | documented PX exceptions; ports and fakes |
+| Deferred migration becoming debt | pain at 1.0 | explicit fingerprints and alpha recreation; migration plan only in PH-7 |
+| Sparse price data | cost too unknown | import per station; regional average as an honest fallback |
+| NAT/firewall blocking P2P | direct connection fails | Cloudflare TURN as fallback; if it fails, local cache/S3 seed |
+| Cloudflare TURN unavailable | relay connection fails | direct IPv6/IPv4 continues; local cache; alert and retry |
+| Broken IPv6 on the client/network | ICE fails or falls back to IPv4 | detection, IPv4 fallback and per-family metric |
+| External source changes schema/limit | ingestion fails or corrupts data | schema validation, rejection of the whole batch, last valid version |
+| Ingestion writing to the wrong S3 | inconsistent data | separate write credential, prefix/dataset allowlist and transactional index |
+| A pod's store growing/slowing down | loss of freshness on that topic | TTL/vacuum, indexes, pod volume/backup and size alert |
+| Pod goes down and its data becomes unavailable | region without that topic | no replica by design; P2P cache covers it and the pod recovers from the volume when it returns |
+| Community location in the DB | privacy | event point only, `reporter_ref`, TTL; no driver history |
+| IP ban affecting a shared NAT | legitimate users blocked | per-IP + account counter, short window, admin review/revocation and false-positive metric |
+| False positive for an invalid `peer_ref` | undue ban | a valid offline peer is `peer_unavailable`; only format/epoch/cell/nonexistent counts; admin review |
 
-### 11.6 Critérios de 1.0.0
+### 11.6 1.0.0 criteria
 
-- S1 aprovado e S2–L2 executados conforme a escada acordada.
-- Fluxos completos nos 3 clientes, com Android Auto e CarPlay nas superfícies equivalentes.
-- Offline real: cobertura, fila, timestamps e limites.
-- Previsão honesta: custo conhecido quando há dado; `unknown` quando não há.
-- Gates verdes: fmt, clippy, testes, lint, build, `spec:verify`, a11y e performance.
-- Pacote de evidência do owner revisado.
-- Plano de migração versionada aprovado (primeira migração permitida).
+- S1 approved and S2–L2 run according to the agreed ladder.
+- Complete flows on the 3 clients, with Android Auto and CarPlay on the equivalent surfaces.
+- Real offline: coverage, queue, timestamps and limits.
+- Honest forecast: known cost when there is data; `unknown` when there is not.
+- Green gates: fmt, clippy, tests, lint, build, `spec:verify`, a11y and performance.
+- owner evidence package reviewed.
+- Approved versioned migration plan (first migration allowed).
 
 ---
 
-## 12. Como trabalhar
+## 12. How to work
 
-### 12.1 Papéis e skills
+### 12.1 Roles and skills
 
-Papéis em `.agents/skills/`: `pekwaab-context` (ler primeiro), `pekwaab-architect`,
+Roles in `.agents/skills/`: `pekwaab-context` (read first), `pekwaab-architect`,
 `pekwaab-project-manager`, `pekwaab-requirements`, `pekwaab-programmer`, `pekwaab-qa`, `pekwaab-devops`,
-`pekwaab-waze-domain`, `pekwaab-legacy-analyst`. Referências curadas: clean architecture, TDD, Playwright,
-Rust, frontend design, UX heuristics, system design, documentação.
+`pekwaab-waze-domain`, `pekwaab-legacy-analyst`. Curated references: clean architecture, TDD, Playwright,
+Rust, frontend design, UX heuristics, system design, documentation.
 
-### 12.2 Gate de aprovação (inegociável)
+### 12.2 Approval gate (non-negotiable)
 
-Um agente **nunca** roda `git add`, `git commit` ou `git push` antes de o owner:
+An agent **never** runs `git add`, `git commit` or `git push` before the owner:
 
-1. revisar o pacote com todos os caminhos listados;
-2. fazer o stage manualmente;
-3. escrever exatamente **`approved`**.
+1. reviews the package with every path listed;
+2. stages it manually;
+3. writes exactly **`approved`**.
 
-`ok`, `lgtm`, joinha ou silêncio **não** são aprovação. Toda aprovação é registrada em
-`docs/approvals/<id>.md` com data, pacote, comandos e o token.
+`ok`, `lgtm`, a thumbs-up or silence are **not** approval. Every approval is recorded in
+`docs/approvals/<id>.md` with date, package, commands and the token.
 
-### 12.3 Branches e worktrees
+### 12.3 Branches and worktrees
 
-- Trabalho em `feat/`, `fix/`, `docs/` ou `chore/`; **nunca** direto em `main`.
-- Uma feature por worktree em `.worktrees/`.
-- O branch novo deste plano: `rebuild/0.0.1` (órfão) ou o nome que o owner definir.
-- Commit message em inglês, escopo curto, corpo com o porquê.
+- Work on `feat/`, `fix/`, `docs/` or `chore/`; **never** directly on `main`.
+- One feature per worktree in `.worktrees/`.
+- The new branch for this plan: `rebuild/0.0.1` (orphan) or whatever name the owner defines.
+- Commit message in English, short scope, body with the why.
 
-### 12.4 Definição de pronto (DoD)
+### 12.4 Definition of done (DoD)
 
-Um item só está pronto quando **todos** valem:
+An item is ready only when **all** of these hold:
 
-- [ ] Requisito/regra registrados; fixture criada ou atualizada.
-- [ ] Domínio implementado com testes de fake; bordas e erros cobertos.
-- [ ] Contract test da porta passa no fake **e** no adapter real.
-- [ ] Fixtures passam em todos os runtimes do escopo (`spec:verify`).
-- [ ] UI implementada nos três clientes (ou exceção `PX`/TODO registrado).
-- [ ] Estados vazio/carregando/erro/offline/permissão desenhados e testados.
-- [ ] Strings nos catálogos; nenhuma cópia literal; chaves presentes em todos os locales.
-- [ ] Acessibilidade verificada (alvos, nome, foco, contraste, reduced motion).
-- [ ] Sem regra em componente/hook/handler/SQL/manifesto.
-- [ ] Sem `any`, sem `unwrap` em biblioteca, sem `Date`/`Math.random`/`fetch` fora de adapter.
-- [ ] Logs sem coordenada/token/texto de usuário; telemetria sem histórico.
-- [ ] Gates: fmt, clippy, testes, lint, build, spec, a11y.
-- [ ] S1 verde quando o fluxo dirigido mudou.
-- [ ] Demo de 3 linhas gravada e QA assinou.
-- [ ] Pacote de aprovação preparado; owner aprovou com `approved`.
+- [ ] Requirement/rule recorded; fixture created or updated.
+- [ ] Domain implemented with fake-based tests; edges and errors covered.
+- [ ] Contract test for the port passes on the fake **and** on the real adapter.
+- [ ] Fixtures pass in every runtime in scope (`spec:verify`).
+- [ ] UI implemented on the three clients (or a `PX` exception/TODO recorded).
+- [ ] Empty/loading/error/offline/permission states designed and tested.
+- [ ] Strings in the catalogs; no literal copy; keys present in every locale.
+- [ ] Accessibility verified (touch targets, name, focus, contrast, reduced motion).
+- [ ] No rule in a component/hook/handler/SQL/manifest.
+- [ ] No `any`, no `unwrap` in a library, no `Date`/`Math.random`/`fetch` outside an adapter.
+- [ ] Logs without coordinates/tokens/user text; telemetry without history.
+- [ ] Gates: fmt, clippy, tests, lint, build, spec, a11y.
+- [ ] S1 green when the driven flow changed.
+- [ ] 3-line demo recorded and QA signed off.
+- [ ] Approval package prepared; owner approved with `approved`.
 
-### 12.5 Idioma e estilo
+### 12.5 Language and style
 
-- Documentos, identificadores, comentários, commits e revisão em **inglês**; este plano e a comunicação com
-  o owner em **português do Brasil**.
-- Texto de interface só em catálogo, com chave semântica.
-- Termos de domínio são de negócio (`PlanTrip`, `SelectDestination`, `SetVehicle`), nunca de UI
+- Documents, identifiers, comments, commits and review in **English**; interface text follows the
+  product language catalogs.
+- Interface text only in the catalog, with a semantic key.
+- Domain terms are business terms (`PlanTrip`, `SelectDestination`, `SetVehicle`), never UI terms
   (`click`, `openModal`).
-- Use "driver", não "user"; "trip" para a jornada e "route" para o caminho; "stop" só para waypoint
-  intermediário; "energy" como supertipo e "fuel" só para líquidos/GNV.
-- Escreva `unknown` quando o dado falta; nunca zero, vazio ou offline.
-- Toda quantia de dinheiro vem com moeda.
+- Use "driver", not "user"; "trip" for the journey and "route" for the path; "stop" only for an
+  intermediate waypoint; "energy" as the supertype and "fuel" only for liquids/CNG.
+- Write `unknown` when the data is missing; never zero, empty or offline.
+- Every amount of money comes with a currency.
 
-### 12.6 Board e status
+### 12.6 Board and status
 
 Status: `proposed` → `design-approved` → `prototype` → `prototype-approved` → `implementation` →
-`tests-green` → `qa-passed` → `deployed`. Estados laterais: `blocked`, `rejected`, `failed`,
-`rolled-back`. Só trabalho aprovado passa de `design-approved`; o board é do project manager.
+`tests-green` → `qa-passed` → `deployed`. Side states: `blocked`, `rejected`, `failed`,
+`rolled-back`. Only approved work moves past `design-approved`; the board belongs to the project manager.
 
 ---
 
-## 13. Apêndices
+## 13. Appendices
 
-### 13.A Requisitos de produto (R1–R47)
+### 13.A Product requirements (R1–R47)
 
-| ID | Requisito (resumo) | Onde vive no plano |
+| ID | Requirement (summary) | Where it lives in the plan |
 |---|---|---|
-| R1 | Servidor Rust mínimo (auth/directory/signaling/turn + pods comunitários) com stores próprios | §3 |
-| R2 | Frontend web (TS) com rastreio GPS do browser | §5.1 |
-| R3 | App Android nativo com Android Auto e voz | §5, §6.11 |
-| R4 | App iPhone com CarPlay | §5, §6.11 |
-| R5 | Suporte a OBD-II Bluetooth | §6.7 |
-| R6 | Altimetria no consumo de combustível/bateria | §5.3 |
-| R7 | Regra spec-first e build para recém-chegados | §12, §11.3 |
-| R8 | Fontes de ícone gratuitas | §6.5, `DESIGN_TOKENS.md` |
-| R9 | Versão 0.0.1 até o owner validar como v1 | §11.6 |
-| R10 | Identificadores e documentação em inglês | §12.5 |
-| R11 | Ambiente alpha pós-push | §11.1 |
-| R12 | Experimentos locais/build-time (sem flags no servidor) | §6.8 |
-| R13 | Gerenciador offline: descrição, tamanho, último uso, dependências, aviso, total | §6.3, PH-6 |
-| R14 | HTTPS para os quatro domínios | PH-3/PH-5 |
-| R15 | Próximas paradas estilo Sygic (máx. 4, por distância, toque insere sem limpar rota) | §5.4 |
-| R16 | Alerta de perigo por proximidade com aviso falado | §5.8, §6.6 |
-| R17 | KV pessoal local com quotas (sem servidor) | §6.8 |
-| R18 | Persistência durável | §7, `DATA_MODEL.md` |
-| R19 | P2P WebRTC com descoberta e sinalização direta | §6.9 (núcleo da v1) |
-| R20 | Botão de localização explica falha e ajuda a conceder | §5.1, §6.4 |
-| R21 | Lugares salvos validados e locais (sem sync de servidor) | §5.2 |
-| R22 | Anonimato de conta (peer_ref rotativo; IP visível; sem conta/node_id) | §6.9 / D15 |
-| R23 | Canal beta com namespace, hosts, TLS e artefatos assinados | PH-5 |
-| R24 | Preparação de loja (Play interno, TestFlight, política, data safety) | §11.4 |
-| R25 | Route packs offline com corredor X km, download progressivo | §6.3, PH-6 |
-| R26 | Pedágios e preços na rota, base própria + adapters opcionais | §6.10 (fora da v1) |
-| R27 | Painel interno de saúde/abuso (sem conteúdo) | `A5`, PH-5 |
-| R28 | Benchmark E2E do alpha | coberto por S1 |
-| R29 | Sessão de rota: principal + sub-rota, paradas, alternativas, 3 min/3 h | §5.4, §5.5 |
-| R30 | Simulador alpha com avanço de tempo | §6.12 |
-| R31 | (não usado) | — |
-| R32 | Previsão no cliente com distância, tempo, energia por fonte e custo | §5.3 |
-| R33 | Consumo médio por fonte no veículo | §6.1 |
-| R34 | Preço por posto no cliente com fallback regional e moeda | §5.3, §6.2 |
-| R35 | Sem migração antes de 1.0.0 | §2.3, §7 |
-| R36 | Moeda de referência + taxa manual | §6.2 |
-| R37 | Custo aproximado sempre na moeda de referência | §6.2 |
-| R38 | Atualização automática da taxa | backlog P2/P1 |
-| R39 | Unidades de distância e consumo | §6.2 |
-| R40 | Idioma primeiro, seletor por bandeira, badge de conexão | §6.5, §5.1 |
-| R41 | Planner compacto por nome | §5.2, §5.3 |
-| R42 | Settings em abas + gestão de veículos | §5.1 |
-| R43 | Formulário de veículo (modelo, nome, glifo, estado por fonte) | §6.1 |
-| R44 | Só S1 habilitado | §10.1 |
-| R45 | Nomenclatura S/M/L | §10.2 |
-| R46 | webm/log/txt/report por execução | §10.3 |
-| R47 | `last-run`, perfis de carro, subida preguiçosa do container | §10.4 |
-| R48 | Seed S3 read-only; nativo direto, PWA via proxy; boot prova que não escreve | §8 / D17 |
-| R49 | Regiões de interesse locais, sem API de regiões | §6.9 / D18 |
-| R50 | Seed P2P estático: S3 origem/fallback, cache e chunks verificados | §8 / D19 |
-| R51 | Pods comunitários independentes, stores próprios e sem API HTTP de feature | §9 / D20 |
-| R52 | Acesso autenticado; `peer_ref` inválido com backoff e ban de IP 24 h | §6.13 / D21 |
-| R53 | STUN/TURN Cloudflare com credencial efêmera; BE é apenas mais um nó | §7 / D20 |
-| R54 | SDP self-hosted; Cloudflare só ICE STUN/TURN | §6 / D22 |
-| R55 | IPv6-first com fallback IPv4 e TURN | §7 / D23 |
-| R56 | Database-per-service; semáforo catálogo no PG e estado no Redis; sem replicação | §9 / D24 |
-| R57 | Pods cobrem todas as `cell`/`topic`; cobertura global | §9 / D25 |
-| R58 | Ingestão de fontes externas grava DB/S3 + índice e distribui via WebRTC | §9.2 / D26 |
+| R1 | Minimal Rust server (auth/directory/signaling/turn + community pods) with its own stores | §3 |
+| R2 | Web frontend (TS) with browser GPS tracking | §5.1 |
+| R3 | Native Android app with Android Auto and voice | §5, §6.11 |
+| R4 | iPhone app with CarPlay | §5, §6.11 |
+| R5 | OBD-II Bluetooth support | §6.7 |
+| R6 | Altimetry in fuel/battery consumption | §5.3 |
+| R7 | Spec-first rule and build for newcomers | §12, §11.3 |
+| R8 | Free icon sources | §6.5, `DESIGN_TOKENS.md` |
+| R9 | Version 0.0.1 until the owner validates it as v1 | §11.6 |
+| R10 | Identifiers and documentation in English | §12.5 |
+| R11 | Alpha environment after push | §11.1 |
+| R12 | Local/build-time experiments (no flags on the server) | §6.8 |
+| R13 | Offline manager: description, size, last use, dependencies, notice, total | §6.3, PH-6 |
+| R14 | HTTPS for the four domains | PH-3/PH-5 |
+| R15 | Sygic-style next stops (max. 4, by distance, a tap inserts without clearing the route) | §5.4 |
+| R16 | Proximity hazard alert with a spoken announcement | §5.8, §6.6 |
+| R17 | Local personal KV with quotas (no server) | §6.8 |
+| R18 | Durable persistence | §7, `DATA_MODEL.md` |
+| R19 | P2P WebRTC with discovery and direct signaling | §6.9 (core of v1) |
+| R20 | Location button explains the failure and helps to grant it | §5.1, §6.4 |
+| R21 | Saved places validated and local (no server sync) | §5.2 |
+| R22 | Account anonymity (peer_ref rotating; IP visible; no account/node_id) | §6.9 / D15 |
+| R23 | Beta channel with namespace, hosts, TLS and signed artifacts | PH-5 |
+| R24 | Store preparation (internal Play, TestFlight, policy, data safety) | §11.4 |
+| R25 | Offline route packs with an X km corridor, progressive download | §6.3, PH-6 |
+| R26 | Tolls and prices on the route, own database + optional adapters | §6.10 (outside v1) |
+| R27 | Internal health/abuse panel (no content) | `A5`, PH-5 |
+| R28 | E2E benchmark of alpha | covered by S1 |
+| R29 | Route session: main + sub-route, stops, alternatives, 3 min/3 h | §5.4, §5.5 |
+| R30 | Alpha simulator with time advance | §6.12 |
+| R31 | (not used) | — |
+| R32 | Client-side forecast with distance, time, energy per source and cost | §5.3 |
+| R33 | Average consumption per source on the vehicle | §6.1 |
+| R34 | Per-station price on the client with regional fallback and currency | §5.3, §6.2 |
+| R35 | No migration before 1.0.0 | §2.3, §7 |
+| R36 | Reference currency + manual exchange rate | §6.2 |
+| R37 | Approximate cost always in the reference currency | §6.2 |
+| R38 | Automatic exchange rate update | backlog P2/P1 |
+| R39 | Distance and consumption units | §6.2 |
+| R40 | Language first, flag selector, connection badge | §6.5, §5.1 |
+| R41 | Compact planner by name | §5.2, §5.3 |
+| R42 | Tabbed settings + vehicle management | §5.1 |
+| R43 | Vehicle form (model, name, glyph, state per source) | §6.1 |
+| R44 | Only S1 enabled | §10.1 |
+| R45 | S/M/L naming | §10.2 |
+| R46 | webm/log/txt/report per run | §10.3 |
+| R47 | `last-run`, car profiles, lazy container startup | §10.4 |
+| R48 | Read-only S3 seed; native direct, PWA via proxy; boot proves it does not write | §8 / D17 |
+| R49 | Local regions of interest, no regions API | §6.9 / D18 |
+| R50 | Static P2P seed: S3 origin/fallback, cache and verified chunks | §8 / D19 |
+| R51 | Independent community pods, own stores and no HTTP feature API | §9 / D20 |
+| R52 | Authenticated access; invalid `peer_ref` with backoff and a 24 h IP ban | §6.13 / D21 |
+| R53 | Cloudflare STUN/TURN with an ephemeral credential; the BE is just another node | §7 / D20 |
+| R54 | Self-hosted SDP; Cloudflare only for ICE STUN/TURN | §6 / D22 |
+| R55 | IPv6-first with IPv4 fallback and TURN | §7 / D23 |
+| R56 | Database-per-service; traffic signal catalog in PG and state in Redis; no replication | §9 / D24 |
+| R57 | Pods cover every `cell`/`topic`; global coverage | §9 / D25 |
+| R58 | Ingestion of external sources writes DB/S3 + index and distributes via WebRTC | §9.2 / D26 |
 
-### 13.B Telas e estados
+### 13.B Screens and states
 
-| Estado | Tela/overlay | Marco |
+| State | Screen/overlay | Milestone |
 |---|---|---|
-| `BOOT` | última moldura ou fundo sólido | 1 |
-| `PERMISSION_EXPLAIN` | cartão explicativo | 1 |
-| `OS_PERMISSION` | diálogo do sistema | 1 |
-| `HOME_READY` | mapa fullscreen | 1 |
-| `HOME_NO_PERMISSION` | mapa sem posição + faixa + sheet de recuperação | 1 |
-| `HOME_WAITING_GPS` | flag na home | 1 |
-| `HOME_OFFLINE` | flag na home | 1 |
-| `LAYERS_SHEET` | sheet de camadas | 1 |
-| `VEHICLE_PICKER` | sheet de veículo | 1 |
-| `SETTINGS_SHEET` | sheet com abas | 1 |
-| `SETTINGS_VEHICLES` | lista de veículos | 1 |
-| `VEHICLE_EDIT` | formulário de veículo | 1 |
-| `POI_VISIBILITY` | painel de camadas | 1 |
-| `CONFIRM` | diálogo de descarte/remoção | 1 |
-| `SEARCH` | tela cheia | 2 |
-| `ROUTE_PREVIEW` | mapa + sheet | 3 |
+| `BOOT` | last frame or solid background | 1 |
+| `PERMISSION_EXPLAIN` | explanatory card | 1 |
+| `OS_PERMISSION` | system dialog | 1 |
+| `HOME_READY` | fullscreen map | 1 |
+| `HOME_NO_PERMISSION` | map without position + banner + recovery sheet | 1 |
+| `HOME_WAITING_GPS` | flag on the home | 1 |
+| `HOME_OFFLINE` | flag on the home | 1 |
+| `LAYERS_SHEET` | layers sheet | 1 |
+| `VEHICLE_PICKER` | vehicle sheet | 1 |
+| `SETTINGS_SHEET` | tabbed sheet | 1 |
+| `SETTINGS_VEHICLES` | vehicle list | 1 |
+| `VEHICLE_EDIT` | vehicle form | 1 |
+| `POI_VISIBILITY` | layers panel | 1 |
+| `CONFIRM` | discard/removal dialog | 1 |
+| `SEARCH` | full screen | 2 |
+| `ROUTE_PREVIEW` | map + sheet | 3 |
 | `ROUTE_OPTIONS` | sheet | 3 |
-| `LEAVE_LATER` | sheet com abas | 3 |
-| `STOP_SEARCH` | busca em modo parada | 4 |
-| `NAVIGATING` | tela de navegação | 5 |
-| `REROUTING` | faixa sobre navegação | 5 |
-| `REPORT_GRID` | grade 3×3 sobre o mapa | 8 |
-| `POPUP_QUEUE` | cartões acima da barra de ETA | 8 |
-| `ARRIVED` | cartão de chegada | 9 |
-| `TRIP_SUMMARY` | resumo de 3 linhas | 9 |
-| `PLANNED_TRIPS` | lista | 9 |
+| `LEAVE_LATER` | tabbed sheet | 3 |
+| `STOP_SEARCH` | search in stop mode | 4 |
+| `NAVIGATING` | navigation screen | 5 |
+| `REROUTING` | banner over navigation | 5 |
+| `REPORT_GRID` | 3×3 grid over the map | 8 |
+| `POPUP_QUEUE` | cards above the ETA bar | 8 |
+| `ARRIVED` | arrival card | 9 |
+| `TRIP_SUMMARY` | 3-line summary | 9 |
+| `PLANNED_TRIPS` | list | 9 |
 
-### 13.C Códigos de erro
+### 13.C Error codes
 
-| `code` | HTTP | Quando |
+| `code` | HTTP | When |
 |---|---|---|
-| `validation_failed` | 400 | entrada inválida (campo e motivo) |
-| `unauthorized` | 401 | sessão ausente, expirada ou revogada |
-| `forbidden` | 403 | conta sem permissão para o nó/recurso |
-| `not_found` | 404 | nó, peer ou recurso ausente/expirado |
-| `conflict` | 409 | nó já registrado ou estado incompatível |
-| `rate_limited` | 429 | limite por conta/nó/IP; `Retry-After` |
-| `node_expired` | 410 | nó passou do TTL; recrie o nó |
-| `peer_unavailable` | 404/409 | peer saiu, expirou ou não está na célula/tópico |
-| `peer_unreachable` | 409 | ICE não conectou mesmo com TURN; sem caminho de rede |
-| `turn_unavailable` | 503 | Cloudflare TURN indisponível; direto ainda possível |
-| `ip_banned` | 403 | IP banido 24 h por `peer_ref` inválido repetido; `retry_after_s` |
-| `not_configured` | 503 | serviço sem configuração (ex.: banco ausente) |
-| `community_unavailable` | 503 | store/pod comunitário indisponível |
-| `provider_error` | 502 | OIDC falhou; sem payload do provedor |
-| `internal` | 500 | erro não tratado |
+| `validation_failed` | 400 | invalid input (field and reason) |
+| `unauthorized` | 401 | missing, expired or revoked session |
+| `forbidden` | 403 | account without permission for the node/resource |
+| `not_found` | 404 | node, peer or resource missing/expired |
+| `conflict` | 409 | node already registered or incompatible state |
+| `rate_limited` | 429 | limit per account/node/IP; `Retry-After` |
+| `node_expired` | 410 | node exceeded the TTL; recreate the node |
+| `peer_unavailable` | 404/409 | peer left, expired or is not in the cell/topic |
+| `peer_unreachable` | 409 | ICE did not connect even with TURN; no network path |
+| `turn_unavailable` | 503 | Cloudflare TURN unavailable; direct still possible |
+| `ip_banned` | 403 | IP banned for 24 h for repeated invalid `peer_ref`; `retry_after_s` |
+| `not_configured` | 503 | service without configuration (e.g., missing database) |
+| `community_unavailable` | 503 | community store/pod unavailable |
+| `provider_error` | 502 | OIDC failed; no payload from the provider |
+| `internal` | 500 | unhandled error |
 
-O corpo mantém `{"error": "mensagem"}`; `code` é aditivo e é o que o cliente usa para localizar a
-mensagem. Mensagem de provedor, SQL, caminho de arquivo e stack nunca chegam ao cliente — vão para o log
-com `request_id`.
+The body keeps `{"error": "message"}`; `code` is additive and is what the client uses to look up the
+message. Provider message, SQL, file path and stack never reach the client — they go to the log with
+`request_id`.
 
-### 13.D Constantes de referência
+### 13.D Reference constants
 
-| Constante | Valor | Onde |
+| Constant | Value | Where |
 |---|---|---|
-| Corredor de cobertura | 3 km (1–50 configurável) | `M3-COVERAGE-001` |
-| Off-route | 40 m por 3 s; corredor 60 m | `M5-PROGRESS-001` |
-| Alerta de perigo | 800 m; cone 60°; máx. 5 | `M8-ALERT-001` |
-| "Ainda está lá?" | < 300 m; 6 s | `M8-STILL-001` |
-| Dedupe de perigo | 50 m; 10 min | `M8-HAZARD-002` |
-| TTL de perigo | 30 min a 7 dias por tipo | `M8-HAZARD-001` |
-| Tentativas de upload | 5 | `M8-QUEUE-001` |
-| Frescor | perigo 60 s; trânsito 120 s | §6.3 |
-| Excesso | entra 2 s; sai 1 s; severo +20 km/h; carência 5 s | `M6-SPEED-002/004` |
-| Tolerância padrão | 5 km/h | `M6-SPEED-002` |
-| Recálculo | 3 min (perna) / 3 h (principal) | `M5-REROUTE-001` |
-| Voz | ~30 s, 12 s, 4 s antes da manobra | `M7-VOICE-001` |
-| Popups | máx. 3 em 30 s; expira com ação segura | `M8-POPUP-001` |
-| Rota mais rápida | ≥ 2 min ou ≥ 5% | `M8-FASTER-001` |
-| Paradas | máx. 5 | `M4-STOPS-001` |
-| Nó | TTL 120 s; heartbeat 30 s; máx. 5/conta | `SRV-NODE-001` |
-| `peer_ref` | época 10 min; chave rotaciona junto | `SRV-PEER-001` |
-| Conexão WebRTC | `host`/`srflx` direto; TURN Cloudflare fallback | `P2P-ICE-001` |
-| Abuso de `peer_ref` | backoff 1,2,4,8,16 s; 5/10 min → ban 24 h | `SRV-ABUSE-001` |
-| TURN | credencial Cloudflare 600 s; direto primeiro | `SRV-TURN-001` |
-| IPv6 | preferir `host`/`srflx`/`relay` IPv6; fallback IPv4 | `P2P-ICE-002` |
-| Seed P2P | chunk 16 KiB; fallback S3 após 2 falhas/2 s | `P2P-SEED-001` |
-| Busca | `q` 2–120; `limit` 1–20 | `M2-SEARCH-001` |
-| Paradas futuras | máx. 4, ordenadas por distância | R15 |
-| Tolerâncias de fixture | distância 0,5 m; duração 0,5 s; velocidade 0,05 m/s; bearing 0,2°; energia 0,001 kWh; combustível 0,01 L/kg | §9.4 |
+| Coverage corridor | 3 km (1–50 configurable) | `M3-COVERAGE-001` |
+| Off-route | 40 m for 3 s; 60 m corridor | `M5-PROGRESS-001` |
+| Hazard alert | 800 m; 60° cone; max. 5 | `M8-ALERT-001` |
+| "Still there?" | < 300 m; 6 s | `M8-STILL-001` |
+| Hazard dedupe | 50 m; 10 min | `M8-HAZARD-002` |
+| Hazard TTL | 30 min to 7 days by type | `M8-HAZARD-001` |
+| Upload attempts | 5 | `M8-QUEUE-001` |
+| Freshness | hazard 60 s; traffic 120 s | §6.3 |
+| Speeding | enters 2 s; exits 1 s; severe +20 km/h; 5 s grace period | `M6-SPEED-002/004` |
+| Default tolerance | 5 km/h | `M6-SPEED-002` |
+| Recalculation | 3 min (leg) / 3 h (main) | `M5-REROUTE-001` |
+| Voice | ~30 s, 12 s, 4 s before the maneuver | `M7-VOICE-001` |
+| Popups | max. 3 in 30 s; expires with a safe action | `M8-POPUP-001` |
+| Faster route | ≥ 2 min or ≥ 5% | `M8-FASTER-001` |
+| Stops | max. 5 | `M4-STOPS-001` |
+| Node | TTL 120 s; heartbeat 30 s; max. 5/account | `SRV-NODE-001` |
+| `peer_ref` | 10 min epoch; the key rotates with it | `SRV-PEER-001` |
+| WebRTC connection | direct `host`/`srflx`; Cloudflare TURN fallback | `P2P-ICE-001` |
+| `peer_ref` abuse | backoff 1, 2, 4, 8, 16 s; 5/10 min → 24 h ban | `SRV-ABUSE-001` |
+| TURN | Cloudflare credential 600 s; direct first | `SRV-TURN-001` |
+| IPv6 | prefer IPv6 `host`/`srflx`/`relay`; IPv4 fallback | `P2P-ICE-002` |
+| P2P seed | 16 KiB chunk; S3 fallback after 2 failures/2 s | `P2P-SEED-001` |
+| Search | `q` 2–120; `limit` 1–20 | `M2-SEARCH-001` |
+| Future stops | max. 4, ordered by distance | R15 |
+| Fixture tolerances | distance 0.5 m; duration 0.5 s; speed 0.05 m/s; bearing 0.2°; energy 0.001 kWh; fuel 0.01 L/kg | §9.4 |

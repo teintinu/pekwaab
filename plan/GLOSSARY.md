@@ -1,185 +1,185 @@
-# Glossário
+# Glossary
 
-**Anexo de [`SPECs.md`](SPECs.md).** Um vocabulário único para owner, agentes e código. Um termo usado em
-documento, use case, porta ou fixture significa o que este arquivo diz. Em conflito, `SPECs.md` vence;
-renomear exige decisão registrada.
+**Annex of [`SPECs.md`](SPECs.md).** A single vocabulary for owner, agents and code. A term used in a
+document, use case, port or fixture means what this file says. In a conflict, `SPECs.md` wins; renaming
+requires a recorded decision.
 
-Identificadores e nomes de código ficam em inglês; as definições e a comunicação com o owner em português.
+Identifiers and code names stay in English; definitions and communication with the owner in Portuguese.
 
 ---
 
-## 1. Produto e trabalho
+## 1. Product and work
 
-| Termo | Definição |
+| Term | Definition |
 |---|---|
-| **Driver** | A pessoa que dirige o veículo. Use "driver", não "user", em texto de produto e de domínio. |
-| **Owner** | A pessoa que aprova trabalho e decisões. Faz o stage dos arquivos e escreve a palavra exata `approved`. |
-| **Vehicle profile** | O dado de onde todo plano parte: nome, modelo, ícone, fontes de energia, consumo por fonte, nível atual e conectores. |
-| **Active vehicle** | O perfil selecionado para planejar e dirigir. Exatamente um por sessão. |
-| **Persona** | Arquétipo de motorista com objetivos, veículo e restrições. Deriva cenários de aceitação; **não é conta**. |
-| **Milestone** | Fatia testável de entrega, nomeada `Marco n` (Marco 1 a Marco 9). |
-| **Work item** | Unidade rastreada de entrega com ID `F<nnn>`, status, branch/worktree, aprovação e handoff. |
-| **Acceptance scenario** | Jornada concreta e reproduzível com condições e evidência, com ID estável. `S<n>` simples, `M<n>` médio, `L<n>` grande. |
-| **Acceptance evidence** | Artefatos que provam um run: vídeo, log, captura em texto e `report.json` com comparação de GPS e velocidade. |
-| **S1** | O único cenário habilitado: Praia das Fontes → Morro Branco, Beberibe-CE, elétrico `car-mg4`, bateria cheia, sem paradas, mesmo país. |
-| **Marco** | Entrega vertical. **Nunca** escreva `M1` para milestone: `M1` é o cenário médio 1. |
+| **Driver** | The person who drives the vehicle. Use "driver", not "user", in product and domain text. |
+| **Owner** | The person who approves work and decisions. Stages the files and writes the exact word `approved`. |
+| **Vehicle profile** | The data every plan starts from: name, model, icon, energy sources, consumption per source, current level and connectors. |
+| **Active vehicle** | The profile selected for planning and driving. Exactly one per session. |
+| **Persona** | Driver archetype with goals, vehicle and constraints. Derives acceptance scenarios; it is **not an account**. |
+| **Milestone** | Testable delivery slice, named `Milestone n` (Milestone 1 to Milestone 9). |
+| **Work item** | Tracked delivery unit with ID `F<nnn>`, status, branch/worktree, approval and handoff. |
+| **Acceptance scenario** | Concrete, reproducible journey with conditions and evidence, with a stable ID. `S<n>` simple, `M<n>` medium, `L<n>` large. |
+| **Acceptance evidence** | Artifacts that prove a run: video, log, text capture and `report.json` with GPS and speed comparison. |
+| **S1** | The only enabled scenario: Praia das Fontes → Morro Branco, Beberibe-CE, electric `car-mg4`, full battery, no stops, same country. |
+| **Milestone** | Vertical delivery. **Never** write `M1` for milestone: `M1` is medium scenario 1. |
 
-## 2. Jornada e mapa
+## 2. Journey and map
 
-| Termo | Definição |
+| Term | Definition |
 |---|---|
-| **Origin** | Primeiro waypoint da viagem; a posição atual, salvo escolha explícita. |
-| **Destination** | Waypoint final. |
-| **Waypoint** | Ponto ordenado da viagem: origem, parada ou destino. É o supertipo. |
-| **Stop** | Waypoint intermediário onde o motorista pretende pausar (carga, combustível, comida, descanso). O destino **não** é parada. |
-| **Leg** | Segmento entre dois waypoints consecutivos. Viagem com N paradas tem N+1 legs. |
-| **Route** | Caminho com geometria, manobras, distância e duração. Composta de legs. |
-| **Trip** | A jornada planejada ou ativa: veículo, waypoints, rota selecionada, previsão e progresso. Use "trip" para a jornada e "route" para o caminho. |
-| **Maneuver** | Uma instrução de navegação (virar, entrar, sair de rotatória, chegar), com distância e via. |
-| **ETA** | Chegada estimada: hora atual + duração restante + distância. É estimativa, não promessa. |
-| **Route option** | Preferência de roteamento (evitar rodovia, pedágio, balsa). Só é oferecida quando o adapter a honra. |
-| **Recenter** | Ação de câmera que volta ao veículo e retoma o follow após o motorista arrastar o mapa. |
-| **Day/night** | Tema do mapa e da UI: automático pelo pôr do sol local, ou escolha manual dia/noite. Troca de tokens, não de layout. |
-| **POI** | Ponto de interesse estático do mapa (posto, carregador, restaurante, estacionamento). **Não** é perigo. |
-| **POI layer** | Categoria de POIs desenhada no mapa, com toggle em Settings. |
-| **Hazard** | Evento dinâmico de via reportado por motoristas (polícia, acidente, buraco, interdição, radar). **Não** é POI. |
-| **Hazard report** | Registro enviado pelo motorista: tipo, posição, rumo, hora de captura e chave de idempotência. |
-| **Alert** | Resposta da interface a um perigo próximo. O perigo é o dado; o reporte é a ação; o alerta é a apresentação. |
-| **Offline pack** | Dados cacheados de uma área: mapa + perigos + trânsito quando disponíveis, com manifesto, tamanho, hora de download e timestamp de captura. |
-| **Coverage corridor** | Regra que define a área do pack: bbox da rota + corredor de 3 km (configurável 1–50). |
-| **Cached data** | Dado servido do storage local enquanto a fonte viva não está disponível. Carrega timestamp e nunca é apresentado como vivo. |
-| **GPS accuracy** | Raio de incerteza informado pela fonte de localização, em metros, desenhado como círculo ao redor do marcador. |
-| **Speed limit** | Limite legal da via em km/h. Desconhecido → placa oculta e velocímetro nunca fica vermelho. |
-| **Speeding tolerance** | Margem acima do limite antes do estado de excesso. Configurável; padrão 5 km/h. Transições são fixture, não UI. |
-| **Unknown** | Estado de primeira classe que significa dado ausente ou não confiável. **Não** é zero, vazio nem offline. |
+| **Origin** | First waypoint of the trip; the current position, unless explicitly chosen otherwise. |
+| **Destination** | Final waypoint. |
+| **Waypoint** | Ordered point of the trip: origin, stop or destination. It is the supertype. |
+| **Stop** | Intermediate waypoint where the driver intends to pause (charging, fuel, food, rest). The destination is **not** a stop. |
+| **Leg** | Segment between two consecutive waypoints. A trip with N stops has N+1 legs. |
+| **Route** | Path with geometry, maneuvers, distance and duration. Composed of legs. |
+| **Trip** | The planned or active journey: vehicle, waypoints, selected route, forecast and progress. Use "trip" for the journey and "route" for the path. |
+| **Maneuver** | A navigation instruction (turn, merge onto, leave a roundabout, arrive), with distance and road. |
+| **ETA** | Estimated arrival: current time + remaining duration + distance. It is an estimate, not a promise. |
+| **Route option** | Routing preference (avoid highway, toll, ferry). Offered only when the adapter honors it. |
+| **Recenter** | Camera action that returns to the vehicle and resumes follow after the driver drags the map. |
+| **Day/night** | Map and UI theme: automatic by local sunset, or manual day/night choice. Swaps tokens, not layout. |
+| **POI** | Static point of interest on the map (station, charger, restaurant, parking). It is **not** a hazard. |
+| **POI layer** | POI category drawn on the map, with a toggle in Settings. |
+| **Hazard** | Dynamic road event reported by drivers (police, accident, pothole, road closure, speed camera). It is **not** a POI. |
+| **Hazard report** | Record sent by the driver: type, position, heading, capture time and idempotency key. |
+| **Alert** | Interface response to a nearby hazard. The hazard is the data; the report is the action; the alert is the presentation. |
+| **Offline pack** | Cached data for an area: map + hazards + traffic when available, with manifest, size, download time and capture timestamp. |
+| **Coverage corridor** | Rule that defines the pack area: route bbox + 3 km corridor (configurable 1–50). |
+| **Cached data** | Data served from local storage while the live source is unavailable. Carries a timestamp and is never presented as live. |
+| **GPS accuracy** | Uncertainty radius reported by the location source, in meters, drawn as a circle around the marker. |
+| **Speed limit** | Legal road limit in km/h. Unknown → sign hidden and the speedometer never turns red. |
+| **Speeding tolerance** | Margin above the limit before the speeding state. Configurable; default 5 km/h. Transitions are a fixture, not UI. |
+| **Unknown** | First-class state that means data absent or unreliable. It is **not** zero, empty or offline. |
 
-## 3. Energia e dinheiro
+## 3. Energy and money
 
-| Termo | Definição |
+| Term | Definition |
 |---|---|
-| **Energy source** | electric, gasoline, ethanol, diesel ou cng. O veículo declara as fontes; cada uma tem consumo próprio. Flex compartilha um tanque entre gasolina e etanol. |
-| **Energy unit** | Unidade canônica por fonte: kWh para eletricidade, litros para líquidos, kg para GNV. |
-| **Energy quantity** | Quantidade de energia de uma fonte, na unidade canônica dela. Quantidades de fontes diferentes **nunca** se convertem nem se somam. |
-| **Consumption** | Energia média por 100 km de uma fonte. Armazenada canonicamente; convertida só no display. |
-| **Energy level** | Quantidade atual na bateria/tanque, por fonte, como percentual da capacidade ou quantidade equivalente. |
-| **Charging connector** | Padrão de plugue suportado. O veículo pode ter vários; o plano filtra estações compatíveis por conector e potência. |
-| **Price per unit** | Dinheiro cobrado por kWh, litro ou kg em um posto, na moeda do posto. |
-| **Regional average price** | Preço de fallback para fonte, região e moeda quando o preço do posto falta. Se também faltar, o custo é desconhecido. |
-| **Forecast** | Estimativa pré-viagem: distância, duração, energia por fonte e custo aproximado. Não exige telemetria ao vivo. |
-| **Cost** | Dinheiro aproximado da energia de uma viagem/perna. Desconhecido quando falta preço ou taxa. **Nunca** zero por padrão. |
-| **Reference currency** | Moeda de exibição escolhida pelo motorista, por código ISO 4217. Todo custo aparece nela. |
-| **Manual rate** | Taxa de conversão definida pelo motorista (ex.: 1 BRL = X unidades de referência). v0.0.1 não tem refresh automático. |
-| **Money** | Inteiro em unidade menor (centavos) + código ISO 4217. Float e soma entre moedas são proibidos. |
-| **Elevation** | Altura em metros. Ganho e perda são entradas obrigatórias de toda estimativa de energia. |
-| **Range** | Distância estimada que o veículo ainda percorre com a energia atual, sob o modelo de consumo. Estimativa, não garantia. |
+| **Energy source** | electric, gasoline, ethanol, diesel or cng. The vehicle declares the sources; each one has its own consumption. Flex shares one tank between gasoline and ethanol. |
+| **Energy unit** | Canonical unit per source: kWh for electricity, liters for liquids, kg for CNG. |
+| **Energy quantity** | Amount of energy of a source, in its canonical unit. Quantities from different sources are **never** converted or added together. |
+| **Consumption** | Average energy per 100 km of a source. Stored canonically; converted only for display. |
+| **Energy level** | Current amount in the battery/tank, per source, as a percentage of capacity or equivalent amount. |
+| **Charging connector** | Supported plug standard. The vehicle can have several; the plan filters compatible stations by connector and power. |
+| **Price per unit** | Money charged per kWh, liter or kg at a station, in the station's currency. |
+| **Regional average price** | Fallback price for a source, region and currency when the station price is missing. If that is also missing, the cost is unknown. |
+| **Forecast** | Pre-trip estimate: distance, duration, energy per source and approximate cost. It does not require live telemetry. |
+| **Cost** | Approximate money for the energy of a trip/leg. Unknown when price or rate is missing. **Never** zero by default. |
+| **Reference currency** | Display currency chosen by the driver, by ISO 4217 code. Every cost appears in it. |
+| **Manual rate** | Conversion rate defined by the driver (e.g.: 1 BRL = X reference units). v0.0.1 has no automatic refresh. |
+| **Money** | Integer in the minor unit (cents) + ISO 4217 code. Float and addition across currencies are forbidden. |
+| **Elevation** | Height in meters. Gain and loss are mandatory inputs to every energy estimate. |
+| **Range** | Estimated distance the vehicle still covers with the current energy, under the consumption model. An estimate, not a guarantee. |
 
-## 4. Dados e sincronização
+## 4. Data and synchronization
 
-| Termo | Definição |
+| Term | Definition |
 |---|---|
-| **Telemetry** | Quadros de sensores com timestamp (velocidade, nível, consumo, odômetro), de OBD-II ou sensores do dispositivo. Informa rastreio; não é a previsão. |
-| **Idempotency key** | `Idempotency-Key` gerada pelo cliente **na captura** do reporte. Sobrevive a restart e acompanha toda tentativa; replay nunca duplica nem soma confirmação. |
-| **Pending queue** | Reportes offline aguardando upload. Sobem do mais antigo; sucesso sai; falha incrementa tentativas. |
-| **Upload attempt** | Uma tentativa de entregar um reporte. Após `MAX_UPLOAD_ATTEMPTS` (5), o retry automático para. |
-| **Peer swarm** | Troca direta entre nós por WebRTC. O servidor é seed/rendezvous e não vê conteúdo. Núcleo da v0.0.1. |
-| **Envelope P2P** | Mensagem JSON canônica assinada (Ed25519) com tópico, tipo, `id`, `ts_ms`, chave de sessão e `sig`; sem conta. |
-| **Peer ref** | Alias efêmero (`pr_…`) derivado de HMAC por nó/época/célula. Identifica a sessão; o peer também vê o IP da conexão direta. |
-| **Peer ref inválido** | `peer_ref` com formato/época/célula errada ou inexistente; não é encaminhado e conta para o backoff. |
-| **Backoff de peer_ref** | Espera exponencial (1, 2, 4, 8, 16 s; teto 300 s) após tentativa inválida. |
-| **IP ban** | Bloqueio de 24 h por 5 violações em 10 min; chave `HMAC(IP_HASH_SECRET, ip)`, revogável no admin. |
-| **Snapshot comunitário** | Estado de uma `cell`/tópico com `cursor`/`updated_at_ms`; clientes trocam entre si e o BE é apenas mais um peer. |
-| **Node** | Instância autenticada e online do app. `node_id` é privado do dono/servidor; TTL e heartbeat. |
-| **Seed de rede** | Nó sempre online operado pelo servidor que apresenta peers e encaminha sinalização; não guarda conteúdo efêmero de peer. Os pods comunitários podem persistir dados comunitários. |
-| **Seed estático** | Artefatos públicos e imutáveis (tiles, catálogo, assets) em S3 somente leitura; nativo lê direto, PWA via proxy. |
-| **Seed swarm** | Peers que anunciam e transferem objetos de seed por WebRTC, reduzindo o egress do S3. |
-| **Seed chunk** | Bloco de 16 KiB de um objeto de seed, verificado por hash e reordenado pelo receptor. |
-| **Seed hit** | Objeto de seed obtido de um peer em vez do S3; mede o alívio da taxa do MEGA. |
-| **Pod comunitário** | Serviço WebRTC always-on independente (`hazard`/`traffic`/`traffic_signal`); valida/persiste no próprio store. |
-| **PostGIS** | Extensão do Postgres usada para consultas geográficas dos dados comunitários. |
-| **Traffic signal** | Estado de semáforo (`red`/`yellow`/`green`/`unknown`) com fonte, confiança e validade. |
-| **Dataset** | Allowlist lógica de seed (`tiles`, `catalog`, `assets`) mapeada para um bucket S3. |
-| **Chave S3 read-only** | Credencial que só lê buckets; o boot do servidor prova que escrever/remover falha. |
-| **Interest region** | Célula/tópico que o motorista acompanha; armazenada localmente, nunca enviada ao servidor. |
-| **Rendezvous** | Consulta por célula/tópico que devolve peers da célula (`peer_ref` + chave + capacidades; o IP aparece no ICE). |
-| **SDP** | Offer/answer da sessão WebRTC; gerado pelos clientes e trocado pelo `signal` self-hosted. |
-| **STUN** | Servidor que descobre o endereço público (`srflx`) sem relay. |
-| **ICE** | Coleta/seleção de pares `host`/`srflx`/`relay`; SDP é self-hosted, ICE usa Cloudflare. |
-| **IPv6-first** | Priorizar candidatos/pares IPv6; IPv4 e TURN são fallback. |
-| **TURN Cloudflare** | Relay gerenciado pela Cloudflare para NAT/firewall; credencial efêmera emitida pelo BE. |
-| **Signaling** | WebSocket que encaminha SDP/ICE; sem fila, sem histórico e sem payload de feature. |
-| **Epoch** | Janela de rotação do `peer_ref` (10 min) e do nó. |
-| **Schema fingerprint** | Hash constante da definição de schema. Divergência no alpha recria o store; não é migração. |
+| **Telemetry** | Sensor frames with timestamp (speed, level, consumption, odometer), from OBD-II or device sensors. It informs tracking; it is not the forecast. |
+| **Idempotency key** | `Idempotency-Key` generated by the client **at capture** of the report. Survives restart and accompanies every attempt; replay never duplicates nor adds confirmation. |
+| **Pending queue** | Offline reports waiting for upload. They go up oldest first; success leaves the queue; failure increments attempts. |
+| **Upload attempt** | One attempt to deliver a report. After `MAX_UPLOAD_ATTEMPTS` (5), automatic retry stops. |
+| **Peer swarm** | Direct exchange between nodes over WebRTC. The server is seed/rendezvous and does not see content. Core of v0.0.1. |
+| **P2P envelope** | Canonical signed JSON message (Ed25519) with topic, type, `id`, `ts_ms`, session key and `sig`; no account. |
+| **Peer ref** | Ephemeral alias (`pr_…`) derived from HMAC per node/epoch/cell. Identifies the session; the peer also sees the IP of the direct connection. |
+| **Invalid peer ref** | `peer_ref` with wrong or nonexistent format/epoch/cell; it is not forwarded and counts toward the backoff. |
+| **peer_ref backoff** | Exponential wait (1, 2, 4, 8, 16 s; 300 s cap) after an invalid attempt. |
+| **IP ban** | 24 h block for 5 violations in 10 min; key `HMAC(IP_HASH_SECRET, ip)`, revocable in admin. |
+| **Community snapshot** | State of a `cell`/topic with `cursor`/`updated_at_ms`; clients exchange with each other and the BE is just another peer. |
+| **Node** | Authenticated, online instance of the app. `node_id` is private to the owner/server; TTL and heartbeat. |
+| **Network seed** | Always-on node operated by the server that introduces peers and forwards signaling; it does not keep ephemeral peer content. Community pods may persist community data. |
+| **Static seed** | Public, immutable artifacts (tiles, catalog, assets) in read-only S3; native reads directly, PWA via proxy. |
+| **Seed swarm** | Peers that announce and transfer seed objects over WebRTC, reducing S3 egress. |
+| **Seed chunk** | 16 KiB block of a seed object, verified by hash and reordered by the receiver. |
+| **Seed hit** | Seed object obtained from a peer instead of S3; measures the relief on the MEGA fee. |
+| **Community pod** | Independent always-on WebRTC service (`hazard`/`traffic`/`traffic_signal`); validates/persists in its own store. |
+| **PostGIS** | Postgres extension used for geographic queries over community data. |
+| **Traffic signal** | State of a traffic signal (`red`/`yellow`/`green`/`unknown`) with source, confidence and validity. |
+| **Dataset** | Logical seed allowlist (`tiles`, `catalog`, `assets`) mapped to an S3 bucket. |
+| **S3 read-only key** | Credential that only reads buckets; server boot proves that writing/removing fails. |
+| **Interest region** | Cell/topic the driver follows; stored locally, never sent to the server. |
+| **Rendezvous** | Query by cell/topic that returns peers of the cell (`peer_ref` + key + capabilities; the IP appears in ICE). |
+| **SDP** | Offer/answer of the WebRTC session; generated by the clients and exchanged by the self-hosted `signal`. |
+| **STUN** | Server that discovers the public address (`srflx`) without relay. |
+| **ICE** | Collection/selection of `host`/`srflx`/`relay` pairs; SDP is self-hosted, ICE uses Cloudflare. |
+| **IPv6-first** | Prioritize IPv6 candidates/pairs; IPv4 and TURN are fallback. |
+| **Cloudflare TURN** | Relay managed by Cloudflare for NAT/firewall; ephemeral credential issued by the BE. |
+| **Signaling** | WebSocket that forwards SDP/ICE; no queue, no history and no feature payload. |
+| **Epoch** | Rotation window of the `peer_ref` (10 min) and of the node. |
+| **Schema fingerprint** | Constant hash of the schema definition. Divergence in alpha recreates the store; it is not a migration. |
 
-## 5. Arquitetura
+## 5. Architecture
 
-| Termo | Definição |
+| Term | Definition |
 |---|---|
-| **Runtime** | Alvo com domínio próprio: Rust (servidor), TypeScript (PWA), Kotlin (Android), Swift (iOS). |
-| **Account** | Identidade OIDC (Google/Apple/Microsoft) que só o servidor conhece; `account_id` opaco. |
-| **Server** | Conjunto de serviços mínimos: identidade, diretório, sinalização, TURN broker, seed e pods comunitários. |
-| **BE** | Conjunto de serviços always-on do backend; inclui os pods comunitários e não tem API HTTP de feature. |
-| **Pool comunitário** | Conjunto de pods WebRTC independentes, cada um com seu store; entram como peers, sem líder. |
-| **Database-per-service** | Cada pod tem seu Postgres/Redis; nenhum lê o store do outro e não há replicação entre pods. |
-| **Signal catalog** | Ponto/URL/timing do semáforo no Postgres do pod `traffic_signal`. |
-| **Signal state** | Cor atual do semáforo, só no Redis do pod `traffic_signal`, TTL 10 min. |
-| **Cobertura global** | Pod cobre todas as `cell`/`topic`; `radius_m`/`priority` são dimensões de consulta, não partições. |
-| **Ingestão** | Job do pod que baixa/valida/normaliza fonte externa e grava no DB ou S3 + índice. |
-| **Object index** | Postgres do serviço `seed` que indexa `dataset/key/sha256/bbox/cell/licença` dos objetos S3. |
-| **Domain** | Modelos, regras, use cases e portas de um runtime. Sem I/O, framework, banco, plataforma ou UI. |
-| **Use case** | Uma operação de negócio, escrita VerbNoun (`PlanTrip`, `SelectDestination`, `SetVehicle`, `EvaluateSpeedLimit`). Lista entradas, saídas e erros tipados; depende só de portas. |
-| **Port** | Interface que o domínio precisa do mundo externo, com doc comment de entradas, saídas, unidades, erros e invariantes. |
-| **Adapter** | Implementação concreta de uma porta para uma tecnologia. Traduz; **nunca decide** regra. |
-| **Fake** | Adapter em memória determinístico para teste rápido. Emite log estruturado de chamadas para o QA comparar com o real. |
-| **Contract test** | Suíte compartilhada que todo adapter de uma porta precisa passar — fake e real. |
-| **UI adapter** | Camada de interface de uma tela. Propriedades = entradas ou valores exibidos; métodos = ações de UI. |
-| **UI action** | Toque, swipe, tecla ou comando de voz. Conceito de adapter; mapeia para um use case e nunca aparece no domínio. |
-| **Behavior contract** | Especificação compartilhada em `spec/`: requisitos, regras, fixtures JSON e cenários Gherkin. |
-| **Fixture** | JSON de entrada + saída esperada que prova uma regra. Regra em mais de um runtime tem fixture, e todo runtime a executa no CI. |
-| **Drift** | Runtime divergindo de uma fixture compartilhada ou de outro runtime. É teste falhando, não opinião de review. |
-| **Decision (`D<n>`)** | Decisão do owner com data, resposta e palavras dele. |
-| **ADR** | Architecture Decision Record em `docs/adr/`, para escolhas difíceis de reverter. |
-| **Prototype** | PWA descartável da fase de requirements (D9) com testes Playwright. Valida a ideia; não é runtime nem fonte da verdade. |
+| **Runtime** | Target with its own domain: Rust (server), TypeScript (PWA), Kotlin (Android), Swift (iOS). |
+| **Account** | OIDC identity (Google/Apple/Microsoft) that only the server knows; opaque `account_id`. |
+| **Server** | Set of minimal services: identity, directory, signaling, TURN broker, seed and community pods. |
+| **BE** | Set of always-on backend services; includes the community pods and has no feature HTTP API. |
+| **Community pool** | Set of independent WebRTC pods, each with its own store; they join as peers, with no leader. |
+| **Database-per-service** | Each pod has its own Postgres/Redis; none reads another's store and there is no replication between pods. |
+| **Signal catalog** | Point/URL/timing of the traffic signal in the Postgres of the `traffic_signal` pod. |
+| **Signal state** | Current color of the traffic signal, only in the Redis of the `traffic_signal` pod, TTL 10 min. |
+| **Global coverage** | The pod covers every `cell`/`topic`; `radius_m`/`priority` are query dimensions, not partitions. |
+| **Ingestion** | Pod job that downloads/validates/normalizes an external source and writes to the DB or S3 + index. |
+| **Object index** | Postgres of the `seed` service that indexes `dataset/key/sha256/bbox/cell/license` of the S3 objects. |
+| **Domain** | Models, rules, use cases and ports of a runtime. No I/O, framework, database, platform or UI. |
+| **Use case** | A business operation, written VerbNoun (`PlanTrip`, `SelectDestination`, `SetVehicle`, `EvaluateSpeedLimit`). Lists inputs, outputs and typed errors; depends only on ports. |
+| **Port** | Interface the domain needs from the outside world, with a doc comment of inputs, outputs, units, errors and invariants. |
+| **Adapter** | Concrete implementation of a port for a technology. It translates; it **never decides** a rule. |
+| **Fake** | Deterministic in-memory adapter for fast testing. Emits a structured log of calls so QA can compare it with the real one. |
+| **Contract test** | Shared suite that every adapter of a port must pass — fake and real. |
+| **UI adapter** | Interface layer of a screen. Properties = inputs or displayed values; methods = UI actions. |
+| **UI action** | Tap, swipe, key or voice command. An adapter concept; maps to a use case and never appears in the domain. |
+| **Behavior contract** | Shared specification in `spec/`: requirements, rules, JSON fixtures and Gherkin scenarios. |
+| **Fixture** | Input JSON + expected output that proves a rule. A rule in more than one runtime has a fixture, and every runtime runs it in CI. |
+| **Drift** | A runtime diverging from a shared fixture or from another runtime. It is a failing test, not a review opinion. |
+| **Decision (`D<n>`)** | Owner decision with date, answer and the owner's own words. |
+| **ADR** | Architecture Decision Record in `docs/adr/`, for choices that are hard to revert. |
+| **Prototype** | Disposable PWA from the requirements phase (D9) with Playwright tests. Validates the idea; it is not a runtime nor the source of truth. |
 
-## 6. Unidades e formatos canônicos
+## 6. Canonical units and formats
 
-| Quantidade | Forma canônica | Unidades de display | Observação |
+| Quantity | Canonical form | Display units | Note |
 |---|---|---|---|
-| Distância | metros (`f64`) | km, milhas, auto | legs e comparação de aceitação usam metros |
-| Duração | segundos (`f64`) | minutos, horas, hora do dia | ETA mostra hora + restante |
-| Velocidade | m/s (`f64`) | km/h, mph | GPS pode entregar m/s; converta no adapter |
-| Energia | kWh, L ou kg por fonte | mesma unidade da fonte | nunca converter eletricidade em litros |
-| Consumo | por 100 km por fonte | L/100 km, L/km, km/L, kWh/100 km | armazenado canônico; display converte |
-| Preço unitário | inteiro em micros por kWh/L/kg | moeda do posto por unidade | posto vence média regional |
-| Dinheiro | inteiro em unidade menor + ISO 4217 | moeda de referência | sem float; sem soma entre moedas |
-| Coordenadas | graus decimais WGS84 | não aparecem na UI normal | só lugar/endereço/nome; debug explícito |
-| Altitude | metros | metros | ganho/perda alimentam energia |
-| Timestamp | ms desde epoch UTC | hora local | captura offline preservada |
-| Heading | graus no sentido horário desde o norte, 0–359 | seta no mapa | pareado com a posição no reporte |
-| Precisão de GPS | metros | círculo de precisão | desconhecida quando a fonte não informa |
-| Potência | kW | kW | filtra carregador compatível |
+| Distance | meters (`f64`) | km, miles, auto | legs and acceptance comparison use meters |
+| Duration | seconds (`f64`) | minutes, hours, time of day | ETA shows time + remainder |
+| Speed | m/s (`f64`) | km/h, mph | GPS may deliver m/s; convert in the adapter |
+| Energy | kWh, L or kg per source | same unit as the source | never convert electricity into liters |
+| Consumption | per 100 km per source | L/100 km, L/km, km/L, kWh/100 km | stored canonical; display converts |
+| Unit price | integer in micros per kWh/L/kg | station currency per unit | station beats regional average |
+| Money | integer in minor unit + ISO 4217 | reference currency | no float; no addition across currencies |
+| Coordinates | decimal degrees WGS84 | do not appear in the normal UI | only place/address/name; explicit debug |
+| Altitude | meters | meters | gain/loss feed energy |
+| Timestamp | ms since UTC epoch | local time | offline capture preserved |
+| Heading | degrees clockwise from north, 0–359 | arrow on the map | paired with the position in the report |
+| GPS accuracy | meters | accuracy circle | unknown when the source does not report it |
+| Power | kW | kW | filters compatible charger |
 
-## 7. Regras de nomes
+## 7. Naming rules
 
-- Use cases em VerbNoun. Nomes de domínio são de negócio: `SelectDestination`, não `clickMap`.
-- Verbos de UI (`tap`, `click`, `swipe`, `scroll`) vivem em adapters de UI e **nunca** no domínio.
-- Use "driver", não "user". "Veículo" cobre carro, moto e caminhão; "carro" só quando o assunto é carro.
-- "Trip" para a jornada, "route" para o caminho. Não use como sinônimos.
-- "Stop" só para waypoint intermediário; "waypoint" cobre origem, paradas e destino.
-- "Energy" é o supertipo; "fuel" só para gasolina, etanol, diesel e GNV.
-- Escreva "unknown" quando falta dado. Nunca zero, vazio ou offline.
-- Sempre declare a moeda junto do valor.
-- Cenários: `S1`–`S4`, `M1`–`M4`, `L1`–`L2`. Marcos: `Marco 1`–`Marco 9`. Regras: `M<n>-<AREA>-<NNN>`.
-- Identificadores, comentários e documentos técnicos em inglês; texto de usuário só em catálogo.
+- Use cases in VerbNoun. Domain names are business names: `SelectDestination`, not `clickMap`.
+- UI verbs (`tap`, `click`, `swipe`, `scroll`) live in UI adapters and **never** in the domain.
+- Use "driver", not "user". "Vehicle" covers car, motorcycle and truck; "car" only when the subject is a car.
+- "Trip" for the journey, "route" for the path. Do not use them as synonyms.
+- "Stop" only for an intermediate waypoint; "waypoint" covers origin, stops and destination.
+- "Energy" is the supertype; "fuel" only for gasoline, ethanol, diesel and CNG.
+- Write "unknown" when data is missing. Never zero, empty or offline.
+- Always state the currency together with the value.
+- Scenarios: `S1`–`S4`, `M1`–`M4`, `L1`–`L2`. Milestones: `Milestone 1`–`Milestone 9`. Rules: `M<n>-<AREA>-<NNN>`.
+- Identifiers, comments and technical documents in English; user text only in the catalog.
 
-## 8. Termos a evitar
+## 8. Terms to avoid
 
-| Evite | Use | Por quê |
+| Avoid | Use | Why |
 |---|---|---|
-| user | driver | O produto tem um tipo de ator; "user" esconde o contexto de direção. |
-| click, tap no domínio | a ação de negócio (`SelectDestination`) | O domínio modela operações, não dispositivos de entrada. |
-| fuel para eletricidade | energy | Eletricidade não é combustível; "energy" cobre todas as fontes. |
-| percentual de bateria para veículo multi-fonte | nível por fonte | Um percentual único é ambíguo. |
-| map pack | offline pack | O pack inclui mapa, perigos e trânsito. |
-| custo 0 | custo desconhecido | Preço/taxa ausente precisa aparecer como desconhecido. |
-| M1 para milestone | Marco 1 | `M1` é o cenário médio 1. |
-| "estimativa" para preço | `unknown` | Estimativa inventada viola a promessa de honestidade. |
+| user | driver | The product has one actor type; "user" hides the driving context. |
+| click, tap in the domain | the business action (`SelectDestination`) | The domain models operations, not input devices. |
+| fuel for electricity | energy | Electricity is not fuel; "energy" covers all sources. |
+| battery percentage for a multi-source vehicle | level per source | A single percentage is ambiguous. |
+| map pack | offline pack | The pack includes map, hazards and traffic. |
+| cost 0 | unknown cost | A missing price/rate must appear as unknown. |
+| M1 for milestone | Milestone 1 | `M1` is medium scenario 1. |
+| "estimate" for price | `unknown` | An invented estimate violates the honesty promise. |
