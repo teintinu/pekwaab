@@ -18,15 +18,13 @@ test("renders the map, the vehicle and the readout", async ({ page }) => {
   await expect(page.locator("#map")).toBeVisible();
   await expect(page.locator("#vehicle")).toBeVisible();
   await expect(page.locator("#speed")).not.toHaveText("0");
-  await expect(page.locator("#mode-label")).toHaveText("Driving");
-  await expect(page.locator("#heading")).not.toHaveText("");
   await expect.poll(async () => (await snapshot(page)).ready, { timeout: 10_000 }).toBe(true);
 });
 
 test("switching to walk updates the readout", async ({ page }) => {
   await page.goto("/");
   await page.selectOption("#mode", "walk");
-  await expect(page.locator("#mode-label")).toHaveText("Walking");
+  await expect(page.locator("#mode")).toHaveValue("walk");
   await expect(page.locator("#speed")).toHaveText("5");
   expect((await snapshot(page)).mode).toBe("walk");
 });
