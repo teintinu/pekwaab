@@ -10,7 +10,7 @@
   "scripts": {
     "build": "bun build apps/web/src/index.ts --target browser --outdir .build/web",
     "lint": "tsc --noEmit",
-    "test": "bun test packages apps",
+    "test": "bun test",
     "spec:lint": "bun run spec/tools/lint.ts",
     "spec:verify": "bun run spec/tools/verify.ts"
   },
