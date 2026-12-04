@@ -10,10 +10,14 @@
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,
+    "jsx": "react-jsx",
+    "types": ["bun"],
     "forceConsistentCasingInFileNames": true
   },
   "include": [
     "apps/*/src/**/*.ts",
+    "apps/*/src/**/*.tsx",
+    "apps/*/vite.config.ts",
     "packages/*/src/**/*.ts",
     "spec/tools/**/*.ts"
   ]
