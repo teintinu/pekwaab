@@ -228,6 +228,9 @@ pub trait Hasher: Send + Sync {
 
     /// `BASE64URL(SHA256(verifier))` used by PKCE S256.
     fn pkce_s256(&self, verifier: &str) -> String;
+
+    /// HMAC-SHA256 of `message` under `key`, lowercase hex.
+    fn hmac_sha256_hex(&self, key: &str, message: &str) -> String;
 }
 
 /// Wall clock used by expirations so tests can control time.
