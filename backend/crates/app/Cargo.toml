@@ -10,4 +10,8 @@ name = "pekwaab-server"
 path = "src/main.rs"
 
 [dependencies]
+axum.workspace = true
+pekwaab-adapters.workspace = true
 pekwaab-domain.workspace = true
+pekwaab-services.workspace = true
+tokio.workspace = true

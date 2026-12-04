@@ -7,3 +7,4 @@ license.workspace = true
 
 [dependencies]
 pekwaab-domain.workspace = true
+rust-s3.workspace = true
