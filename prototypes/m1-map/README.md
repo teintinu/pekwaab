@@ -13,7 +13,7 @@ bun install
 bun run dev        # http://localhost:5173
 bun run build
 bunx playwright install chromium
-bun test           # Playwright
+bun run test       # Playwright
 ```
 
 ## Covered scenarios
