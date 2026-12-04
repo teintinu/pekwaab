@@ -1141,7 +1141,7 @@ mod signal_tests {
     use axum::body::Body;
     use axum::http::{Request, StatusCode};
     use pekwaab_domain::auth::{AccountId, AuthError, Clock, Hasher, TokenSource};
-    use pekwaab_domain::node::{IceServer, TurnBroker};
+    use pekwaab_domain::node::{IceServer, NodeKind, NodeRegistration, TurnBroker};
     use pekwaab_domain::seed::BoxFuture;
     use std::sync::atomic::{AtomicI64, AtomicUsize, Ordering};
     use std::sync::Arc;
@@ -1232,6 +1232,143 @@ mod signal_tests {
 
         hub.unregister("nd_bob");
         assert!(!hub.send("nd_bob", "late".to_owned()));
+    }
+
+    async fn connect_ws(addr: std::net::SocketAddr, node_id: &str) -> tokio::net::TcpStream {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let mut stream = tokio::net::TcpStream::connect(addr).await.unwrap();
+        // RFC 6455 sample key; the server only hashes it.
+        let request = format!(
+            "GET /v1/signal?node_id={node_id} HTTP/1.1\r\nHost: {addr}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\nAuthorization: Bearer token\r\n\r\n"
+        );
+        stream.write_all(request.as_bytes()).await.unwrap();
+        let mut headers = Vec::new();
+        let mut byte = [0_u8; 1];
+        while !headers.ends_with(b"\r\n\r\n") {
+            stream.read_exact(&mut byte).await.unwrap();
+            headers.push(byte[0]);
+        }
+        let head = String::from_utf8_lossy(&headers);
+        assert!(
+            head.starts_with("HTTP/1.1 101"),
+            "unexpected response: {head}"
+        );
+        stream
+    }
+
+    async fn send_text(stream: &mut tokio::net::TcpStream, text: &str) {
+        use tokio::io::AsyncWriteExt;
+        let payload = text.as_bytes();
+        let mask = [1_u8, 2, 3, 4];
+        let mut frame = vec![0x81];
+        assert!(payload.len() < 126);
+        frame.push(0x80 | payload.len() as u8);
+        frame.extend_from_slice(&mask);
+        frame.extend(
+            payload
+                .iter()
+                .enumerate()
+                .map(|(index, byte)| byte ^ mask[index % 4]),
+        );
+        stream.write_all(&frame).await.unwrap();
+    }
+
+    async fn read_text(stream: &mut tokio::net::TcpStream) -> serde_json::Value {
+        use tokio::io::AsyncReadExt;
+        let mut header = [0_u8; 2];
+        stream.read_exact(&mut header).await.unwrap();
+        assert_eq!(header[0] & 0x80, 0x80, "expected a final frame");
+        assert_eq!(header[1] & 0x80, 0, "server frames are not masked");
+        let mut length = usize::from(header[1] & 0x7f);
+        if length == 126 {
+            let mut extended = [0_u8; 2];
+            stream.read_exact(&mut extended).await.unwrap();
+            length = usize::from(u16::from_be_bytes(extended));
+        }
+        let mut payload = vec![0_u8; length];
+        stream.read_exact(&mut payload).await.unwrap();
+        serde_json::from_slice(&payload).unwrap()
+    }
+
+    #[tokio::test]
+    async fn two_clients_complete_a_signaling_session() {
+        let clock = Arc::new(ManualClock(AtomicI64::new(1_000_000)));
+        let nodes = Arc::new(NodeService::new(
+            "secret".to_owned(),
+            clock.clone(),
+            Arc::new(CounterTokens(AtomicUsize::new(0))),
+            Arc::new(TestHasher),
+        ));
+        let account = AccountId::parse("acc-1").unwrap();
+        let alice = nodes
+            .register(
+                account.clone(),
+                NodeRegistration {
+                    kind: NodeKind::User,
+                    cell: Some("6gkzw".to_owned()),
+                    prefer_ipv6: true,
+                    capabilities: vec!["hazard".to_owned()],
+                    public_key: "a".to_owned(),
+                },
+            )
+            .unwrap();
+        let bob = nodes
+            .register(
+                account.clone(),
+                NodeRegistration {
+                    kind: NodeKind::User,
+                    cell: Some("6gkzw".to_owned()),
+                    prefer_ipv6: true,
+                    capabilities: vec!["hazard".to_owned()],
+                    public_key: "b".to_owned(),
+                },
+            )
+            .unwrap();
+        let state = P2pState::new(
+            nodes,
+            Arc::new(AllowSessions),
+            Arc::new(FakeTurn),
+            clock,
+            "wss://api.example.test/v1/signal".to_owned(),
+            "/v1/turn".to_owned(),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            axum::serve(listener, router(state)).await.unwrap();
+        });
+
+        let mut client_a = connect_ws(address, &alice.node_id).await;
+        let mut client_b = connect_ws(address, &bob.node_id).await;
+
+        send_text(
+            &mut client_a,
+            &serde_json::json!({
+                "to": bob.peer_ref,
+                "kind": "offer",
+                "payload": { "sdp": "v=0" }
+            })
+            .to_string(),
+        )
+        .await;
+        let offer = read_text(&mut client_b).await;
+        assert_eq!(offer["kind"], "offer");
+        assert_eq!(offer["from"], alice.peer_ref);
+        assert_eq!(offer["payload"]["sdp"], "v=0");
+
+        send_text(
+            &mut client_b,
+            &serde_json::json!({
+                "to": alice.peer_ref,
+                "kind": "answer",
+                "payload": { "sdp": "v=0-answer" }
+            })
+            .to_string(),
+        )
+        .await;
+        let answer = read_text(&mut client_a).await;
+        assert_eq!(answer["kind"], "answer");
+        assert_eq!(answer["from"], bob.peer_ref);
     }
 
     #[tokio::test]
