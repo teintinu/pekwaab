@@ -146,9 +146,136 @@ fn parse_datasets(raw: &str) -> Result<Vec<DatasetConfig>, ConfigError> {
     Ok(datasets)
 }
 
+/// One OIDC provider the server can act as a confidential client for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Provider {
+    /// Google identity.
+    Google,
+    /// Apple identity.
+    Apple,
+    /// Microsoft identity.
+    Microsoft,
+}
+
+/// Configuration of a single OIDC provider.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProviderConfig {
+    /// Which provider this is.
+    pub provider: Provider,
+    /// OIDC client id.
+    pub client_id: String,
+    /// OIDC client secret (Google, Microsoft).
+    pub client_secret: Option<String>,
+    /// Microsoft tenant.
+    pub tenant: Option<String>,
+    /// Apple team id.
+    pub team_id: Option<String>,
+    /// Apple key id.
+    pub key_id: Option<String>,
+    /// Apple private key.
+    pub private_key: Option<String>,
+}
+
+/// Authentication configuration: public base URL and enabled providers.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AuthConfig {
+    /// Public base URL used to build the redirect URI.
+    pub public_base_url: String,
+    /// Providers that have a complete configuration.
+    pub providers: Vec<ProviderConfig>,
+}
+
+impl AuthConfig {
+    /// Read the OIDC configuration, or `None` when no provider is configured.
+    ///
+    /// # Errors
+    /// Returns [`ConfigError`] when a provider is partially configured or the
+    /// public base URL is missing or invalid.
+    pub fn from_env<F>(get: F) -> Result<Option<Self>, ConfigError>
+    where
+        F: Fn(&str) -> Option<String>,
+    {
+        let mut providers = Vec::new();
+
+        if any_present(&get, &["OIDC_GOOGLE_CLIENT_ID", "OIDC_GOOGLE_SECRET"]) {
+            providers.push(ProviderConfig {
+                provider: Provider::Google,
+                client_id: required(&get, "OIDC_GOOGLE_CLIENT_ID")?,
+                client_secret: Some(required(&get, "OIDC_GOOGLE_SECRET")?),
+                tenant: None,
+                team_id: None,
+                key_id: None,
+                private_key: None,
+            });
+        }
+
+        if any_present(
+            &get,
+            &[
+                "OIDC_APPLE_CLIENT_ID",
+                "OIDC_APPLE_TEAM_ID",
+                "OIDC_APPLE_KEY_ID",
+                "OIDC_APPLE_PRIVATE_KEY",
+            ],
+        ) {
+            providers.push(ProviderConfig {
+                provider: Provider::Apple,
+                client_id: required(&get, "OIDC_APPLE_CLIENT_ID")?,
+                client_secret: None,
+                tenant: None,
+                team_id: Some(required(&get, "OIDC_APPLE_TEAM_ID")?),
+                key_id: Some(required(&get, "OIDC_APPLE_KEY_ID")?),
+                private_key: Some(required(&get, "OIDC_APPLE_PRIVATE_KEY")?),
+            });
+        }
+
+        if any_present(
+            &get,
+            &[
+                "OIDC_MICROSOFT_CLIENT_ID",
+                "OIDC_MICROSOFT_SECRET",
+                "OIDC_MICROSOFT_TENANT",
+            ],
+        ) {
+            providers.push(ProviderConfig {
+                provider: Provider::Microsoft,
+                client_id: required(&get, "OIDC_MICROSOFT_CLIENT_ID")?,
+                client_secret: Some(required(&get, "OIDC_MICROSOFT_SECRET")?),
+                tenant: Some(required(&get, "OIDC_MICROSOFT_TENANT")?),
+                team_id: None,
+                key_id: None,
+                private_key: None,
+            });
+        }
+
+        if providers.is_empty() {
+            return Ok(None);
+        }
+
+        let public_base_url = required(&get, "AUTH_PUBLIC_BASE_URL")?;
+        if !(public_base_url.starts_with("https://") || public_base_url.starts_with("http://")) {
+            return Err(ConfigError::Invalid("AUTH_PUBLIC_BASE_URL"));
+        }
+
+        Ok(Some(Self {
+            public_base_url,
+            providers,
+        }))
+    }
+}
+
+fn any_present<F>(get: &F, names: &[&str]) -> bool
+where
+    F: Fn(&str) -> Option<String>,
+{
+    names
+        .iter()
+        .any(|name| get(name).is_some_and(|value| !value.trim().is_empty()))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{ConfigError, SeedConfig};
+    use super::{AuthConfig, ConfigError, Provider, SeedConfig};
     use std::collections::HashMap;
 
     fn env(pairs: &[(&str, &str)]) -> HashMap<String, String> {
@@ -266,6 +393,89 @@ mod tests {
         assert_eq!(
             SeedConfig::from_env(|key| values.get(key).cloned()),
             Err(ConfigError::Invalid("S3_FORCE_PATH_STYLE"))
+        );
+    }
+    #[test]
+    fn auth_is_disabled_without_providers() {
+        let empty = env(&[]);
+        assert_eq!(
+            AuthConfig::from_env(|key| empty.get(key).cloned()),
+            Ok(None)
+        );
+    }
+
+    #[test]
+    fn parses_google_apple_and_microsoft() {
+        let values = env(&[
+            ("OIDC_GOOGLE_CLIENT_ID", "g-id"),
+            ("OIDC_GOOGLE_SECRET", "g-secret"),
+            ("OIDC_APPLE_CLIENT_ID", "a-id"),
+            ("OIDC_APPLE_TEAM_ID", "team"),
+            ("OIDC_APPLE_KEY_ID", "key"),
+            ("OIDC_APPLE_PRIVATE_KEY", "pem"),
+            ("OIDC_MICROSOFT_CLIENT_ID", "m-id"),
+            ("OIDC_MICROSOFT_SECRET", "m-secret"),
+            ("OIDC_MICROSOFT_TENANT", "common"),
+            ("AUTH_PUBLIC_BASE_URL", "https://api.example.test"),
+        ]);
+        let config = AuthConfig::from_env(|key| values.get(key).cloned())
+            .unwrap()
+            .unwrap();
+        assert_eq!(config.providers.len(), 3);
+        assert_eq!(config.public_base_url, "https://api.example.test");
+        assert!(config
+            .providers
+            .iter()
+            .any(|p| p.provider == Provider::Google));
+        assert_eq!(
+            config
+                .providers
+                .iter()
+                .find(|p| p.provider == Provider::Apple)
+                .and_then(|p| p.key_id.as_deref()),
+            Some("key")
+        );
+        assert_eq!(
+            config
+                .providers
+                .iter()
+                .find(|p| p.provider == Provider::Microsoft)
+                .and_then(|p| p.tenant.as_deref()),
+            Some("common")
+        );
+    }
+
+    #[test]
+    fn refuses_a_partial_provider() {
+        let values = env(&[("OIDC_GOOGLE_CLIENT_ID", "g-id")]);
+        assert_eq!(
+            AuthConfig::from_env(|key| values.get(key).cloned()),
+            Err(ConfigError::Missing("OIDC_GOOGLE_SECRET"))
+        );
+    }
+
+    #[test]
+    fn refuses_a_provider_without_a_public_base_url() {
+        let values = env(&[
+            ("OIDC_GOOGLE_CLIENT_ID", "g-id"),
+            ("OIDC_GOOGLE_SECRET", "g-secret"),
+        ]);
+        assert_eq!(
+            AuthConfig::from_env(|key| values.get(key).cloned()),
+            Err(ConfigError::Missing("AUTH_PUBLIC_BASE_URL"))
+        );
+    }
+
+    #[test]
+    fn refuses_an_invalid_public_base_url() {
+        let values = env(&[
+            ("OIDC_GOOGLE_CLIENT_ID", "g-id"),
+            ("OIDC_GOOGLE_SECRET", "g-secret"),
+            ("AUTH_PUBLIC_BASE_URL", "api.example.test"),
+        ]);
+        assert_eq!(
+            AuthConfig::from_env(|key| values.get(key).cloned()),
+            Err(ConfigError::Invalid("AUTH_PUBLIC_BASE_URL"))
         );
     }
 }
