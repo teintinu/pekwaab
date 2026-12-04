@@ -133,13 +133,41 @@ async fn build_auth(config: &AuthConfig) -> (Router, usize) {
             "{}/v1/auth/callback/{id}",
             config.public_base_url.trim_end_matches('/')
         );
-        // Apple signs the client secret from its private key; that flow is not
-        // implemented yet, so Apple stays disabled instead of failing at boot.
-        let Some(client_secret) = provider.client_secret.as_deref() else {
-            eprintln!("auth: provider {id} disabled (client secret generation not implemented)");
-            continue;
+        let client_secret = match provider.client_secret.as_deref() {
+            Some(secret) => secret.to_owned(),
+            None if provider.provider == Provider::Apple => {
+                let (Some(team_id), Some(key_id), Some(private_key)) = (
+                    provider.team_id.as_deref(),
+                    provider.key_id.as_deref(),
+                    provider.private_key.as_deref(),
+                ) else {
+                    eprintln!("auth: provider {id} disabled (missing Apple team/key)");
+                    continue;
+                };
+                let now = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|elapsed| elapsed.as_secs())
+                    .unwrap_or_default();
+                match pekwaab_adapters::apple::client_secret(
+                    &provider.client_id,
+                    team_id,
+                    key_id,
+                    private_key,
+                    now,
+                ) {
+                    Ok(secret) => secret,
+                    Err(error) => {
+                        eprintln!("auth: provider {id} disabled: {error}");
+                        continue;
+                    }
+                }
+            }
+            None => {
+                eprintln!("auth: provider {id} disabled (missing client secret)");
+                continue;
+            }
         };
-        match OidcProvider::connect(&issuer, &provider.client_id, client_secret, &redirect_uri)
+        match OidcProvider::connect(&issuer, &provider.client_id, &client_secret, &redirect_uri)
             .await
         {
             Ok(client) => {

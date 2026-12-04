@@ -8,6 +8,7 @@ license.workspace = true
 [dependencies]
 pekwaab-domain.workspace = true
 hex.workspace = true
+jsonwebtoken.workspace = true
 openidconnect.workspace = true
 rand.workspace = true
 reqwest.workspace = true
