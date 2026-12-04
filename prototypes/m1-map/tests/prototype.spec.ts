@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 interface Snapshot {
   position: { lng: number; lat: number };
+  screen: { x: number; y: number };
   follow: boolean;
   paused: boolean;
   mode: string;
@@ -54,4 +55,16 @@ test("follow and night toggles flip state", async ({ page }) => {
   await night.click();
   await expect(night).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("body")).toHaveClass(/night/);
+});
+
+test("the vehicle stays near the bottom center while following", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForFunction(
+    () => (window as unknown as { __pekwaabProto: Snapshot }).__pekwaabProto.ready === true,
+  );
+  await page.waitForTimeout(800);
+  const { screen } = await snapshot(page);
+  const viewport = page.viewportSize()!;
+  expect(Math.abs(screen.x - viewport.width / 2)).toBeLessThan(viewport.width * 0.2);
+  expect(screen.y).toBeGreaterThan(viewport.height * 0.5);
 });

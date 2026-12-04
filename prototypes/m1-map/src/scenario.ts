@@ -17,6 +17,19 @@ export const ROUTE: [number, number][] = [
   [13.405, 52.52],
 ];
 
+/** Street names per route segment, for the instruction card. */
+export const ROUTE_STREETS = [
+  "Alte Jakobstraße",
+  "Rungestraße",
+  "Axel-Springer-Straße",
+  "Grunerstraße",
+  "Alexanderstraße",
+  "Rathausstraße",
+  "Spandauer Straße",
+  "Gertraudenstraße",
+  "Alte Jakobstraße",
+];
+
 export const ROUTE_GEOJSON = {
   type: "Feature" as const,
   properties: {},
