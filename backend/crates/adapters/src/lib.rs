@@ -4,6 +4,7 @@
 
 pub mod apple;
 pub mod clock;
+pub mod cloudflare;
 pub mod crypto;
 pub mod envelope;
 pub mod oidc;

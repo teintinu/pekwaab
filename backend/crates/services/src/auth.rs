@@ -651,7 +651,7 @@ fn error_response(error: AuthError) -> Response {
     (status, Json(json!({ "error": code }))).into_response()
 }
 
-fn token_from(headers: &HeaderMap) -> Option<String> {
+pub(crate) fn token_from(headers: &HeaderMap) -> Option<String> {
     if let Some(value) = headers
         .get(header::AUTHORIZATION)
         .and_then(|v| v.to_str().ok())
