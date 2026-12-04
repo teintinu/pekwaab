@@ -113,6 +113,8 @@ Only merges and PO statements change Stage. In-flight work is read from `git wor
 6. **Spec.** The last implementation PR of a Story updates `docs/specs/` and deletes the matching proposal.
 7. **Release.** A7.
 
+**UI evidence.** When the work touches an interface (web, native, TUI), attach screenshots — or a short recording — of the affected screens to the PR, before/after when it helps, so the PO can review without running the branch. This applies to prototypes, implementations and fixes.
+
 ## A9. Dispatch and autonomy
 - Dispatchers return orders, never do the work: GPM (keeps the project moving to completion, triages, sweeps GitHub state **and the local worktrees with `gh-flow.sh sweep all`**), SM (after every merge: cleanup, advance Stage, launch every Task that became ready), PM (slices, schedules, delegates by Stage).
 - Order format: `DISPATCH` list — `agent | task id | issue # | goal | inputs`. Specialists answer with a `REPORT` (format in `agent-contract`) and stop.
@@ -585,6 +587,9 @@ Closes #<task>
 
 ## How to run / verify
 - 
+
+## Screenshots / recording
+<UI changes: attach before/after images or a short recording; "n/a" when there is no interface change>
 
 ## Architecture notes
 <boundaries touched; any deviation and its decision link>
