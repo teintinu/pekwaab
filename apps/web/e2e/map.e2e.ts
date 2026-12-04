@@ -91,3 +91,22 @@ test("sound menu closes by itself after 1.5s", async ({ page }) => {
   await page.waitForTimeout(1_700);
   await expect(page.getByTestId("sound-menu")).toHaveCount(0);
 });
+
+test("clicking the sound button again closes the menu", async ({ page }) => {
+  await page.goto("/");
+  const button = page.getByRole("button", { name: "Sound" });
+  await button.click();
+  await expect(page.getByTestId("sound-menu")).toBeVisible();
+  await button.click();
+  await expect(page.getByTestId("sound-menu")).toHaveCount(0);
+});
+
+test("the button border shows the auto-close progress", async ({ page }) => {
+  await page.goto("/");
+  const button = page.getByRole("button", { name: "Sound" });
+  await button.click();
+  await page.waitForTimeout(700);
+  const progress = Number(await button.getAttribute("data-progress"));
+  expect(progress).toBeGreaterThan(0.2);
+  expect(progress).toBeLessThanOrEqual(1);
+});

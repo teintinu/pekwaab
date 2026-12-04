@@ -24,7 +24,7 @@ The app runs behind the feature flag `VITE_FLAG_MAP=1`; without it the app rende
 - `speed`: value and `km/h`.
 - `stats`: `arrival`, `remaining` (km), `minutes`, `cost` (fuel in EUR).
 - `actions`: `mode` (drive | walk), `pause`, `follow`, `night`, `sound`, each with its pressed state.
-- `sound`: `visible`, `options` (`mute`, `alerts`, `all`), `selected`.
+- `sound`: `visible`, `progress` (0..1 for the auto-close ring), `options` (`mute`, `alerts`, `all`), `selected`.
 - `flags`: `paused`, `follow`, `night`, `mode`.
 
 ## Behaviour
@@ -32,7 +32,8 @@ The app runs behind the feature flag `VITE_FLAG_MAP=1`; without it the app rende
 - The vehicle follows a fixture route; drive is 52 km/h, walk is 5 km/h.
 - The camera looks 130 m ahead of the vehicle, heading-up with 50° pitch, which keeps the vehicle near the bottom center of the screen.
 - Pause freezes the vehicle; follow, recenter and night are independent flags.
-- The sound menu opens on intent and closes by itself after 1.5 s; selecting an option records it.
+- The sound control is an `AutoDismissButton` (`packages/ui-web`): its border is a progress ring driven by `sound.progress`.
+- The sound menu toggles with the same button, closes when an option is selected, when the button is pressed again, or after 1.5 s; selecting an option records it.
 - Trip cost is fuel only: 7.5 L/100 km at 1.75 €/L over the remaining distance.
 - Expiry timers use a `Clock` port; the web injects the system clock and tests inject a fake.
 
