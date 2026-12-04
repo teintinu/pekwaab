@@ -4,6 +4,7 @@
 //! and nowhere else (`plan/SPECs.md` §3.2).
 
 pub mod auth;
+pub mod envelope;
 pub mod node;
 pub mod seed;
 

@@ -5,5 +5,6 @@
 pub mod apple;
 pub mod clock;
 pub mod crypto;
+pub mod envelope;
 pub mod oidc;
 pub mod s3;
