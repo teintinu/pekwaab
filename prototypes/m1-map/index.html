@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pekwaab M1 prototype</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #0b1220;
+        color: #e2e8f0;
+        font: 14px/1.4 system-ui, sans-serif;
+        overflow: hidden;
+      }
+      #map {
+        position: absolute;
+        inset: 0;
+      }
+      body.night #map {
+        filter: saturate(0.6) brightness(0.75);
+      }
+      #hud {
+        position: absolute;
+        left: 16px;
+        right: 16px;
+        bottom: 16px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 16px;
+        border-radius: 12px;
+        background: rgba(15, 23, 42, 0.86);
+        backdrop-filter: blur(6px);
+      }
+      .readout {
+        font-size: 16px;
+        letter-spacing: 0.02em;
+      }
+      #speed {
+        font-size: 24px;
+        font-weight: 700;
+      }
+      .controls {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      button,
+      select {
+        border: 1px solid #334155;
+        border-radius: 8px;
+        background: #1e293b;
+        color: inherit;
+        padding: 6px 10px;
+        font: inherit;
+        cursor: pointer;
+      }
+      button[aria-pressed="true"] {
+        background: #0ea5e9;
+        border-color: #0ea5e9;
+        color: #04121f;
+        font-weight: 600;
+      }
+      .vehicle {
+        position: absolute;
+        width: 18px;
+        height: 18px;
+        margin: -9px 0 0 -9px;
+        border-radius: 50%;
+        border: 3px solid #fff;
+        background: #f97316;
+        box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.25);
+        pointer-events: none;
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="map"></div>
+    <div id="vehicle" class="vehicle" aria-label="vehicle"></div>
+    <div id="hud">
+      <div class="readout">
+        <span id="speed">0</span> km/h · <span id="heading">0</span>° ·
+        <span id="mode-label">Driving</span>
+      </div>
+      <div class="controls">
+        <select id="mode" aria-label="mode">
+          <option value="drive">Drive</option>
+          <option value="walk">Walk</option>
+        </select>
+        <button id="pause" aria-pressed="false">Pause</button>
+        <button id="follow" aria-pressed="true">Follow</button>
+        <button id="night" aria-pressed="false">Night</button>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,24 @@
+/** Disposable M1 scenario: a short drive with a walk mode. */
+export type Mode = "drive" | "walk";
+
+export const MODE_SPEED_KMH: Record<Mode, number> = { drive: 52, walk: 5 };
+export const MODE_LABEL: Record<Mode, string> = { drive: "Driving", walk: "Walking" };
+
+/** Berlin Mitte loop, lon/lat pairs. */
+export const ROUTE: [number, number][] = [
+  [13.405, 52.52],
+  [13.409, 52.5215],
+  [13.4135, 52.523],
+  [13.418, 52.5245],
+  [13.4225, 52.526],
+  [13.4185, 52.5275],
+  [13.414, 52.5265],
+  [13.4095, 52.525],
+  [13.405, 52.52],
+];
+
+export const ROUTE_GEOJSON = {
+  type: "Feature" as const,
+  properties: {},
+  geometry: { type: "LineString" as const, coordinates: ROUTE },
+};
