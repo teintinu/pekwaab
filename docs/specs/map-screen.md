@@ -18,7 +18,7 @@ The app runs behind the feature flag `VITE_FLAG_MAP=1`; without it the app rende
 
 `MapScreenModel.update()` returns a `MapScreenView`:
 
-- `map`: `bearingDeg`, `pitchDeg` (50), `lookAheadMeters` (130), `style` (`day` | `night`).
+- `map`: `bearingDeg`, `pitchDeg` (50), `lookAheadMeters` (150), `style` (`day` | `night`).
 - `vehicle`: `anchor` (`bottom-center`), `lng`, `lat`, `headingDeg`, `shape` (`disc`).
 - `instruction`: `turn`, `distance`, `street` (fixture route).
 - `speed`: value and `km/h`.
@@ -30,7 +30,7 @@ The app runs behind the feature flag `VITE_FLAG_MAP=1`; without it the app rende
 ## Behaviour
 
 - The vehicle follows a fixture route; drive is 52 km/h, walk is 5 km/h.
-- The camera looks 130 m ahead of the vehicle, heading-up with 50° pitch, which keeps the vehicle near the bottom center of the screen.
+- The camera looks 150 m ahead of the vehicle, heading-up with 50° pitch, which keeps the vehicle just above the bottom panels with the road ahead pointing to the top. The heading scales the longitude delta by `cos(lat)` so a Mercator-projected street is drawn vertical.
 - Pause freezes the vehicle; follow, recenter and night are independent flags.
 - The sound control is an `AutoDismissButton` (`packages/ui-web`): its border is a progress ring driven by `sound.progress`.
 - The sound menu toggles with the same button, closes when an option is selected, when the button is pressed again, or after 1.5 s; selecting an option records it.
