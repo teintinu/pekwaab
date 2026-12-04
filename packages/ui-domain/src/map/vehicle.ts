@@ -56,7 +56,12 @@ export class SimulatedVehicle {
     const [bLng, bLat] = ROUTE[(this.segment + 1) % ROUTE.length];
     const lng = aLng + (bLng - aLng) * this.progress;
     const lat = aLat + (bLat - aLat) * this.progress;
-    const headingDeg = ((Math.atan2(bLng - aLng, bLat - aLat) * 180) / Math.PI + 360) % 360;
+    // MapLibre draws in Mercator: a meridian degree is 1/cos(lat) longer than a
+    // parallel degree on screen, so the screen bearing must scale the longitude
+    // delta. Without it the road ahead looks diagonal.
+    const midLat = ((aLat + bLat) / 2) * (Math.PI / 180);
+    const headingDeg =
+      ((Math.atan2((bLng - aLng) * Math.cos(midLat), bLat - aLat) * 180) / Math.PI + 360) % 360;
     return { lng, lat, headingDeg, speedKmh: this.speedKmh };
   }
 }

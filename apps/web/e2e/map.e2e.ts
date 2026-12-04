@@ -6,6 +6,8 @@ interface Snapshot {
   cost: number;
   x: number;
   y: number;
+  aheadX: number;
+  aheadY: number;
   ready: boolean;
   paused: boolean;
   follow: boolean;
@@ -109,4 +111,18 @@ test("the button border shows the auto-close progress", async ({ page }) => {
   const progress = Number(await button.getAttribute("data-progress"));
   expect(progress).toBeGreaterThan(0.2);
   expect(progress).toBeLessThanOrEqual(1);
+});
+
+test("the road ahead points to the top and the vehicle stays low", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForFunction(
+    () => (window as unknown as { __pekwaab?: Snapshot }).__pekwaab?.ready === true,
+  );
+  await page.waitForTimeout(800);
+  const view = await snapshot(page);
+  const viewport = page.viewportSize()!;
+  expect(Math.abs(view.aheadX - view.x)).toBeLessThan(30);
+  expect(view.aheadY).toBeLessThan(view.y);
+  expect(view.y).toBeGreaterThan(viewport.height * 0.6);
+  expect(view.y).toBeLessThan(viewport.height * 0.95);
 });
